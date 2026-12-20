@@ -12,10 +12,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
+      - name: Download source archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            SOURCE_REPO="${{ github.event.pull_request.head.repo.full_name }}"
+            SOURCE_REF="${{ github.event.pull_request.head.ref }}"
+          else
+            SOURCE_REPO="${GITHUB_REPOSITORY}"
+            SOURCE_REF="${GITHUB_REF_NAME}"
+          fi
+          curl --fail --location \
+            --header "Authorization: Bearer ${GH_TOKEN}" \
+            --header "Accept: application/vnd.github+json" \
+            "${GITHUB_API_URL}/repos/${SOURCE_REPO}/tarball/${SOURCE_REF}" \
+            --output source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
@@ -24,7 +38,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build remapped mod JAR
-        # The wrapper is authoritative (8.12); no machine-specific JDK path.
         run: sh ./gradlew --no-daemon clean build
       - name: Generate SHA-256 checksum
         run: sha256sum build/libs/*.jar > build/libs/SHA256SUMS.txt
