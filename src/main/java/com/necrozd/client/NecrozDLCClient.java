@@ -143,7 +143,6 @@ public final class NecrozDLCClient implements ClientModInitializer {
         RotationManager.reset();
         TargetTracker.clear();
         TpsCounter.INSTANCE.reset();
-        com.necrozd.client.modules.render.JumpCirclesModule.clear();
     }
 
     public static void rebuildModuleKeyBindings() {
