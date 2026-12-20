@@ -22,7 +22,7 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
     private final Map<String, Setting> settings = new LinkedHashMap<>();
     private volatile List<Setting> settingsView = List.of();
 
-    private boolean enabled;
+    private volatile boolean enabled;
     private Runnable changeListener;
 
     protected Module(String id, String nameEn, String nameRu, String descEn, String descRu,
@@ -74,7 +74,7 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
         return enabled;
     }
 
-    public final void setEnabled(boolean value) {
+    public final synchronized void setEnabled(boolean value) {
         if (enabled == value) {
             return;
         }
@@ -95,7 +95,7 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
         if (enabled != previous) notifyChanged();
     }
 
-    public final void toggle() {
+    public final synchronized void toggle() {
         setEnabled(!enabled);
     }
 
