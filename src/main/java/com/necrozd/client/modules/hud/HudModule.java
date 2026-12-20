@@ -36,6 +36,10 @@ public final class HudModule extends Module {
             "Show connection ping.", "Show connection ping.", true));
     private final BooleanSetting showTps = add(new BooleanSetting("show_tps", "Show TPS", "Show TPS",
             "Show estimated server tick rate.", "Show estimated server tick rate.", true));
+    private final BooleanSetting moduleToasts = add(new BooleanSetting("module_toasts", "Module Notifications",
+            "Уведомления модулей", "Show compact toasts when modules are enabled or disabled.",
+            "Показывать компактные уведомления при включении и выключении модулей.", true));
+    private static volatile boolean notificationsEnabled = true;
     private final KeySetting key = add(new KeySetting("key", "Toggle Key", "Toggle Key",
             "Key to toggle this module.", "Key to toggle this module.", GLFW.GLFW_KEY_F7));
 
@@ -61,8 +65,18 @@ public final class HudModule extends Module {
         return "";
     }
 
+    public static boolean moduleNotificationsEnabled() {
+        return notificationsEnabled;
+    }
+
+    @Override
+    public void onTick(MinecraftClient client) {
+        notificationsEnabled = moduleToasts.get();
+    }
+
     @Override
     public void onRender(DrawContext ctx, RenderTickCounter tickCounter) {
+        notificationsEnabled = moduleToasts.get();
         if (!isEnabled()) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         TextRenderer tr = HudDraw.font();
