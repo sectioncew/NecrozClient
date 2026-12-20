@@ -92,10 +92,15 @@ public final class ClientPreferences {
     public double scale() { return scale; }
     public double guiScale() { return scale; }
 
+    public void setThemeTransient(Theme t) {
+        if (t == null) return;
+        themeId = t.id;
+        ThemeManager.set(t);
+    }
+
     public void setTheme(Theme t) {
         if (t != null) {
-            themeId = t.id;
-            ThemeManager.set(t);
+            setThemeTransient(t);
             dirty = true;
             save();
         }

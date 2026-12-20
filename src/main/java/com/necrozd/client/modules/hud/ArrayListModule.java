@@ -7,6 +7,8 @@ import com.necrozd.client.core.KeySetting;
 import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.gui.theme.Theme;
+import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.util.Easing;
 import com.necrozd.client.util.HudDraw;
 import com.necrozd.client.util.LiquidGlass;
@@ -48,7 +50,6 @@ public final class ArrayListModule extends Module {
     private static final class Entry {
         final Module module;
         float animation;
-        long lastSeen;
         int width;
         String label = "";
         String info = "";
@@ -60,7 +61,7 @@ public final class ArrayListModule extends Module {
 
     private final Map<String, Entry> entries = new LinkedHashMap<>();
     private final List<Entry> visible = new ArrayList<>();
-    private long lastFrame = 0L;
+    private long lastFrameNs = 0L;
 
     public ArrayListModule() {
         super("array_list", "ArrayList", "ArrayList", "Animated module list", "Animated module list",
@@ -72,14 +73,13 @@ public final class ArrayListModule extends Module {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null) return;
 
-        long now = System.currentTimeMillis();
-        float delta = lastFrame == 0L ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1000f);
-        lastFrame = now;
+        long now = System.nanoTime();
+        float delta = lastFrameNs == 0L ? 0.016f : Math.min(0.1f, (now - lastFrameNs) / 1_000_000_000.0f);
+        lastFrameNs = now;
 
         for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module == this || module.isHud() || !module.isEnabled()) continue;
             Entry entry = entries.computeIfAbsent(module.getId(), id -> new Entry(module));
-            entry.lastSeen = now;
             entry.animation = Easing.smoothApproach(entry.animation, 1f, delta * 13f);
         }
 
@@ -137,15 +137,13 @@ public final class ArrayListModule extends Module {
             if (rowY + LINE_HEIGHT > screenH - 4) break;
             x = Math.max(4, Math.min(screenW - entry.width - 4, x));
 
-            float t = visible.size() <= 1 ? 0.5f : i / (float) (visible.size() - 1);
-            int accentColor = LiquidGlass.accent(t);
-
             HudDraw.panel(ctx, x, rowY, entry.width, LINE_HEIGHT,
                     Math.round((background.get() ? 78 : 58) * eased));
 
             int accentX = x + entry.width - 1;
+            Theme theme = ThemeManager.current();
             RenderUtil.rect(ctx, accentX, rowY + 3, 1, LINE_HEIGHT - 6,
-                    LiquidGlass.withAlpha(accentColor, eased));
+                    HudDraw.alpha(theme.accentTo, Math.round(255 * eased)));
 
             HudDraw.text(ctx, entry.label, x + TEXT_PAD, rowY + 4,
                     LiquidGlass.withAlpha(LiquidGlass.TEXT, eased), true);
@@ -174,6 +172,14 @@ public final class ArrayListModule extends Module {
         String info = "";
         if (showInfo.get()) {
             String raw = entry.module.getDisplayInfo();
+            if (raw == null || raw.isEmpty()) {
+                for (var setting : entry.module.getSettings()) {
+                    if (setting instanceof ModeSetting mode) {
+                        raw = mode.get();
+                        break;
+                    }
+                }
+            }
             if (raw != null && !raw.isEmpty() && !containsReplacementGlyph(raw)) {
                 info = HudDraw.trim(raw, Math.max(0, inner - labelWidth - 8));
             }
@@ -187,6 +193,13 @@ public final class ArrayListModule extends Module {
 
     private static boolean containsReplacementGlyph(String value) {
         return value != null && (value.indexOf('?') >= 0 || value.indexOf('\uFFFD') >= 0);
+    }
+
+    @Override
+    public void onDisable() {
+        entries.clear();
+        visible.clear();
+        lastFrameNs = 0L;
     }
 
     @Override

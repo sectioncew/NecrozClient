@@ -49,7 +49,7 @@ public final class KeystrokesModule extends Module {
     ));
 
     private final Map<String, Float> press = new HashMap<>();
-    private long lastFrameMs;
+    private long lastFrameNs;
 
     public KeystrokesModule() {
         super("keystrokes", "Keystrokes", "Клавиши",
@@ -60,7 +60,7 @@ public final class KeystrokesModule extends Module {
     @Override
     public void onRender(DrawContext ctx, RenderTickCounter tickCounter) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options == null) return;
+        if (mc.world == null || mc.player == null || mc.options == null) return;
 
         Theme theme = ThemeManager.current();
 
@@ -87,16 +87,16 @@ public final class KeystrokesModule extends Module {
 
         ClientPreferences prefs = ClientPreferences.get();
         int defaultX = 8;
-        int defaultY = screenH - 95;
+        int defaultY = screenH - panelH - 8;
         int x = prefs.hudX("keystrokes", defaultX, screenW, panelW);
         int y = prefs.hudY("keystrokes", defaultY, screenH, panelH);
 
         HudDraw.captureWidget(x, y, panelW, panelH);
         HudDraw.panel(ctx, x, y, panelW, panelH, 76);
 
-        long now = System.currentTimeMillis();
-        float delta = lastFrameMs == 0L ? 0.016f : Math.min(0.1f, (now - lastFrameMs) / 1000f);
-        lastFrameMs = now;
+        long now = System.nanoTime();
+        float delta = lastFrameNs == 0L ? 0.016f : Math.min(0.1f, (now - lastFrameNs) / 1_000_000_000.0f);
+        lastFrameNs = now;
         int rowY = y + PAD;
 
         drawKey(ctx, x + PAD + KEY + GAP, rowY, KEY, KEY, "W",
@@ -160,4 +160,10 @@ public final class KeystrokesModule extends Module {
                 RenderUtil.withAlpha(0xFFFFFFFF, 255), progress);
         HudDraw.text(ctx, text, textX, textY, textColor, false);
     }
+    @Override
+    public void onDisable() {
+        press.clear();
+        lastFrameNs = 0L;
+    }
+
 }

@@ -130,7 +130,7 @@ public final class SliderComponent extends SettingComponent {
         fraction = Math.max(0.0D, Math.min(1.0D, fraction));
         double span = value.getMax() - value.getMin();
         double raw = value.getMin() + fraction * span;
-        double step = value.getStep() * (Screen.hasShiftDown() ? 10.0D : 1.0D);
+        double step = value.getStep() * (Screen.hasShiftDown() ? 0.1D : 1.0D);
         if (step > 0.0D) {
             raw = value.getMin() + Math.round((raw - value.getMin()) / step) * step;
         }

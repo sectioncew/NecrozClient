@@ -1,5 +1,7 @@
 package com.necrozd.client.util;
 
+import com.necrozd.client.gui.theme.Theme;
+import com.necrozd.client.gui.theme.ThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -61,13 +63,33 @@ public final class HudDraw {
         return context.drawText(font(), value, x, y, color, shadow);
     }
 
+    public static float fitScale(double requested, int widgetWidth, int widgetHeight,
+                                 int screenWidth, int screenHeight) {
+        float maxX = Math.max(0.05F, (screenWidth - 8.0F) / Math.max(1, widgetWidth));
+        float maxY = Math.max(0.05F, (screenHeight - 8.0F) / Math.max(1, widgetHeight));
+        return Math.max(0.05F, Math.min((float) requested, Math.min(maxX, maxY)));
+    }
+
     public static void panel(DrawContext context, int x, int y, int width, int height, int opacityPercent) {
         if (width < 3 || height < 3) return;
         captureWidget(x, y, width, height);
         float alpha = Math.max(0f, Math.min(1f, opacityPercent / 100f));
         if (alpha <= 0.01f) return;
         int radius = Math.min(8, Math.min(width, height) / 2);
-        LiquidGlass.panel(context, x, y, width, height, radius, alpha);
+        Theme theme = ThemeManager.current();
+        int fillAlpha = Math.round(alpha * theme.panelBgAlpha / 255.0F * 255.0F);
+        com.necrozd.client.util.RenderUtil.roundedRect(context, x, y, width, height, radius,
+                alpha(theme.panelBg, fillAlpha));
+        com.necrozd.client.util.RenderUtil.roundedOutline(context, x, y, width, height, radius, 1,
+                alpha(0xFFFFFFFF, Math.round(alpha * 22.0F)));
+        if (height > 8) {
+            com.necrozd.client.util.RenderUtil.roundedRect(context, x + 1, y + 3, 2, height - 6, 1,
+                    alpha(theme.accentFrom, Math.round(alpha * 190.0F)));
+        }
+        if (width > 12) {
+            context.fill(x + radius, y + 1, x + width - radius, y + 2,
+                    alpha(0xFFFFFFFF, Math.round(alpha * 12.0F)));
+        }
     }
 
     public static void accentEdge(DrawContext context, int x, int y, int height) {

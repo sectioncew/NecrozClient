@@ -1,6 +1,6 @@
 package com.necrozd.client.mixin;
 
-import com.necrozd.client.gui.StartupEye;
+import com.necrozd.client.gui.PixelSpiderLilyRenderer;
 import com.necrozd.client.util.Easing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -20,8 +20,7 @@ import java.util.function.Consumer;
 
 /**
  * Replaces the vanilla Mojang/Microsoft splash with the NECROZDLC loading
- * screen: a dark animated background, an eye that opens with load progress
- * and a slim rounded progress bar.
+ * screen: a dark pixel-art scene, an opening red spider lily and a pixel progress bar.
  *
  * <p>The vanilla fade-out is kept: once the resource reload completes, the
  * scene fades to black over one second before the overlay is removed and the
@@ -40,6 +39,7 @@ public abstract class SplashOverlayMixin {
     @Shadow private long reloadCompleteTime;
     @Shadow private long reloadStartTime;
 
+    @Unique private static final PixelSpiderLilyRenderer NECROZD$FLOWER = new PixelSpiderLilyRenderer();
     @Unique private float necrozd$displayProgress;
     @Unique private long necrozd$lastFrameMs;
 
@@ -84,11 +84,6 @@ public abstract class SplashOverlayMixin {
                 exceptionHandler.accept(Optional.of(throwable));
             }
             reloadCompleteTime = now;
-            MinecraftClient current = MinecraftClient.getInstance();
-            if (current != null && current.currentScreen != null) {
-                current.currentScreen.init(current,
-                        context.getScaledWindowWidth(), context.getScaledWindowHeight());
-            }
         }
 
         float fadeOut = 1.0f;
@@ -107,8 +102,7 @@ public abstract class SplashOverlayMixin {
         int width = context.getScaledWindowWidth();
         int height = context.getScaledWindowHeight();
 
-        StartupEye.INSTANCE.renderLoading(context, width, height, mouseX, mouseY,
-                necrozd$displayProgress, fade);
+        NECROZD$FLOWER.render(context, width, height, necrozd$displayProgress, fade);
 
         // Never let the vanilla red splash paint over our scene.
         ci.cancel();

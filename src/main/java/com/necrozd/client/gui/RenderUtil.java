@@ -15,7 +15,7 @@ import java.util.Map;
 
 /**
  * Фасад над util.RenderUtil для GUI-кода (ClickGuiScreen, Panel, ModuleButton,
- * BooleanComponent, ModeComponent, SliderComponent, EyeRenderer, TitleScreenMixin).
+ * BooleanComponent, ModeComponent, SliderComponent, TitleScreenMixin).
  *
  * ВАЖНО: класс называется RenderUtil, поэтому мы НЕ импортируем
  * com.necrozd.client.util.RenderUtil (это запрещено Java), а обращаемся к нему

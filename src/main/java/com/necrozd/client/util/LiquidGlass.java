@@ -42,24 +42,23 @@ public final class LiquidGlass {
     }
 
     public static void drawLogo(DrawContext ctx, float cx, float cy, float size, float alpha) {
-        var m = ctx.getMatrices();
-        m.push();
-        m.translate(cx, cy, 0);
-        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(45f));
-        int s = Math.max(4, Math.round(size));
-        int half = s / 2;
-        RenderUtil.roundedOutline(ctx, -half - 3, -half - 3, s + 6, s + 6, 10, 1, withAlpha(ACCENT_2, alpha * 0.22f));
-        RenderUtil.roundedRectGradient(ctx, -half, -half, s, s, 9,
-                withAlpha(ACCENT_2, alpha * 0.96f), withAlpha(ACCENT, alpha * 0.86f));
-        int inner = Math.max(2, half - Math.max(3, Math.round(size * 0.17f)));
-        RenderUtil.roundedRectGradient(ctx, -inner, -inner, inner * 2, inner * 2, 6,
-                withAlpha(0x2A1648, alpha * 0.95f), withAlpha(0x120A22, alpha * 0.98f));
-        if (half > 6) {
-            RenderUtil.rect(ctx, -half + 6, -half + 1, s - 12, 1, withAlpha(0xFFFFFF, alpha * 0.55f));
-            RenderUtil.rect(ctx, -half + 1, -half + 6, 1, s - 12, withAlpha(0xFFFFFF, alpha * 0.30f));
+        int unit = Math.max(2, Math.round(size / 6.0F));
+        int radius = Math.max(1, unit / 2);
+        int outer = withAlpha(ACCENT, alpha * 0.96F);
+        int highlight = withAlpha(ACCENT_2, alpha);
+        for (int i = 0; i < 6; i++) {
+            double angle = -Math.PI / 2.0D + i * Math.PI / 3.0D;
+            int px = Math.round(cx + (float) Math.cos(angle) * unit * 1.65F);
+            int py = Math.round(cy + (float) Math.sin(angle) * unit * 1.65F);
+            RenderUtil.roundedRect(ctx, px - unit, py - radius, unit * 2, unit * 2, radius, outer);
+            if ((i & 1) == 0) {
+                ctx.fill(px, py - radius, px + unit, py, highlight);
+            }
         }
-        RenderUtil.roundedOutline(ctx, -inner, -inner, inner * 2, inner * 2, 6, 1, withAlpha(ACCENT_2, alpha * 0.45f));
-        m.pop();
+        RenderUtil.roundedRect(ctx, Math.round(cx - unit / 2.0F), Math.round(cy - unit / 2.0F),
+                unit, unit, 1, withAlpha(0xFF4A0404, alpha));
+        ctx.fill(Math.round(cx), Math.round(cy - unit), Math.round(cx + unit),
+                Math.round(cy), highlight);
     }
 
     public static void drawSlantedBrand(DrawContext ctx, TextRenderer tr, String brand,

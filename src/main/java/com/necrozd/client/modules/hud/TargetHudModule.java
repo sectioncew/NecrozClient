@@ -14,6 +14,7 @@ import com.necrozd.client.util.RenderUtil;
 import com.necrozd.client.util.TargetTracker;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.RenderTickCounter;
@@ -24,8 +25,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -64,7 +63,8 @@ public final class TargetHudModule extends Module {
     private float delayedDamageHealth = 1f;
     private float displayedAbsorption = 0f;
     private int lastTargetHash;
-    private long lastFrameMs;
+    private long lastFrameNs;
+    private final StatusEffectInstance[] effectScratch = new StatusEffectInstance[6];
 
     public TargetHudModule() {
         super("target_hud", "Target HUD", "Target HUD",
@@ -88,10 +88,10 @@ public final class TargetHudModule extends Module {
             return;
         }
 
-        long nowMs = System.currentTimeMillis();
-        float delta = lastFrameMs == 0L ? 0.016f
-                : Math.min(0.1f, (nowMs - lastFrameMs) / 1000f);
-        lastFrameMs = nowMs;
+        long nowNs = System.nanoTime();
+        float delta = lastFrameNs == 0L ? 0.016f
+                : Math.min(0.1f, (nowNs - lastFrameNs) / 1_000_000_000.0f);
+        lastFrameNs = nowNs;
 
         float hpPct = preview ? 0.78f
                 : MathHelper.clamp(target.getHealth() / Math.max(1f, target.getMaxHealth()), 0f, 1f);
@@ -130,8 +130,13 @@ public final class TargetHudModule extends Module {
         int screenW = ctx.getScaledWindowWidth();
         int screenH = ctx.getScaledWindowHeight();
 
-        List<StatusEffectInstance> effects = !preview && showEffects.get() && target instanceof PlayerEntity player
-                ? new ArrayList<>(player.getStatusEffects()) : List.of();
+        int effectCount = 0;
+        if (!preview && showEffects.get() && target instanceof PlayerEntity player) {
+            for (StatusEffectInstance effect : player.getStatusEffects()) {
+                if (effectCount < effectScratch.length) effectScratch[effectCount] = effect;
+                effectCount++;
+            }
+        }
 
         int armorCount = 0;
         int armorDurability = 0;
@@ -152,18 +157,18 @@ public final class TargetHudModule extends Module {
 
         int maxPanelW = Math.max(1, Math.min(252, screenW - 8));
         int panelW = Math.min(maxPanelW,
-                Math.max(190, HudDraw.textWidth(rawName) + distanceWidth + 62));
+                Math.max(190, HudDraw.textWidth(rawName) + distanceWidth + 82));
         int contentW = panelW - 20;
-        int detailW = Math.max(20, contentW - 32);
+        int detailW = Math.max(20, contentW - 50);
         String name = HudDraw.trim(rawName, Math.max(18, detailW - distanceWidth - 8));
 
-        int maxDots = Math.min(6, effects.size());
+        int maxDots = Math.min(effectScratch.length, effectCount);
         int dotsWidth = maxDots == 0 ? 0 : maxDots * 6 + (maxDots - 1) * 3;
         while (maxDots > 0 && dotsWidth > contentW - 18) {
             maxDots--;
             dotsWidth = maxDots == 0 ? 0 : maxDots * 6 + (maxDots - 1) * 3;
         }
-        int extraEffects = effects.size() - maxDots;
+        int extraEffects = effectCount - maxDots;
 
         boolean hasAbsorption = showAbsorption.get() && target.getAbsorptionAmount() > 0.01f;
         int effectsHeight = maxDots > 0 ? 11 : 0;
@@ -172,9 +177,9 @@ public final class TargetHudModule extends Module {
         int panelH = 8 + 34 + 4 + effectsHeight + absorptionHeight + armorHeight + 8;
         panelH = Math.max(50, panelH);
 
+        ClientPreferences prefs = ClientPreferences.get();
         int defaultX = screenW / 2 - panelW / 2;
         int defaultY = screenH - 38 - panelH;
-        ClientPreferences prefs = ClientPreferences.get();
         int maxX = Math.max(0, screenW - panelW);
         int maxY = Math.max(0, screenH - panelH);
         int anchorX = MathHelper.clamp(prefs.hudX("target_hud", defaultX, screenW, panelW), 0, maxX);
@@ -184,13 +189,17 @@ public final class TargetHudModule extends Module {
         // Capture the stable, on-screen anchor rather than the transient slide position.
         HudDraw.captureWidget(anchorX, y, panelW, panelH);
         RenderUtil.roundedRect(ctx, x, y, panelW, panelH, 8,
-                HudDraw.alpha(0xFF101218, Math.round(alpha * 0.85f)));
+                HudDraw.alpha(theme.panelBg, Math.round(alpha * 0.86f)));
         RenderUtil.roundedOutline(ctx, x, y, panelW, panelH, 8, 1,
-                HudDraw.alpha(0xFF7C8494, Math.round(alpha * 0.42f)));
+                HudDraw.alpha(0xFFFFFFFF, Math.round(alpha * 0.12f)));
+        RenderUtil.roundedRect(ctx, x + 1, y + 7, 2, panelH - 14, 1,
+                HudDraw.alpha(theme.accentTo, Math.round(alpha * 0.9f)));
 
         int innerX = x + 10;
         int innerY = y + 8;
         drawAvatar(ctx, target, innerX, innerY, theme, alpha);
+        ItemStack heldItem = target.getMainHandStack();
+        if (!heldItem.isEmpty()) ctx.drawItem(heldItem, x + panelW - 22, y + 8);
 
         int detailX = innerX + 32;
         HudDraw.text(ctx, name, detailX, innerY + 1,
@@ -223,7 +232,7 @@ public final class TargetHudModule extends Module {
         innerY += 38;
         if (maxDots > 0) {
             for (int i = 0; i < maxDots; i++) {
-                StatusEffectInstance effect = effects.get(i);
+                StatusEffectInstance effect = effectScratch[i];
                 int color = effect.getEffectType().value().getColor();
                 if ((color & 0xFFFFFF) == 0) color = theme.accentFrom;
                 int dotX = innerX + i * 9;
@@ -277,11 +286,7 @@ public final class TargetHudModule extends Module {
                 HudDraw.alpha(theme.accentFrom, alpha), HudDraw.alpha(theme.accentTo, alpha));
 
         if (target instanceof AbstractClientPlayerEntity player) {
-            var skin = player.getSkinTextures().texture();
-            ctx.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,
-                    skin, x, y, 8f, 8f, size, size, 8, 8, 64, 64);
-            ctx.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,
-                    skin, x, y, 40f, 8f, size, size, 8, 8, 64, 64);
+            PlayerSkinDrawer.draw(ctx, player.getSkinTextures(), x, y, size);
         } else {
             String initials = target.getName().getString();
             initials = initials.isEmpty() ? "N" : initials.substring(0, 1).toUpperCase(Locale.ROOT);
@@ -299,7 +304,7 @@ public final class TargetHudModule extends Module {
         delayedDamageHealth = 1f;
         appearAnim.stop();
         slideAnim.stop();
-        lastFrameMs = 0L;
+        lastFrameNs = 0L;
     }
 
     private LivingEntity resolveTarget(MinecraftClient mc) {
@@ -309,6 +314,14 @@ public final class TargetHudModule extends Module {
         var looked = mc.targetedEntity;
         if (looked instanceof LivingEntity living && living.isAlive()) return living;
         return null;
+    }
+
+    @Override
+    public void onDisable() {
+        resetTargetState();
+        displayedHealth = 1.0F;
+        displayedAbsorption = 0.0F;
+        java.util.Arrays.fill(effectScratch, null);
     }
 
     @Override
