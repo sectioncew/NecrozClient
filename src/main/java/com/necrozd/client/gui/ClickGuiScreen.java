@@ -11,6 +11,7 @@ import com.necrozd.client.core.Setting;
 import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.util.Easing;
+import com.necrozd.client.util.HudDraw;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -567,7 +568,7 @@ public final class ClickGuiScreen extends Screen {
         bindModule = null;
     }
 
-    private void requestClose() {
+    public void requestClose() {
         if (closing) return;
         closing = true;
         binding = false;
