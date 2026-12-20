@@ -220,6 +220,16 @@ public final class ModuleManager {
         }
     }
 
+    public void onWorldChange() {
+        for (Module module : allView) {
+            try {
+                module.onWorldChange();
+            } catch (Exception e) {
+                NecrozDLCClient.LOGGER.error("[necrozd] module '{}' failed during world transition", module.getId(), e);
+            }
+        }
+    }
+
     public void shutdownAll() {
         for (Module module : allView) {
             try {
