@@ -40,72 +40,73 @@ public final class Commands {
             }
         });
 
-        // ===== .config =====
-        // "profile" and "config" are aliases of one storage implementation.
-        // Previously two managers wrote to the same directory with different
-        // formats, so saving a "config" could silently clobber a "profile".
-        CommandManager.register(new Command("config",
-                "config <profile|config> <list|save|load|remove|rename> [name] [newName]",
-                "Manage configurations and profiles", "Управление конфигурациями и профилями", "cfg") {
+        // ===== .cfg =====
+        CommandManager.register(new Command("cfg", "cfg <save|load|delete|list|dir|reset> [name]",
+                "Manage complete client profiles", "Управление полными профилями клиента", "config") {
             @Override
             public void execute(String[] args) {
-                if (args == null || args.length < 2) {
-                    CommandManager.warn("Usage: .cfg <profile|config> <list|save|load|remove|rename> [name] [newName]");
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .cfg <save|load|delete|list|dir|reset> [name]");
                     return;
                 }
-                String target = args[0].toLowerCase(Locale.ROOT);
-                if (!"profile".equals(target) && !"config".equals(target)) {
-                    CommandManager.warn("Unknown target: " + target + ". Use: profile or config");
-                    return;
-                }
-                String label = "config".equals(target) ? "Config" : "Profile";
-                String plural = "config".equals(target) ? "Configs" : "Profiles";
-                String action = args[1].toLowerCase(Locale.ROOT);
-
+                String action = args[0].toLowerCase(Locale.ROOT);
                 switch (action) {
-                    case "list" -> {
-                        var names = com.necrozd.client.core.ConfigProfilesManager.list();
-                        if (names.isEmpty()) CommandManager.info("No " + plural.toLowerCase(Locale.ROOT) + " saved.");
-                        else CommandManager.info(plural + ": " + String.join(", ", names));
-                    }
                     case "save" -> {
-                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " save <name>"); return; }
-                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .cfg save <name>");
+                            return;
+                        }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[1]);
                         if (!com.necrozd.client.core.ConfigProfilesManager.isValidName(name)) {
-                            CommandManager.warn("Invalid name. Use a-z, 0-9, _ , - (max 32 chars).");
+                            CommandManager.warn("Invalid profile name (a-z, 0-9, _ or -, max 32).");
                             return;
                         }
                         if (com.necrozd.client.core.ConfigProfilesManager.save(name, NecrozDLCClient.MODULES)) {
-                            CommandManager.ok(label + " saved: " + name);
+                            CommandManager.ok("Profile saved: " + name);
                         } else {
-                            CommandManager.error("Failed to save " + label.toLowerCase(Locale.ROOT) + ".");
+                            CommandManager.error("Could not save profile: " + name);
                         }
                     }
-                    case "load", "switch" -> {
-                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " load <name>"); return; }
-                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
+                    case "load" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .cfg load <name>");
+                            return;
+                        }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[1]);
                         int applied = com.necrozd.client.core.ConfigProfilesManager.load(name, NecrozDLCClient.MODULES);
-                        if (applied >= 0) CommandManager.ok(label + " loaded: " + name + " (" + applied + " settings)");
-                        else CommandManager.error(label + " not found or unreadable: " + name);
+                        if (applied >= 0) CommandManager.ok("Profile loaded: " + name + " (" + applied + " settings)");
+                        else CommandManager.error("Profile not found, invalid or incompatible: " + name);
                     }
-                    case "remove", "delete" -> {
-                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " remove <name>"); return; }
-                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
-                        if (com.necrozd.client.core.ConfigProfilesManager.delete(name)) CommandManager.ok(label + " deleted: " + name);
-                        else CommandManager.error(label + " not found: " + name);
-                    }
-                    case "rename", "mv" -> {
-                        if (args.length < 4) { CommandManager.warn("Usage: .cfg " + target + " rename <old> <new>"); return; }
-                        String from = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
-                        String to = com.necrozd.client.core.ConfigProfilesManager.normalize(args[3]);
-                        if (com.necrozd.client.core.ConfigProfilesManager.rename(from, to)) {
-                            CommandManager.ok(label + " renamed: " + from + " → " + to);
+                    case "delete" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .cfg delete <name>");
+                            return;
+                        }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[1]);
+                        if (com.necrozd.client.core.ConfigProfilesManager.delete(name)) {
+                            CommandManager.ok("Profile deleted: " + name);
                         } else {
-                            CommandManager.error("Rename failed (source missing, invalid or target exists).");
+                            CommandManager.error("Profile not found: " + name);
                         }
                     }
-                    default -> CommandManager.warn("Usage: .cfg " + target
-                            + " <list|save|load|remove|rename> [name] [newName]");
+                    case "list" -> {
+                        List<String> names = com.necrozd.client.core.ConfigProfilesManager.list();
+                        if (names.isEmpty()) {
+                            CommandManager.info("No saved profiles.");
+                        } else {
+                            String active = com.necrozd.client.core.ConfigProfilesManager.activeName();
+                            CommandManager.info("Profiles: " + String.join(", ", names.stream()
+                                    .map(name -> name.equals(active) ? "[" + name + "]" : name).toList()));
+                        }
+                    }
+                    case "dir" -> openConfigDirectory();
+                    case "reset" -> {
+                        for (Module module : NecrozDLCClient.MODULES.all()) module.resetToDefaultState();
+                        ClientPreferences.get().resetDefaults();
+                        com.necrozd.client.core.ConfigManager.markDirty();
+                        CommandManager.ok("Modules, settings, HUD layout and theme reset to defaults.");
+                    }
+                    default -> CommandManager.warn("Usage: .cfg <save|load|delete|list|dir|reset> [name]");
                 }
             }
         });
@@ -426,6 +427,27 @@ public final class Commands {
                         + " (" + setting.type() + "): " + args[2]);
             }
         });
+    }
+
+    private static void openConfigDirectory() {
+        java.nio.file.Path directory = com.necrozd.client.storage.ClientStorage.configsDirectory();
+        try {
+            if (java.awt.Desktop.isDesktopSupported()) {
+                java.awt.Desktop.getDesktop().open(directory.toFile());
+            } else {
+                throw new UnsupportedOperationException("Desktop API unavailable");
+            }
+        } catch (Exception first) {
+            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            String command = os.contains("win") ? "explorer"
+                    : os.contains("mac") ? "open" : "xdg-open";
+            try {
+                new ProcessBuilder(command, directory.toString()).start();
+            } catch (Exception second) {
+                CommandManager.warn("Could not open folder. Path: " + directory);
+            }
+        }
+        CommandManager.info("Configs directory: " + directory);
     }
 
     private static String[] joinArgs(String head, String[] args, int fromIndex) {
