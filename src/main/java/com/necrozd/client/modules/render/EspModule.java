@@ -132,14 +132,16 @@ public final class EspModule extends Module {
             float colorT = colorPosition(entity);
             if (colorT < 0.0F) continue;
             int color = useThemeColors ? WorldRenderUtil.themeColor(colorT) : pickColor(entity);
-            Vec3d interpolated = new Vec3d(
-                    MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()),
-                    MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY()),
-                    MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ()));
-            Vec3d offset = interpolated.subtract(entity.getPos());
-            Box box = entity.getBoundingBox().offset(offset).expand(boxSize);
-            double x1 = box.minX - camPos.x, y1 = box.minY - camPos.y, z1 = box.minZ - camPos.z;
-            double x2 = box.maxX - camPos.x, y2 = box.maxY - camPos.y, z2 = box.maxZ - camPos.z;
+            Box box = entity.getBoundingBox();
+            double offsetX = MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()) - entity.getX();
+            double offsetY = MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY()) - entity.getY();
+            double offsetZ = MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ()) - entity.getZ();
+            double x1 = box.minX - boxSize + offsetX - camPos.x;
+            double y1 = box.minY - boxSize + offsetY - camPos.y;
+            double z1 = box.minZ - boxSize + offsetZ - camPos.z;
+            double x2 = box.maxX + boxSize + offsetX - camPos.x;
+            double y2 = box.maxY + boxSize + offsetY - camPos.y;
+            double z2 = box.maxZ + boxSize + offsetZ - camPos.z;
 
             float colorAlpha = ((color >>> 24) & 0xFF) / 255.0F;
             float alpha = colorAlpha * pulse * opacity;
