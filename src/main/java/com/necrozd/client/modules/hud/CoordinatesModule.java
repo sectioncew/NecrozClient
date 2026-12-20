@@ -42,6 +42,12 @@ public final class CoordinatesModule extends Module {
     }
 
     @Override
+    public void onDisable() {
+        wasEnabled = false;
+        appearAnim.resetTo(0.0F);
+    }
+
+    @Override
     public String getDisplayInfo() {
         return "";
     }
