@@ -57,7 +57,7 @@ public final class PotionHudModule extends Module {
     }
 
     private final Map<String, EffectEntry> activeEffects = new LinkedHashMap<>();
-    private long lastFrame = 0L;
+    private long lastFrameNs = 0L;
 
     public PotionHudModule() {
         super("potion_hud", "Potion HUD", "Эффекты зелий",
@@ -71,9 +71,9 @@ public final class PotionHudModule extends Module {
         if (mc.player == null) return;
 
         PlayerEntity player = mc.player;
-        long now = System.currentTimeMillis();
-        float delta = lastFrame == 0L ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1000f);
-        lastFrame = now;
+        long now = System.nanoTime();
+        float delta = lastFrameNs == 0L ? 0.016f : Math.min(0.1f, (now - lastFrameNs) / 1_000_000_000.0f);
+        lastFrameNs = now;
 
         for (StatusEffectInstance effect : player.getStatusEffects()) {
             if (!showAmbient.get() && effect.isAmbient()) continue;
