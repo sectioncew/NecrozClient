@@ -86,12 +86,16 @@ public final class KeystrokesModule extends Module {
         int panelH = bodyH + PAD * 2;
 
         ClientPreferences prefs = ClientPreferences.get();
+        float widgetScale = (float) prefs.hudScale("keystrokes");
+        int scaledWidth = Math.max(1, Math.round(panelW * widgetScale));
+        int scaledHeight = Math.max(1, Math.round(panelH * widgetScale));
         int defaultX = 8;
-        int defaultY = screenH - 95;
-        int x = prefs.hudX("keystrokes", defaultX, screenW, panelW);
-        int y = prefs.hudY("keystrokes", defaultY, screenH, panelH);
+        int defaultY = screenH - scaledHeight - 8;
+        int x = prefs.hudX("keystrokes", defaultX, screenW, scaledWidth);
+        int y = prefs.hudY("keystrokes", defaultY, screenH, scaledHeight);
 
-        HudDraw.captureWidget(x, y, panelW, panelH);
+        HudDraw.captureWidget(x, y, scaledWidth, scaledHeight);
+        HudDraw.pushScale(ctx, x, y, widgetScale);
         HudDraw.panel(ctx, x, y, panelW, panelH, 76);
 
         long now = System.nanoTime();
@@ -125,6 +129,7 @@ public final class KeystrokesModule extends Module {
         if (showSprint.get()) {
             drawKey(ctx, x + PAD, rowY, gridW, BAR_HEIGHT, "CTRL", sprint.isPressed(), theme, delta);
         }
+        HudDraw.popScale(ctx);
     }
 
     private void drawKey(DrawContext ctx, int x, int y, int width, int height, String label,
