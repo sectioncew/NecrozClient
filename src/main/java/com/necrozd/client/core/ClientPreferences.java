@@ -54,7 +54,16 @@ public final class ClientPreferences {
     }
 
     private void initialize() {
-        this.configFile = FabricLoader.getInstance().getConfigDir().resolve("necrozd-ui.json");
+        this.configFile = com.necrozd.client.storage.ClientStorage.configsDirectory().resolve("ui.json");
+        Path legacy = FabricLoader.getInstance().getConfigDir().resolve("necrozd-ui.json");
+        if (!Files.exists(configFile) && Files.isRegularFile(legacy)) {
+            try {
+                Files.createDirectories(configFile.getParent());
+                Files.copy(legacy, configFile);
+            } catch (IOException e) {
+                LOGGER.warn("[necrozd/ui] could not migrate legacy preferences", e);
+            }
+        }
         load();
     }
 
