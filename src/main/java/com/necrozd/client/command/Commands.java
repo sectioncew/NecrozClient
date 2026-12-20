@@ -351,13 +351,83 @@ public final class Commands {
             }
         });
 
-        // ===== .bind =====
-        CommandManager.register(new Command("bind", "bind <module> <key|none>",
-                "Set a module keybind (GLFW key code)", "Назначить клавишу модуля (код GLFW)") {
+        // ===== .macros =====
+        CommandManager.register(new Command("macros", "macros <add|remove|list|clear> ...",
+                "Manage in-game keyboard macros", "Управление игровыми клавиатурными макросами") {
             @Override
             public void execute(String[] args) {
-                if (args == null || args.length < 2) {
-                    CommandManager.warn("Usage: .bind <module> <GLFW key code|none>");
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .macros <add|remove|list|clear> ...");
+                    return;
+                }
+                switch (args[0].toLowerCase(Locale.ROOT)) {
+                    case "add" -> {
+                        if (args.length < 4) {
+                            CommandManager.warn("Usage: .macros add <name> <key> <text or /command>");
+                            return;
+                        }
+                        int key = MacroManager.parseKey(args[2]);
+                        if (key < 0 && args[2].matches("[0-9]+")) {
+                            try { key = Integer.parseInt(args[2]); } catch (NumberFormatException ignored) { key = -1; }
+                        }
+                        String text = String.join(" ", java.util.Arrays.copyOfRange(args, 3, args.length));
+                        if (MacroManager.add(args[1], key, text)) {
+                            CommandManager.ok("Macro added: " + args[1] + " [" + MacroManager.keyName(key) + "]");
+                        } else {
+                            CommandManager.error("Invalid macro, duplicate name, key or text.");
+                        }
+                    }
+                    case "remove" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .macros remove <name>");
+                            return;
+                        }
+                        if (MacroManager.remove(args[1])) CommandManager.ok("Macro removed: " + args[1]);
+                        else CommandManager.warn("Macro not found: " + args[1]);
+                    }
+                    case "list" -> {
+                        List<String> macros = MacroManager.list();
+                        if (macros.isEmpty()) CommandManager.info("No macros configured.");
+                        else for (String macro : macros) CommandManager.info(macro);
+                    }
+                    case "clear" -> {
+                        MacroManager.clear();
+                        CommandManager.ok("Macros cleared.");
+                    }
+                    default -> CommandManager.warn("Usage: .macros <add|remove|list|clear> ...");
+                }
+            }
+        });
+
+        // ===== .bind =====
+        CommandManager.register(new Command("bind", "bind <module> <key|none> | bind <list|clear>",
+                "Manage module keybinds", "Управление клавишами модулей") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .bind <module> <key|none> | .bind list | .bind clear");
+                    return;
+                }
+                if ("list".equalsIgnoreCase(args[0])) {
+                    for (Module module : NecrozDLCClient.MODULES.all()) {
+                        KeySetting setting = module.keybindSetting();
+                        if (setting != null && !setting.isNone()) {
+                            CommandManager.info(module.getName() + ": " + setting.getKeyName());
+                        }
+                    }
+                    return;
+                }
+                if ("clear".equalsIgnoreCase(args[0])) {
+                    for (Module module : NecrozDLCClient.MODULES.all()) {
+                        KeySetting setting = module.keybindSetting();
+                        if (setting != null) setting.setKeyCode(-1);
+                    }
+                    NecrozDLCClient.rebuildModuleKeyBindings();
+                    CommandManager.ok("All module keybinds cleared.");
+                    return;
+                }
+                if (args.length < 2) {
+                    CommandManager.warn("Usage: .bind <module> <key|none>");
                     return;
                 }
                 Module module = findModule(args[0]);
@@ -370,17 +440,18 @@ public final class Commands {
                     CommandManager.error("Module has no keybind: " + module.getId());
                     return;
                 }
-                int key = -1;
-                if (!"none".equalsIgnoreCase(args[1]) && !"-1".equals(args[1])) {
-                    try {
-                        key = Integer.parseInt(args[1]);
-                    } catch (NumberFormatException e) {
-                        CommandManager.warn("Use a numeric GLFW key code or 'none'");
-                        return;
-                    }
+                int key = "none".equalsIgnoreCase(args[1]) ? -1 : MacroManager.parseKey(args[1]);
+                if (key < 0 && !"none".equalsIgnoreCase(args[1])) {
+                    try { key = Integer.parseInt(args[1]); } catch (NumberFormatException ignored) { key = -1; }
+                }
+                if (key != -1 && (key < org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE
+                        || key > org.lwjgl.glfw.GLFW.GLFW_KEY_LAST)) {
+                    CommandManager.warn("Unsupported key: " + args[1]);
+                    return;
                 }
                 bind.setKeyCode(key);
-                CommandManager.info(module.getName() + " bind: " + bind.getKeyName());
+                NecrozDLCClient.rebuildModuleKeyBindings();
+                CommandManager.ok(module.getName() + " bind: " + bind.getKeyName());
             }
         });
 
