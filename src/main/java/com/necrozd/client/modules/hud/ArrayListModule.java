@@ -196,6 +196,13 @@ public final class ArrayListModule extends Module {
     }
 
     @Override
+    public void onDisable() {
+        entries.clear();
+        visible.clear();
+        lastFrameNs = 0L;
+    }
+
+    @Override
     public String getDisplayInfo() {
         return "";
     }
