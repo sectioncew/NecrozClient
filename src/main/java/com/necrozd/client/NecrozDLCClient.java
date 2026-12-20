@@ -92,7 +92,6 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MacroManager.load();
         GpsManager.load();
         Commands.registerAll();
-        com.necrozd.client.command.ProfileCommands.register();
 
         EspRenderer.register();
 
