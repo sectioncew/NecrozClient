@@ -179,7 +179,7 @@ public final class ConfigProfilesManager {
                 if (module == null) continue;
                 JsonElement enabled = entry.getValue().get("enabled");
                 if (enabled != null && enabled.isJsonPrimitive()
-                        && enabled.getAsJsonPrimitive().isBoolean() && !enabled.getAsBoolean()) {
+                        && enabled.getAsJsonPrimitive().isBoolean() && module.isEnabled()) {
                     module.setEnabled(false);
                 }
             }
