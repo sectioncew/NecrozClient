@@ -167,6 +167,11 @@ public final class ModuleManager {
         // the start of renderAll, so it cannot be used to decide whether the
         // previous frame produced bounds.
         float scale = (float) preferences.hudScale(module.getId());
+        if (box.baseWidth > 0 && box.baseHeight > 0) {
+            float maxScaleX = Math.max(0.05F, (screenWidth - 4.0F) / box.baseWidth);
+            float maxScaleY = Math.max(0.05F, (screenHeight - 4.0F) / box.baseHeight);
+            scale = Math.min(scale, Math.min(maxScaleX, maxScaleY));
+        }
         boolean transformed = scale != 1.0F && box.baseWidth > 0 && box.baseHeight > 0;
 
         int offsetX = 0;
@@ -207,7 +212,7 @@ public final class ModuleManager {
             box.height = Math.round(box.baseHeight * scale);
             box.valid = true;
             // Use configured HUD scale; render transform is applied above.
-            box.scale = (float) preferences.hudScale(module.getId());
+            box.scale = scale;
         } else {
             box.valid = false;
         }
