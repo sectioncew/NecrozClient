@@ -425,7 +425,7 @@ public final class ClickGuiScreen extends Screen {
         }
         searchFocused = false;
         if (RenderUtil.inside(mx, my, themeX, actionY, 64, 26)) {
-            ThemeManager.next();
+            com.necrozd.client.core.ClientPreferences.get().nextTheme();
             return true;
         }
         if (RenderUtil.inside(mx, my, editorX, actionY, 28, 26)) {
