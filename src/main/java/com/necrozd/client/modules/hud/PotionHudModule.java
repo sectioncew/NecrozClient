@@ -19,14 +19,10 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Potion HUD: a right-aligned stack of glass rows with the real status-effect
@@ -79,23 +75,19 @@ public final class PotionHudModule extends Module {
         float delta = lastFrame == 0L ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1000f);
         lastFrame = now;
 
-        List<StatusEffectInstance> current = new ArrayList<>(player.getStatusEffects());
-        current.removeIf(effect -> !showAmbient.get() && effect.isAmbient());
-
-        Set<String> activeIds = new HashSet<>();
-        for (StatusEffectInstance effect : current) {
+        for (StatusEffectInstance effect : player.getStatusEffects()) {
+            if (!showAmbient.get() && effect.isAmbient()) continue;
             String id = effect.getEffectType().value().toString();
-            EffectEntry entry = activeEffects.computeIfAbsent(id, key -> new EffectEntry());
+            EffectEntry entry = activeEffects.computeIfAbsent(id, ignored -> new EffectEntry());
             entry.instance = effect;
             entry.lastSeen = now;
             entry.alpha = Easing.smoothApproach(entry.alpha, 1f, delta * 12f);
-            activeIds.add(id);
         }
 
         Iterator<Map.Entry<String, EffectEntry>> iterator = activeEffects.entrySet().iterator();
         while (iterator.hasNext()) {
             EffectEntry entry = iterator.next().getValue();
-            if (!activeIds.contains(entry.instance.getEffectType().value().toString())) {
+            if (entry.lastSeen != now) {
                 entry.alpha = Easing.smoothApproach(entry.alpha, 0f, delta * 10f);
             }
             if (entry.alpha <= 0.02f) iterator.remove();
@@ -107,22 +99,17 @@ public final class PotionHudModule extends Module {
         int screenW = ctx.getScaledWindowWidth();
         int screenH = ctx.getScaledWindowHeight();
         int maxRows = Math.max(1, (screenH - 20) / (ROW_HEIGHT + GAP));
-        int rows = Math.min(activeEffects.size(), maxRows);
-
-        List<EffectEntry> rendered = new ArrayList<>(rows);
-        for (EffectEntry entry : activeEffects.values()) {
-            if (rendered.size() >= rows) break;
-            if (entry.alpha > 0.02f) rendered.add(entry);
-        }
-        if (rendered.isEmpty()) return;
-
+        int rows = 0;
         int rowWidth = 0;
-        for (EffectEntry entry : rendered) {
+        for (EffectEntry entry : activeEffects.values()) {
+            if (entry.alpha <= 0.02f || rows >= maxRows) continue;
+            rows++;
             String name = effectName(entry.instance);
             String time = showSeconds.get() ? formatTime(entry.instance) : "";
             int content = HudDraw.textWidth(name) + (time.isEmpty() ? 0 : 8 + HudDraw.textWidth(time));
             rowWidth = Math.max(rowWidth, content + 37);
         }
+        if (rows == 0) return;
         rowWidth = Math.max(92, Math.min(MAX_WIDTH, rowWidth));
 
         int totalHeight = rendered.size() * (ROW_HEIGHT + GAP) - GAP;
@@ -135,7 +122,10 @@ public final class PotionHudModule extends Module {
         HudDraw.captureWidget(x, y, rowWidth, totalHeight);
 
         int rowY = y;
-        for (EffectEntry entry : rendered) {
+        int rendered = 0;
+        for (EffectEntry entry : activeEffects.values()) {
+            if (entry.alpha <= 0.02f || rendered >= rows) continue;
+            rendered++;
             float alpha = Easing.clamp01(entry.alpha);
             int alphaI = Math.round(255 * alpha);
             if (alphaI < 5) {
