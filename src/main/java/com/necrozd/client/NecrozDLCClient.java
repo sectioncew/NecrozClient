@@ -144,14 +144,6 @@ public final class NecrozDLCClient implements ClientModInitializer {
         TargetTracker.clear();
         TpsCounter.INSTANCE.reset();
         com.necrozd.client.modules.render.JumpCirclesModule.clear();
-        Module fullbright = MODULES.byId("fullbright");
-        if (fullbright instanceof com.necrozd.client.modules.render.FullbrightModule module) {
-            module.onWorldChange();
-        }
-        Module freecam = MODULES.byId("freecam");
-        if (freecam instanceof com.necrozd.client.modules.player.FreecamModule module) {
-            module.onWorldChange();
-        }
     }
 
     public static void rebuildModuleKeyBindings() {
