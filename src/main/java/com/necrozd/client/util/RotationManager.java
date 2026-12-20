@@ -57,7 +57,7 @@ public final class RotationManager {
     }
 
     public static synchronized void clearTarget() {
-        returning = active && silent && packetInitialized;
+        returning = returning || (active && silent && packetInitialized);
         active = false;
         silent = false;
         lastNanos = 0L;
