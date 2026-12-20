@@ -85,6 +85,10 @@ public final class MacroManager {
         return true;
     }
 
+    public static synchronized void clearInMemory() {
+        bindings = new Binding[0];
+    }
+
     public static synchronized void clear() {
         bindings = new Binding[0];
         persist();
