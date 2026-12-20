@@ -41,8 +41,8 @@ public final class PixelSpiderLilyRenderer {
 
     private static void drawGrid(DrawContext ctx, int w, int h) {
         int grid = 16;
-        for (int x = 0; x < w; x += grid) ctx.fill(x, 0, x + 1, h, 0x120FFFFFF);
-        for (int y = 0; y < h; y += grid) ctx.fill(0, y, w, y + 1, 0x120FFFFFF);
+        for (int x = 0; x < w; x += grid) ctx.fill(x, 0, x + 1, h, 0x12FFFFFF);
+        for (int y = 0; y < h; y += grid) ctx.fill(0, y, w, y + 1, 0x12FFFFFF);
         for (int i = 0; i < 7; i++) {
             int a = 5 + i * 2;
             ctx.fill(0, i * h / 14, w, i * h / 14 + 1, a << 24);
