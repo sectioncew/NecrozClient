@@ -70,18 +70,6 @@ public final class HudDraw {
         return Math.max(0.05F, Math.min((float) requested, Math.min(maxX, maxY)));
     }
 
-    public static void pushScale(DrawContext context, int x, int y, float scale) {
-        var matrices = context.getMatrices();
-        matrices.push();
-        matrices.translate(x, y, 0.0D);
-        matrices.scale(scale, scale, 1.0F);
-        matrices.translate(-x, -y, 0.0D);
-    }
-
-    public static void popScale(DrawContext context) {
-        context.getMatrices().pop();
-    }
-
     public static void panel(DrawContext context, int x, int y, int width, int height, int opacityPercent) {
         if (width < 3 || height < 3) return;
         captureWidget(x, y, width, height);
