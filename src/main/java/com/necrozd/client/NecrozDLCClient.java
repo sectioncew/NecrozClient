@@ -16,6 +16,7 @@ import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.modules.render.EspRenderer;
 import com.necrozd.client.modules.misc.PanicModule;
 import com.necrozd.client.security.IntegrityVerifier;
+import com.necrozd.client.storage.ClientStorage;
 import com.necrozd.client.security.ServerBypassManager;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.Notifications;
@@ -68,6 +69,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     public void onInitializeClient() {
         String version = getVersion();
 
+        ClientStorage.initialize();
         registerBuiltInModules();
 
         ConfigManager.load(MODULES);
@@ -132,6 +134,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
             MODULES.shutdownAll();
             ConfigManager.flush(true);
             ClientPreferences.get().flush(true);
+            ClientStorage.saveAll();
         });
 
         LOGGER.info("NECROZDLC {} initialized, {} module(s), {} enabled, authenticity {}",
