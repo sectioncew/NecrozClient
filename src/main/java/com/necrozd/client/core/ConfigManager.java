@@ -137,13 +137,6 @@ public final class ConfigManager {
                     continue;
                 }
                 JsonObject moduleObject = moduleElement.getAsJsonObject();
-                try {
-                    JsonElement enabled = moduleObject.get("enabled");
-                    // Enabled state is applied after every module's settings have loaded.
-                } catch (RuntimeException e) {
-                    rejected++;
-                    NecrozDLCClient.LOGGER.warn("[necrozd] could not restore module state: {}", module.getId(), e);
-                }
                 JsonElement settingsElement = moduleObject.get("settings");
                 if (settingsElement == null || !settingsElement.isJsonObject()) {
                     needsRewrite |= !module.getSettings().isEmpty();
