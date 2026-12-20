@@ -108,7 +108,7 @@ public final class HudModule extends Module {
         int height = PAD * 2 + ROW1_H + GAP + ROW2_H;
 
         ClientPreferences prefs = ClientPreferences.get();
-        float widgetScale = (float) prefs.hudScale("hud");
+        float widgetScale = HudDraw.fitScale(prefs.hudScale("hud"), width, height, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight());
         int scaledWidth = Math.max(1, Math.round(width * widgetScale));
         int scaledHeight = Math.max(1, Math.round(height * widgetScale));
         int x = prefs.hudX("hud", X_MARGIN, ctx.getScaledWindowWidth(), scaledWidth);
