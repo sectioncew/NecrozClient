@@ -33,6 +33,7 @@ public final class HudEditorScreen extends Screen {
     private int resetX, resetY, resetW, resetH;
     private int screenWidth, screenHeight;
     private float canvasScale;
+    private int previewX, previewY, previewW, previewH;
     private boolean dragging;
     private float dragOffsetX, dragOffsetY;
     private boolean guideCenterX, guideCenterY;
@@ -126,8 +127,8 @@ public final class HudEditorScreen extends Screen {
         int actualY = widgetY(index, prefs);
         int actualW = widgetWidth(index, prefs);
         int actualH = widgetHeight(index, prefs);
-        int x = canvasX + Math.round(actualX * canvasScale);
-        int y = canvasY + Math.round(actualY * canvasScale);
+        int x = previewX + Math.round(actualX * canvasScale);
+        int y = previewY + Math.round(actualY * canvasScale);
         int w = Math.max(12, Math.round(actualW * canvasScale));
         int h = Math.max(10, Math.round(actualH * canvasScale));
         boolean active = index == selectedIndex;
@@ -189,10 +190,10 @@ public final class HudEditorScreen extends Screen {
                     active ? 0xFFF8EDF1 : 0xFF9A9299);
         }
 
-        int previewX = canvasX + Math.round((screenWidth * canvasScale - canvasW) / 2.0F);
-        int previewY = canvasY + Math.round((screenHeight * canvasScale - canvasH) / 2.0F);
-        int previewW = Math.max(1, Math.round(screenWidth * canvasScale));
-        int previewH = Math.max(1, Math.round(screenHeight * canvasScale));
+        previewX = canvasX + Math.round((screenWidth * canvasScale - canvasW) / 2.0F);
+        previewY = canvasY + Math.round((screenHeight * canvasScale - canvasH) / 2.0F);
+        previewW = Math.max(1, Math.round(screenWidth * canvasScale));
+        previewH = Math.max(1, Math.round(screenHeight * canvasScale));
         RenderUtil.roundRect(ctx, canvasX, canvasY, canvasW, canvasH, 8, 0xAA090A0D);
         RenderUtil.roundBorder(ctx, canvasX, canvasY, canvasW, canvasH, 8, 0x33FFFFFF);
         ctx.enableScissor(canvasX + 1, canvasY + 1, canvasX + canvasW - 1, canvasY + canvasH - 1);
@@ -214,13 +215,13 @@ public final class HudEditorScreen extends Screen {
             if (guideCenterY) ctx.fill(previewX, previewY + previewH / 2, previewX + previewW,
                     previewY + previewH / 2 + 1, 0xAAFF2A55);
             if (guideLeft || guideRight) {
-                int gx = guideLeft ? canvasX + Math.round(widgetX(selectedIndex, prefs) * canvasScale)
-                        : canvasX + Math.round((widgetX(selectedIndex, prefs) + widgetWidth(selectedIndex, prefs)) * canvasScale);
+                int gx = guideLeft ? previewX + Math.round(widgetX(selectedIndex, prefs) * canvasScale)
+                        : previewX + Math.round((widgetX(selectedIndex, prefs) + widgetWidth(selectedIndex, prefs)) * canvasScale);
                 ctx.fill(gx, previewY, gx + 1, previewY + previewH, 0xAAFF2A55);
             }
             if (guideTop || guideBottom) {
-                int gy = guideTop ? canvasY + Math.round(widgetY(selectedIndex, prefs) * canvasScale)
-                        : canvasY + Math.round((widgetY(selectedIndex, prefs) + widgetHeight(selectedIndex, prefs)) * canvasScale);
+                int gy = guideTop ? previewY + Math.round(widgetY(selectedIndex, prefs) * canvasScale)
+                        : previewY + Math.round((widgetY(selectedIndex, prefs) + widgetHeight(selectedIndex, prefs)) * canvasScale);
                 ctx.fill(previewX, gy, previewX + previewW, gy + 1, 0xAAFF2A55);
             }
         } finally {
@@ -262,8 +263,8 @@ public final class HudEditorScreen extends Screen {
         int index = selectedIndex;
         int w = widgetWidth(index, prefs);
         int h = widgetHeight(index, prefs);
-        int x = Math.round((float) ((mouseX - canvasX) / canvasScale - dragOffsetX));
-        int y = Math.round((float) ((mouseY - canvasY) / canvasScale - dragOffsetY));
+        int x = Math.round((float) ((mouseX - previewX) / canvasScale - dragOffsetX));
+        int y = Math.round((float) ((mouseY - previewY) / canvasScale - dragOffsetY));
         x = Math.max(0, Math.min(Math.max(0, screenWidth - w), x));
         y = Math.max(0, Math.min(Math.max(0, screenHeight - h), y));
         guideCenterX = guideCenterY = guideLeft = guideRight = guideTop = guideBottom = false;
@@ -300,16 +301,16 @@ public final class HudEditorScreen extends Screen {
         }
         if (button != 0) return true;
         for (int i = 0; i < WIDGETS.length; i++) {
-            int x = canvasX + Math.round(widgetX(i, ClientPreferences.get()) * canvasScale);
-            int y = canvasY + Math.round(widgetY(i, ClientPreferences.get()) * canvasScale);
+            int x = previewX + Math.round(widgetX(i, ClientPreferences.get()) * canvasScale);
+            int y = previewY + Math.round(widgetY(i, ClientPreferences.get()) * canvasScale);
             int w = Math.max(12, Math.round(widgetWidth(i, ClientPreferences.get()) * canvasScale));
             int h = Math.max(10, Math.round(widgetHeight(i, ClientPreferences.get()) * canvasScale));
             if (RenderUtil.inside(mouseX, mouseY, x, y, w, h)) {
                 selectedIndex = i;
                 selected = WIDGETS[i];
                 dragging = true;
-                dragOffsetX = (float) ((mouseX - canvasX) / canvasScale - widgetX(i, ClientPreferences.get()));
-                dragOffsetY = (float) ((mouseY - canvasY) / canvasScale - widgetY(i, ClientPreferences.get()));
+                dragOffsetX = (float) ((mouseX - previewX) / canvasScale - widgetX(i, ClientPreferences.get()));
+                dragOffsetY = (float) ((mouseY - previewY) / canvasScale - widgetY(i, ClientPreferences.get()));
                 return true;
             }
         }
