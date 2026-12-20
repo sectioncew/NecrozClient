@@ -89,11 +89,10 @@ public final class TracersModule extends Module {
             if (entity instanceof PlayerEntity ? !players : !mobs) continue;
             if (client.player.squaredDistanceTo(entity) > maxDistanceSq) continue;
 
-            Vec3d target = new Vec3d(
-                    MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()),
-                    MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY()),
-                    MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ()))
-                    .add(0.0D, entity.getHeight() * 0.58D, 0.0D);
+            double targetX = MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX());
+            double targetY = MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY())
+                    + entity.getHeight() * 0.58D;
+            double targetZ = MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ());
             float colorT = entity instanceof PlayerEntity ? 0.78F : 0.22F;
             int color = useThemeColors ? WorldRenderUtil.themeColor(colorT)
                     : entity instanceof PlayerEntity ? 0xFFFF719E : 0xFF61D8C2;
@@ -101,7 +100,7 @@ public final class TracersModule extends Module {
             float distanceFade = 1.0F - (float) Math.min(1.0D,
                     client.player.distanceTo(entity) / Math.max(1.0F, range) * 0.72D);
             float opacity = pulse * (0.28F + 0.62F * distanceFade);
-            double tx = target.x - cam.x, ty = target.y - cam.y, tz = target.z - cam.z;
+            double tx = targetX - cam.x, ty = targetY - cam.y, tz = targetZ - cam.z;
 
             WorldRenderUtil.lineGradient(entry, lines, 0, 0, 0, tx, ty, tz,
                     color, accent, opacity * 0.06F, opacity * 0.26F);
