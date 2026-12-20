@@ -82,12 +82,17 @@ public final class HudEditorScreen extends Screen {
         return 0;
     }
 
+    private float widgetScale(int index, ClientPreferences prefs) {
+        return HudDraw.fitScale(prefs.hudScale(WIDGETS[index]), WIDTHS[index], HEIGHTS[index],
+                Math.max(1, screenWidth), Math.max(1, screenHeight));
+    }
+
     private int widgetWidth(int index, ClientPreferences prefs) {
-        return Math.max(1, Math.round(WIDTHS[index] * (float) prefs.hudScale(WIDGETS[index])));
+        return Math.max(1, Math.round(WIDTHS[index] * widgetScale(index, prefs)));
     }
 
     private int widgetHeight(int index, ClientPreferences prefs) {
-        return Math.max(1, Math.round(HEIGHTS[index] * (float) prefs.hudScale(WIDGETS[index])));
+        return Math.max(1, Math.round(HEIGHTS[index] * widgetScale(index, prefs)));
     }
 
     private int defaultX(int index) {
