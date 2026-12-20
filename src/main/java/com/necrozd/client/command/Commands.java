@@ -40,13 +40,13 @@ public final class Commands {
             }
         });
 
-        // ===== .cfg =====
+        // ===== .config =====
         // "profile" and "config" are aliases of one storage implementation.
         // Previously two managers wrote to the same directory with different
         // formats, so saving a "config" could silently clobber a "profile".
-        CommandManager.register(new Command("cfg",
-                "cfg <profile|config> <list|save|load|remove|rename> [name] [newName]",
-                "Manage configurations and profiles", "Управление конфигурациями и профилями", "config") {
+        CommandManager.register(new Command("config",
+                "config <profile|config> <list|save|load|remove|rename> [name] [newName]",
+                "Manage configurations and profiles", "Управление конфигурациями и профилями", "cfg") {
             @Override
             public void execute(String[] args) {
                 if (args == null || args.length < 2) {
