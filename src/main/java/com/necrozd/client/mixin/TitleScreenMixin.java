@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Заменяет стандартный экран заголовка Mojang на кастомный NecrozTitleScreen.
+ * Routes the vanilla title screen into the responsive NecrozClient glass menu.
  *
  * <p>The custom screen is not a {@link TitleScreen}, so replacing every time the
  * vanilla screen initialises cannot loop. A per-instance flag only prevents a
@@ -34,7 +34,7 @@ public abstract class TitleScreenMixin {
 
         client.execute(() -> {
             MinecraftClient current = MinecraftClient.getInstance();
-            if (current != null && current.currentScreen instanceof TitleScreen) {
+            if (current != null && current.currentScreen == (Object) this\n                    && current.currentScreen instanceof TitleScreen) {
                 current.setScreen(new NecrozTitleScreen());
             }
         });
