@@ -538,8 +538,7 @@ public final class Commands {
                 if (key < 0 && !"none".equalsIgnoreCase(args[1])) {
                     try { key = Integer.parseInt(args[1]); } catch (NumberFormatException ignored) { key = -1; }
                 }
-                if (key != -1 && (key < org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE
-                        || key > org.lwjgl.glfw.GLFW.GLFW_KEY_LAST)) {
+                if (!KeySetting.isValidKeyCode(key)) {
                     CommandManager.warn("Unsupported key: " + args[1]);
                     return;
                 }
