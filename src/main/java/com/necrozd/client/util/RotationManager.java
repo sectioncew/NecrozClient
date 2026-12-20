@@ -98,7 +98,7 @@ public final class RotationManager {
 
     /** Called at the head of ClientPlayerEntity#sendMovementPackets. */
     public static synchronized boolean preparePacketRotation(float cameraBaseYaw, float cameraBasePitch) {
-        if (!active && !returning) return false;
+        if ((!active && !returning) || (active && !silent)) return false;
         if (!packetInitialized) {
             packetYaw = cameraBaseYaw;
             packetPitch = cameraBasePitch;
@@ -122,6 +122,14 @@ public final class RotationManager {
             return false;
         }
         return true;
+    }
+
+    public static synchronized float serverYawOr(float fallback) {
+        return packetInitialized ? packetYaw : fallback;
+    }
+
+    public static synchronized float serverPitchOr(float fallback) {
+        return packetInitialized ? packetPitch : fallback;
     }
 
     public static float serverYaw() {
