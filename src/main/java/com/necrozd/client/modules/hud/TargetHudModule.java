@@ -317,6 +317,14 @@ public final class TargetHudModule extends Module {
     }
 
     @Override
+    public void onDisable() {
+        resetTargetState();
+        displayedHealth = 1.0F;
+        displayedAbsorption = 0.0F;
+        java.util.Arrays.fill(effectScratch, null);
+    }
+
+    @Override
     public String getDisplayInfo() {
         return lastTarget != null
                 ? String.format(Locale.ROOT, "%.0f HP", lastTarget.getHealth())
