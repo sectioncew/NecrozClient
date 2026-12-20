@@ -86,7 +86,7 @@ public final class KeystrokesModule extends Module {
         int panelH = bodyH + PAD * 2;
 
         ClientPreferences prefs = ClientPreferences.get();
-        float widgetScale = (float) prefs.hudScale("keystrokes");
+        float widgetScale = HudDraw.fitScale(prefs.hudScale("keystrokes"), panelW, panelH, screenW, screenH);
         int scaledWidth = Math.max(1, Math.round(panelW * widgetScale));
         int scaledHeight = Math.max(1, Math.round(panelH * widgetScale));
         int defaultX = 8;
