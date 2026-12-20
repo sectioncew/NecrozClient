@@ -15,7 +15,7 @@ public abstract class EntityFluidPushMixin {
     @Inject(method = "updateMovementInFluid", at = @At("HEAD"), cancellable = true)
     private void necrozd$cancelFluidPush(CallbackInfoReturnable<Boolean> cir) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.player == (Object) this
+        if (client != null && client.player != null && client.world != null && client.player == (Object) this
                 && MixinHelper.isSettingEnabled("no_push", "fluids")) {
             // Return true to preserve the method's "inside fluid" result, but skip
             // its client-side current/flow velocity adjustment.
