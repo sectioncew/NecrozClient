@@ -2,10 +2,12 @@ package com.necrozd.client.modules.misc;
 
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.core.KeySetting;
+import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.gui.ClickGuiScreen;
 import com.necrozd.client.gui.HudEditorScreen;
+import com.necrozd.client.storage.ClientStorage;
 import com.necrozd.client.util.Notifications;
 import com.necrozd.client.util.RotationManager;
 import com.necrozd.client.util.TargetTracker;
@@ -20,6 +22,10 @@ public final class PanicModule extends Module {
             "unpanic_key", "Unpanic Key", "Клавиша восстановления",
             "Key that exits Panic mode.", "Клавиша выхода из режима Panic.",
             GLFW.GLFW_KEY_F12));
+    private final ModeSetting folderMode = add(new ModeSetting(
+            "folder_mode", "Folder Mode", "Режим папки",
+            "Hide the client folder or wipe temporary cache.", "Скрыть папку клиента или очистить временный кэш.",
+            0, "Hide", "WipeCache", "None"));
 
     public PanicModule() {
         super("panic", "Panic", "Паника",
@@ -63,6 +69,13 @@ public final class PanicModule extends Module {
             if (module != this && module.isEnabled()) module.setEnabled(false);
         }
 
+        if (folderMode.is("Hide")) {
+            ClientStorage.hideRoot();
+        } else if (folderMode.is("WipeCache")) {
+            ClientStorage.wipeCache();
+        }
+        ClientStorage.clearSensitive();
+
         if (client != null && (client.currentScreen instanceof ClickGuiScreen
                 || client.currentScreen instanceof HudEditorScreen)) {
             client.setScreen(null);
@@ -79,6 +92,7 @@ public final class PanicModule extends Module {
     public void onDisable() {
         panicking = false;
         recoveryKeyWasPressed = false;
+        ClientStorage.reload();
         RotationManager.reset();
         TargetTracker.clear();
         NecrozDLCClient.resetInputStates();
