@@ -12,7 +12,7 @@ public final class ModeComponent extends SettingComponent {
     private static final int ARROW_SIZE = 14;
 
     private int boxWidth(int width) {
-        return Math.min(Math.max(48, width - 12), Math.max(BOX_WIDTH, RenderUtil.width(value.get()) + ARROW_SIZE * 2 + 12));
+        return Math.min(Math.max(1, width - 12), Math.max(BOX_WIDTH, RenderUtil.width(value.get()) + ARROW_SIZE * 2 + 12));
     }
 
     private final ModeSetting value;
@@ -47,8 +47,8 @@ public final class ModeComponent extends SettingComponent {
         int boxH = 18;
 
         boolean hoveredLeft = RenderUtil.inside(mouseX, mouseY, boxX, boxY, ARROW_SIZE, boxH);
-        boolean hoveredRight = RenderUtil.inside(mouseX, mouseY, boxX + BOX_WIDTH - ARROW_SIZE, boxY, ARROW_SIZE, boxH);
-        boolean hoveredCenter = RenderUtil.inside(mouseX, mouseY, boxX + ARROW_SIZE, boxY, BOX_WIDTH - ARROW_SIZE * 2, boxH);
+        boolean hoveredRight = RenderUtil.inside(mouseX, mouseY, boxX + actualBoxWidth - ARROW_SIZE, boxY, ARROW_SIZE, boxH);
+        boolean hoveredCenter = RenderUtil.inside(mouseX, mouseY, boxX + ARROW_SIZE, boxY, actualBoxWidth - ARROW_SIZE * 2, boxH);
 
         hoverProgress = RenderUtil.approach(hoverProgress, (hoveredLeft || hoveredRight || hoveredCenter) ? 1.0F : 0.0F, delta, 10.0F);
         float easedHover = Easing.easeOutQuad(hoverProgress);
@@ -100,7 +100,7 @@ public final class ModeComponent extends SettingComponent {
         // Flash effect on value change
         if (easedFlash > 0.01f) {
             int flashAlpha = Math.round(alpha * 0.3f * (1.0f - easedFlash));
-            RenderUtil.roundBorder(context, boxX + 1, boxY + 1, BOX_WIDTH - 2, boxH - 2, 5,
+            RenderUtil.roundBorder(context, boxX + 1, boxY + 1, actualBoxWidth - 2, boxH - 2, 5,
                     RenderUtil.withAlpha(RenderUtil.ACCENT_TO, flashAlpha));
         }
     }
