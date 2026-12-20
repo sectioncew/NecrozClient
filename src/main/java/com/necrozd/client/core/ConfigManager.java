@@ -8,7 +8,6 @@ import com.google.gson.JsonParser;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.util.SafeFiles;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Util;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,14 +21,12 @@ public final class ConfigManager {
 
     public static final int SCHEMA = 2;
     private static final long MAX_FILE_BYTES = 256L * 1024L;
-    private static final long SAVE_DEBOUNCE_MS = 750L;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private static ModuleManager bound;
     private static Path file;
     private static volatile boolean dirty;
     private static boolean foreignSchema;
-    private static long lastSave;
 
     private ConfigManager() {
     }
@@ -170,7 +167,6 @@ public final class ConfigManager {
             NecrozDLCClient.LOGGER.info("[necrozd] config loaded: {} setting(s) applied, {} rejected",
                     applied, rejected);
             dirty = needsRewrite;
-            lastSave = Util.getMeasuringTimeMs();
         } catch (Exception e) {
             NecrozDLCClient.LOGGER.error("[necrozd] config could not be read, keeping defaults", e);
             SafeFiles.quarantine(path);
@@ -189,7 +185,7 @@ public final class ConfigManager {
     }
 
     public static void flush(boolean force) {
-        if (!force || bound == null) {
+        if (!force || bound == null || !dirty) {
             return;
         }
         save();
@@ -219,7 +215,6 @@ public final class ConfigManager {
 
             SafeFiles.atomicWrite(file(), GSON.toJson(root));
             dirty = false;
-            lastSave = Util.getMeasuringTimeMs();
         } catch (Exception e) {
             NecrozDLCClient.LOGGER.error("[necrozd] config save failed", e);
         }
