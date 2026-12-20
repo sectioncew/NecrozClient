@@ -77,6 +77,12 @@ public final class JumpCirclesModule extends Module {
     }
 
     @Override
+    public void onWorldChange() {
+        sampledGround = false;
+        clear();
+    }
+
+    @Override
     public void onTick(MinecraftClient client) {
         sync();
         if (client == null || client.player == null || client.world == null) {
