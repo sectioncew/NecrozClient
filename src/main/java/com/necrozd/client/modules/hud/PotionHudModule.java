@@ -114,16 +114,12 @@ public final class PotionHudModule extends Module {
 
         int totalHeight = rows * (ROW_HEIGHT + GAP) - GAP;
         ClientPreferences prefs = ClientPreferences.get();
-        float widgetScale = HudDraw.fitScale(prefs.hudScale("potion_hud"), rowWidth, totalHeight, screenW, screenH);
-        int scaledWidth = Math.max(1, Math.round(rowWidth * widgetScale));
-        int scaledHeight = Math.max(1, Math.round(totalHeight * widgetScale));
-        int defaultX = screenW - 8 - scaledWidth;
-        int defaultY = (screenH - scaledHeight) / 2;
-        int x = prefs.hudX("potion_hud", defaultX, screenW, scaledWidth);
-        int y = prefs.hudY("potion_hud", defaultY, screenH, scaledHeight);
+        int defaultX = screenW - 8 - rowWidth;
+        int defaultY = (screenH - totalHeight) / 2;
+        int x = prefs.hudX("potion_hud", defaultX, screenW, rowWidth);
+        int y = prefs.hudY("potion_hud", defaultY, screenH, totalHeight);
 
-        HudDraw.captureWidget(x, y, scaledWidth, scaledHeight);
-        HudDraw.pushScale(ctx, x, y, widgetScale);
+        HudDraw.captureWidget(x, y, rowWidth, totalHeight);
 
         int rowY = y;
         int rendered = 0;
@@ -172,7 +168,6 @@ public final class PotionHudModule extends Module {
 
             rowY += ROW_HEIGHT + GAP;
         }
-        HudDraw.popScale(ctx);
     }
 
     private String effectName(StatusEffectInstance effect) {
