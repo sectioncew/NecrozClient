@@ -94,6 +94,10 @@ public final class GpsManager {
         activeName = "";
     }
 
+    public static synchronized List<String> names() {
+        return new ArrayList<>(WAYPOINTS.keySet());
+    }
+
     public static synchronized List<String> list() {
         List<String> result = new ArrayList<>(WAYPOINTS.size());
         for (Waypoint point : WAYPOINTS.values()) {
