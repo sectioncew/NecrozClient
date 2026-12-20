@@ -27,7 +27,7 @@ import java.util.Map;
  *     <li>Hovering a HUD widget draws a thin, rounded selection frame.</li>
  *     <li>Pressing LMB on a widget starts a drag; the widget follows the cursor
  *         smoothly and is clamped to the screen bounds.</li>
- *     <li>Releasing LMB commits the new position to {@code necrozd-ui.json}.</li>
+ *     <li>Releasing LMB commits the new position in RAM; it is persisted on client shutdown.</li>
  *     <li>Clicks that hit a HUD widget are swallowed so the chat text field is
  *         not focused/typed into by accident.</li>
  * </ul>
