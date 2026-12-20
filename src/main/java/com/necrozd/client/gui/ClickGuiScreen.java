@@ -247,7 +247,7 @@ public final class ClickGuiScreen extends Screen {
             if (cursor < searchX + searchW - 5) ctx.fill(cursor, searchY + 7, cursor + 1, searchY + 19, alpha(TEXT, alpha));
         }
         drawAction(ctx, themeX, actionY, 64, 26, "THEME", mx, my, alpha);
-        drawAction(ctx, editorX, actionY, 28, 26, "H", mx, my, alpha);
+        drawAction(ctx, editorX, actionY, 28, 26, "HUD", mx, my, alpha);
         RenderUtil.text(ctx, category.englishName().toUpperCase(Locale.ROOT),
                 contentX, panelY + 53, ClickGuiScreen.alpha(MUTED, alpha));
     }
