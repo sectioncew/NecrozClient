@@ -78,16 +78,16 @@ public final class ClickGuiScreen extends Screen {
         panelY = (height - panelH) / 2;
         sideX = panelX + 12;
         sideY = panelY + 68;
-        sideW = Math.min(154, Math.max(112, panelW / 4));
+        sideW = panelW < 460 ? 92 : 154;
         sideH = panelH - 82;
-        searchW = Math.min(270, Math.max(110, panelW - sideW - 190));
         searchH = 26;
-        searchX = panelX + sideW + 28;
-        searchY = panelY + 18;
-        themeX = panelX + panelW - 136;
-        editorX = panelX + panelW - 48;
-        actionY = panelY + 18;
         contentX = panelX + sideW + 24;
+        searchX = contentX + 58;
+        searchY = panelY + 18;
+        themeX = panelX + panelW - 108;
+        editorX = panelX + panelW - 40;
+        searchW = Math.max(24, Math.min(270, themeX - searchX - 8));
+        actionY = panelY + 18;
         contentY = panelY + 68;
         contentW = panelW - sideW - 38;
         contentH = panelH - 84;
@@ -231,8 +231,8 @@ public final class ClickGuiScreen extends Screen {
             int cursor = searchX + 9 + RenderUtil.width(shown) + 1;
             if (cursor < searchX + searchW - 5) ctx.fill(cursor, searchY + 7, cursor + 1, searchY + 19, alpha(TEXT, alpha));
         }
-        drawAction(ctx, themeX, actionY, 92, 26, "THEME: " + theme.name, mx, my, alpha);
-        drawAction(ctx, editorX, actionY, 36, 26, "HUD", mx, my, alpha);
+        drawAction(ctx, themeX, actionY, 64, 26, "THEME", mx, my, alpha);
+        drawAction(ctx, editorX, actionY, 28, 26, "H", mx, my, alpha);
         RenderUtil.text(ctx, category.englishName().toUpperCase(Locale.ROOT),
                 contentX, panelY + 53, ClickGuiScreen.alpha(MUTED, alpha));
     }
@@ -407,11 +407,11 @@ public final class ClickGuiScreen extends Screen {
             return true;
         }
         searchFocused = false;
-        if (RenderUtil.inside(mx, my, themeX, actionY, 92, 26)) {
+        if (RenderUtil.inside(mx, my, themeX, actionY, 64, 26)) {
             ThemeManager.next();
             return true;
         }
-        if (RenderUtil.inside(mx, my, editorX, actionY, 36, 26)) {
+        if (RenderUtil.inside(mx, my, editorX, actionY, 28, 26)) {
             if (client != null) client.setScreen(new HudEditorScreen(null));
             return true;
         }
