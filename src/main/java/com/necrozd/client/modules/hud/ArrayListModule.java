@@ -62,7 +62,7 @@ public final class ArrayListModule extends Module {
 
     private final Map<String, Entry> entries = new LinkedHashMap<>();
     private final List<Entry> visible = new ArrayList<>();
-    private long lastFrame = 0L;
+    private long lastFrameNs = 0L;
 
     public ArrayListModule() {
         super("array_list", "ArrayList", "ArrayList", "Animated module list", "Animated module list",
@@ -74,9 +74,9 @@ public final class ArrayListModule extends Module {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null) return;
 
-        long now = System.currentTimeMillis();
-        float delta = lastFrame == 0L ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1000f);
-        lastFrame = now;
+        long now = System.nanoTime();
+        float delta = lastFrameNs == 0L ? 0.016f : Math.min(0.1f, (now - lastFrameNs) / 1_000_000_000.0f);
+        lastFrameNs = now;
 
         for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module == this || module.isHud() || !module.isEnabled()) continue;
