@@ -54,7 +54,6 @@ public final class ClickGuiScreen extends Screen {
     private float openProgress;
     private float indicatorY;
     private long lastFrameNs;
-    private long closeStartedNs;
     private boolean closing;
 
     private static final class CardState {
@@ -95,7 +94,6 @@ public final class ClickGuiScreen extends Screen {
         scroll = 0;
         openProgress = 0.0F;
         lastFrameNs = 0L;
-        closeStartedNs = 0L;
         closing = false;
         searchFocused = false;
         binding = false;
@@ -403,16 +401,7 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (closing) return true;
-        if (binding) {
-            if (button == 0 || button == 1) {
-                if (bindModule != null && bindModule.keybindSetting() != null) {
-                    bindModule.keybindSetting().setKeyCode(GLFW.GLFW_KEY_UNKNOWN);
-                }
-                finishBinding();
-                return true;
-            }
-            return true;
-        }
+        if (binding) return true;
         if (RenderUtil.inside(mx, my, searchX, searchY, searchW, searchH)) {
             searchFocused = true;
             return true;
@@ -566,7 +555,6 @@ public final class ClickGuiScreen extends Screen {
     private void requestClose() {
         if (closing) return;
         closing = true;
-        closeStartedNs = System.nanoTime();
         binding = false;
         bindModule = null;
         searchFocused = false;
