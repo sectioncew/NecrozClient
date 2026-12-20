@@ -1,6 +1,7 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.command.CommandManager;
+import net.minecraft.client.gui.screen.ChatInputSuggestor;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Final;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Tab completion for the local dot-command namespace. */
-@Mixin(targets = "net.minecraft.client.gui.screen.ChatInputSuggestor")
+@Mixin(ChatInputSuggestor.class)
 public abstract class ChatInputSuggestorMixin {
     @Shadow
     @Final
