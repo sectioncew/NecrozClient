@@ -117,6 +117,16 @@ public final class ConfigManager {
             }
             for (Module module : manager.all()) {
                 JsonElement moduleElement = configuredModules.get(module.getId());
+                if (moduleElement == null || !moduleElement.isJsonObject()) continue;
+                JsonElement enabled = moduleElement.getAsJsonObject().get("enabled");
+                if (enabled != null && enabled.isJsonPrimitive()
+                        && enabled.getAsJsonPrimitive().isBoolean() && module.isEnabled()) {
+                    module.setEnabled(false);
+                }
+            }
+
+            for (Module module : manager.all()) {
+                JsonElement moduleElement = configuredModules.get(module.getId());
                 if (moduleElement == null) {
                     needsRewrite = true;
                     continue;
@@ -129,10 +139,7 @@ public final class ConfigManager {
                 JsonObject moduleObject = moduleElement.getAsJsonObject();
                 try {
                     JsonElement enabled = moduleObject.get("enabled");
-                    if (enabled != null && enabled.isJsonPrimitive()
-                            && enabled.getAsJsonPrimitive().isBoolean()) {
-                        module.setEnabled(enabled.getAsBoolean());
-                    }
+                    // Enabled state is applied after every module's settings have loaded.
                 } catch (RuntimeException e) {
                     rejected++;
                     NecrozDLCClient.LOGGER.warn("[necrozd] could not restore module state: {}", module.getId(), e);
@@ -164,6 +171,16 @@ public final class ConfigManager {
                     }
                 }
             }
+            for (Module module : manager.all()) {
+                JsonElement moduleElement = configuredModules.get(module.getId());
+                if (moduleElement == null || !moduleElement.isJsonObject()) continue;
+                JsonElement enabled = moduleElement.getAsJsonObject().get("enabled");
+                if (enabled != null && enabled.isJsonPrimitive()
+                        && enabled.getAsJsonPrimitive().isBoolean()) {
+                    module.setEnabled(enabled.getAsBoolean());
+                }
+            }
+
             NecrozDLCClient.LOGGER.info("[necrozd] config loaded: {} setting(s) applied, {} rejected",
                     applied, rejected);
             dirty = needsRewrite;
