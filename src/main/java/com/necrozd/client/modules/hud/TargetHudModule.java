@@ -25,8 +25,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -65,7 +63,8 @@ public final class TargetHudModule extends Module {
     private float delayedDamageHealth = 1f;
     private float displayedAbsorption = 0f;
     private int lastTargetHash;
-    private long lastFrameMs;
+    private long lastFrameNs;
+    private final StatusEffectInstance[] effectScratch = new StatusEffectInstance[6];
 
     public TargetHudModule() {
         super("target_hud", "Target HUD", "Target HUD",
@@ -89,10 +88,10 @@ public final class TargetHudModule extends Module {
             return;
         }
 
-        long nowMs = System.currentTimeMillis();
-        float delta = lastFrameMs == 0L ? 0.016f
-                : Math.min(0.1f, (nowMs - lastFrameMs) / 1000f);
-        lastFrameMs = nowMs;
+        long nowNs = System.nanoTime();
+        float delta = lastFrameNs == 0L ? 0.016f
+                : Math.min(0.1f, (nowNs - lastFrameNs) / 1_000_000_000.0f);
+        lastFrameNs = nowNs;
 
         float hpPct = preview ? 0.78f
                 : MathHelper.clamp(target.getHealth() / Math.max(1f, target.getMaxHealth()), 0f, 1f);
@@ -131,8 +130,13 @@ public final class TargetHudModule extends Module {
         int screenW = ctx.getScaledWindowWidth();
         int screenH = ctx.getScaledWindowHeight();
 
-        List<StatusEffectInstance> effects = !preview && showEffects.get() && target instanceof PlayerEntity player
-                ? new ArrayList<>(player.getStatusEffects()) : List.of();
+        int effectCount = 0;
+        if (!preview && showEffects.get() && target instanceof PlayerEntity player) {
+            for (StatusEffectInstance effect : player.getStatusEffects()) {
+                if (effectCount < effectScratch.length) effectScratch[effectCount] = effect;
+                effectCount++;
+            }
+        }
 
         int armorCount = 0;
         int armorDurability = 0;
@@ -158,13 +162,13 @@ public final class TargetHudModule extends Module {
         int detailW = Math.max(20, contentW - 50);
         String name = HudDraw.trim(rawName, Math.max(18, detailW - distanceWidth - 8));
 
-        int maxDots = Math.min(6, effects.size());
+        int maxDots = Math.min(effectScratch.length, effectCount);
         int dotsWidth = maxDots == 0 ? 0 : maxDots * 6 + (maxDots - 1) * 3;
         while (maxDots > 0 && dotsWidth > contentW - 18) {
             maxDots--;
             dotsWidth = maxDots == 0 ? 0 : maxDots * 6 + (maxDots - 1) * 3;
         }
-        int extraEffects = effects.size() - maxDots;
+        int extraEffects = effectCount - maxDots;
 
         boolean hasAbsorption = showAbsorption.get() && target.getAbsorptionAmount() > 0.01f;
         int effectsHeight = maxDots > 0 ? 11 : 0;
@@ -228,7 +232,7 @@ public final class TargetHudModule extends Module {
         innerY += 38;
         if (maxDots > 0) {
             for (int i = 0; i < maxDots; i++) {
-                StatusEffectInstance effect = effects.get(i);
+                StatusEffectInstance effect = effectScratch[i];
                 int color = effect.getEffectType().value().getColor();
                 if ((color & 0xFFFFFF) == 0) color = theme.accentFrom;
                 int dotX = innerX + i * 9;
@@ -300,7 +304,7 @@ public final class TargetHudModule extends Module {
         delayedDamageHealth = 1f;
         appearAnim.stop();
         slideAnim.stop();
-        lastFrameMs = 0L;
+        lastFrameNs = 0L;
     }
 
     private LivingEntity resolveTarget(MinecraftClient mc) {
