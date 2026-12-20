@@ -178,7 +178,7 @@ public final class TargetHudModule extends Module {
         panelH = Math.max(50, panelH);
 
         ClientPreferences prefs = ClientPreferences.get();
-        float widgetScale = (float) prefs.hudScale("target_hud");
+        float widgetScale = HudDraw.fitScale(prefs.hudScale("target_hud"), panelW, panelH, screenW, screenH);
         int scaledWidth = Math.max(1, Math.round(panelW * widgetScale));
         int scaledHeight = Math.max(1, Math.round(panelH * widgetScale));
         int defaultX = screenW / 2 - scaledWidth / 2;
