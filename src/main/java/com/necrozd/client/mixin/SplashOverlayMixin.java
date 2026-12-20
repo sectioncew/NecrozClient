@@ -39,7 +39,8 @@ public abstract class SplashOverlayMixin {
     @Shadow private long reloadCompleteTime;
     @Shadow private long reloadStartTime;
 
-    @Unique private static final PixelSpiderLilyRenderer NECROZD$FLOWER = new PixelSpiderLilyRenderer();\n    @Unique private float necrozd$displayProgress;
+    @Unique private static final PixelSpiderLilyRenderer NECROZD$FLOWER = new PixelSpiderLilyRenderer();
+    @Unique private float necrozd$displayProgress;
     @Unique private long necrozd$lastFrameMs;
 
     @Inject(method = "render(Lnet/minecraft/client/gui/DrawContext;IIF)V", at = @At("HEAD"), cancellable = true)
