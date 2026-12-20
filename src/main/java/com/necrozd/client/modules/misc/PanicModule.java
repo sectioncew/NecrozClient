@@ -12,6 +12,7 @@ import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.command.MacroManager;
 import com.necrozd.client.util.GpsManager;
 import com.necrozd.client.util.SpectateManager;
+import com.necrozd.client.util.StaffTracker;
 import com.necrozd.client.util.Notifications;
 import com.necrozd.client.util.RotationManager;
 import com.necrozd.client.util.TargetTracker;
@@ -83,6 +84,11 @@ public final class PanicModule extends Module {
         MacroManager.clearInMemory();
         GpsManager.clearInMemory();
         SpectateManager.stop();
+        StaffTracker.clear();
+
+        if (client != null && client.inGameHud != null) {
+            client.inGameHud.getChatHud().clear(true);
+        }
 
         if (client != null && (client.currentScreen instanceof ClickGuiScreen
                 || client.currentScreen instanceof HudEditorScreen)) {
