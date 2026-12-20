@@ -87,9 +87,10 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
                 onDisable();
             }
         } catch (Exception e) {
-            enabled = previous;
-            NecrozDLCClient.LOGGER.error("[necrozd] {} failed for module '{}', state reverted",
-                    value ? "onEnable" : "onDisable", id, e);
+            enabled = value ? previous : false;
+            NecrozDLCClient.LOGGER.error("[necrozd] {} failed for module '{}', state {}",
+                    value ? "onEnable" : "onDisable", id,
+                    value ? "reverted" : "forced disabled", e);
         }
         // A reverted lifecycle callback is not a state change: do not persist it.
         if (enabled != previous) {
