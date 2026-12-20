@@ -21,6 +21,7 @@
     "EntityFluidPushMixin",
     "KeyboardInputMixin",
     "InGameOverlayRendererMixin",
+    "ParticleManagerMixin",
     "BackgroundRendererMixin",
     "GameRendererMixin",
     "PacketLoggerMixin",
