@@ -136,8 +136,9 @@ public final class PixelSpiderLilyRenderer {
     private void drawPollen(DrawContext ctx, int cx, int cy, float amount) {
         for (int i = 0; i < 18; i++) {
             float phase = elapsed * (0.65F + (i % 4) * 0.12F) + i * 1.73F;
+            float drift = (elapsed * (i % 2 == 0 ? 9.0F : -7.0F) + i * 13.0F) % 48.0F;
             int x = snap(cx + Math.round((float) Math.sin(phase) * (22 + i * 3)));
-            int y = snap(cy + Math.round((float) Math.cos(phase * 0.8F) * (12 + i * 2)));
+            int y = snap(cy + Math.round((float) Math.cos(phase * 0.8F) * (12 + i * 2) + drift - 24.0F));
             if (amount > 0.15F + (i % 5) * 0.12F) pixel(ctx, x, y, i % 3 == 0 ? POLLEN : TIP);
         }
     }
