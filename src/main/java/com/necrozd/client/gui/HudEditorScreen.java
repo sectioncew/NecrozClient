@@ -47,16 +47,16 @@ public final class HudEditorScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        panelW = Math.min(760, Math.max(420, width - 24));
-        panelH = Math.min(470, Math.max(300, height - 24));
+        panelW = Math.min(760, Math.max(300, width - 24));
+        panelH = Math.min(470, Math.max(260, height - 24));
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
         listX = panelX + 14;
         listY = panelY + 58;
-        listW = 136;
+        listW = panelW < 520 ? 106 : 136;
         canvasX = listX + listW + 16;
         canvasY = panelY + 58;
-        canvasW = Math.max(220, panelW - (canvasX - panelX) - 16);
+        canvasW = Math.max(140, panelW - (canvasX - panelX) - 16);
         canvasH = panelH - 150;
         scaleX = canvasX;
         scaleY = canvasY + canvasH + 22;
