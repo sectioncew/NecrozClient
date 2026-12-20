@@ -52,9 +52,11 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
+def jarArtifactBaseName = project.base.archivesName.get()
+
 jar {
     from("LICENSE") {
-        rename { "${it}_${project.base.archivesName.get()}" }
+        rename { "${it}_${jarArtifactBaseName}" }
     }
 }
 
