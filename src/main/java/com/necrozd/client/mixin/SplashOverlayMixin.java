@@ -1,6 +1,6 @@
 package com.necrozd.client.mixin;
 
-import com.necrozd.client.gui.StartupEye;
+import com.necrozd.client.gui.PixelSpiderLilyRenderer;
 import com.necrozd.client.util.Easing;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -40,7 +40,7 @@ public abstract class SplashOverlayMixin {
     @Shadow private long reloadCompleteTime;
     @Shadow private long reloadStartTime;
 
-    @Unique private float necrozd$displayProgress;
+    @Unique private static final PixelSpiderLilyRenderer NECROZD$FLOWER = new PixelSpiderLilyRenderer();\n    @Unique private float necrozd$displayProgress;
     @Unique private long necrozd$lastFrameMs;
 
     @Inject(method = "render(Lnet/minecraft/client/gui/DrawContext;IIF)V", at = @At("HEAD"), cancellable = true)
