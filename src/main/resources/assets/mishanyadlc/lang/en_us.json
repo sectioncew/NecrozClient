@@ -1,0 +1,11 @@
+{
+  "key.categories.mishanyadlc": "MishanyaDLC",
+  "key.mishanyadlc.gui": "Open Module GUI",
+  "key.mishanyadlc.hud": "Open HUD Studio",
+  "key.mishanyadlc.open_gui": "Open MishanyaDLC menu",
+  "key.mishanyadlc.open_hud_editor": "Open HUD editor",
+  "category.mishanyadlc": "MishanyaDLC",
+  "module.mishanyadlc.auto_sprint": "Auto Sprint",
+  "module.mishanyadlc.keystrokes": "Keystrokes",
+  "module.mishanyadlc.keystrokes.description": "Shows the current movement key states."
+}

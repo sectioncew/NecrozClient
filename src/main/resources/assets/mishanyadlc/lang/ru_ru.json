@@ -1,0 +1,11 @@
+{
+  "key.categories.mishanyadlc": "MishanyaDLC",
+  "key.mishanyadlc.gui": "Открыть меню модулей",
+  "key.mishanyadlc.hud": "Открыть HUD Studio",
+  "key.mishanyadlc.open_gui": "Открыть меню MishanyaDLC",
+  "key.mishanyadlc.open_hud_editor": "Открыть редактор HUD",
+  "category.mishanyadlc": "MishanyaDLC",
+  "module.mishanyadlc.auto_sprint": "Авто-бег",
+  "module.mishanyadlc.keystrokes": "Клавиши движения",
+  "module.mishanyadlc.keystrokes.description": "Показывает состояние клавиш движения."
+}
