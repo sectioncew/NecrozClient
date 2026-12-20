@@ -1,6 +1,7 @@
 package com.necrozd.client.util;
 
-import com.necrozd.client.gui.theme.Theme;\nimport com.necrozd.client.gui.theme.ThemeManager;\nimport net.minecraft.client.MinecraftClient;
+import com.necrozd.client.gui.theme.Theme;
+import com.necrozd.client.gui.theme.ThemeManager;\nimport net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 
