@@ -50,7 +50,6 @@ public final class ArrayListModule extends Module {
     private static final class Entry {
         final Module module;
         float animation;
-        long lastSeen;
         int width;
         String label = "";
         String info = "";
@@ -81,7 +80,6 @@ public final class ArrayListModule extends Module {
         for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module == this || module.isHud() || !module.isEnabled()) continue;
             Entry entry = entries.computeIfAbsent(module.getId(), id -> new Entry(module));
-            entry.lastSeen = now;
             entry.animation = Easing.smoothApproach(entry.animation, 1f, delta * 13f);
         }
 
@@ -138,9 +136,6 @@ public final class ArrayListModule extends Module {
 
             if (rowY + LINE_HEIGHT > screenH - 4) break;
             x = Math.max(4, Math.min(screenW - entry.width - 4, x));
-
-            float t = visible.size() <= 1 ? 0.5f : i / (float) (visible.size() - 1);
-            int accentColor = LiquidGlass.accent(t);
 
             HudDraw.panel(ctx, x, rowY, entry.width, LINE_HEIGHT,
                     Math.round((background.get() ? 78 : 58) * eased));
