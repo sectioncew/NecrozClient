@@ -110,6 +110,7 @@ public final class ConfigProfilesManager {
             JsonObject root = new JsonObject();
             root.addProperty("schema", SCHEMA);
             root.addProperty("modVersion", NecrozDLCClient.getVersion());
+            root.add("preferences", ClientPreferences.get().toProfileJson());
 
             JsonObject modules = new JsonObject();
             for (Module module : manager.all()) {
@@ -199,6 +200,11 @@ public final class ConfigProfilesManager {
                         }
                     }
                 }
+            }
+
+            JsonElement preferences = object.get("preferences");
+            if (preferences != null && preferences.isJsonObject()) {
+                ClientPreferences.get().applyProfileJson(preferences.getAsJsonObject());
             }
 
             ConfigManager.markDirty();
