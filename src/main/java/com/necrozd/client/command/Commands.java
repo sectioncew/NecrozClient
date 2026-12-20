@@ -351,6 +351,100 @@ public final class Commands {
             }
         });
 
+        // ===== .spec =====
+        CommandManager.register(new Command("spec", "spec <player> | spec off",
+                "Spectate a streamed online player without movement packets.",
+                "Наблюдать за загруженным игроком без пакетов перемещения.") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .spec <player> | .spec off");
+                    return;
+                }
+                if ("off".equalsIgnoreCase(args[0])) {
+                    com.necrozd.client.util.SpectateManager.stop();
+                    CommandManager.ok("Spectate disabled.");
+                    return;
+                }
+                if (com.necrozd.client.util.SpectateManager.start(args[0])) {
+                    CommandManager.ok("Spectating " + args[0] + ". Use .spec off to return.");
+                } else {
+                    CommandManager.warn("Player is not currently streamed in your world or absent from Tab.");
+                }
+            }
+        });
+
+        // ===== .gps =====
+        CommandManager.register(new Command("gps", "gps <add|remove|set|off|list> ...",
+                "Manage server-bound waypoints and direction HUD.",
+                "Управление GPS-точками сервера и указателем HUD.") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .gps <add|remove|set|off|list> ...");
+                    return;
+                }
+                switch (args[0].toLowerCase(Locale.ROOT)) {
+                    case "add" -> {
+                        if (args.length != 2 && args.length != 5) {
+                            CommandManager.warn("Usage: .gps add <name> [x y z]");
+                            return;
+                        }
+                        boolean added;
+                        if (args.length == 2) {
+                            added = com.necrozd.client.util.GpsManager.addCurrent(
+                                    args[1], MinecraftClient.getInstance());
+                        } else {
+                            try {
+                                double x = Double.parseDouble(args[2]);
+                                double y = Double.parseDouble(args[3]);
+                                double z = Double.parseDouble(args[4]);
+                                added = com.necrozd.client.util.GpsManager.add(
+                                        args[1], x, y, z, MinecraftClient.getInstance());
+                            } catch (NumberFormatException exception) {
+                                CommandManager.warn("Coordinates must be valid numbers.");
+                                return;
+                            }
+                        }
+                        if (added) CommandManager.ok("Waypoint saved: " + args[1]);
+                        else CommandManager.error("Could not save waypoint. Check name and world state.");
+                    }
+                    case "remove" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .gps remove <name>");
+                            return;
+                        }
+                        if (com.necrozd.client.util.GpsManager.remove(args[1])) {
+                            CommandManager.ok("Waypoint removed: " + args[1]);
+                        } else {
+                            CommandManager.warn("Waypoint not found: " + args[1]);
+                        }
+                    }
+                    case "set" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .gps set <name>");
+                            return;
+                        }
+                        if (com.necrozd.client.util.GpsManager.setActive(args[1])) {
+                            CommandManager.ok("Active waypoint: " + args[1]);
+                        } else {
+                            CommandManager.warn("Waypoint not found: " + args[1]);
+                        }
+                    }
+                    case "off" -> {
+                        com.necrozd.client.util.GpsManager.clearActive();
+                        CommandManager.ok("GPS indicator disabled.");
+                    }
+                    case "list" -> {
+                        List<String> points = com.necrozd.client.util.GpsManager.list();
+                        if (points.isEmpty()) CommandManager.info("No saved waypoints.");
+                        else for (String point : points) CommandManager.info(point);
+                    }
+                    default -> CommandManager.warn("Usage: .gps <add|remove|set|off|list> ...");
+                }
+            }
+        });
+
         // ===== .macros =====
         CommandManager.register(new Command("macros", "macros <add|remove|list|clear> ...",
                 "Manage in-game keyboard macros", "Управление игровыми клавиатурными макросами") {
