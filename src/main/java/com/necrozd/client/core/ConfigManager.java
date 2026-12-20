@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.util.SafeFiles;
+import com.necrozd.client.storage.ClientStorage;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.nio.file.Files;
@@ -33,27 +34,20 @@ public final class ConfigManager {
 
     private static Path file() {
         if (file == null) {
-            Path configDirectory = FabricLoader.getInstance().getConfigDir().resolve("necrozd");
-            Path currentFile = configDirectory.resolve("config.json");
-            Path legacyFile = FabricLoader.getInstance().getGameDir()
+            Path currentFile = ClientStorage.configsDirectory().resolve("default.json");
+            Path legacyFile = FabricLoader.getInstance().getConfigDir()
+                    .resolve("necrozd").resolve("config.json");
+            Path misspelledLegacy = FabricLoader.getInstance().getGameDir()
                     .resolve("necrozdle").resolve("config.json");
-
-            // The previous build wrote the main config to a misspelled game-root
-            // directory. Copy it forward (rather than moving it) so migration is
-            // non-destructive and the old file remains available as a backup.
-            if (!Files.exists(currentFile) && Files.isRegularFile(legacyFile)) {
+            Path source = Files.isRegularFile(legacyFile) ? legacyFile : misspelledLegacy;
+            if (!Files.exists(currentFile) && Files.isRegularFile(source)) {
                 try {
-                    Files.createDirectories(configDirectory);
-                    Files.copy(legacyFile, currentFile);
-                    NecrozDLCClient.LOGGER.info(
-                            "[necrozd] migrated legacy config from {} to {}", legacyFile, currentFile);
+                    Files.copy(source, currentFile);
+                    NecrozDLCClient.LOGGER.info("[necrozd] migrated legacy settings from {} to {}",
+                            source, currentFile);
                 } catch (java.nio.file.FileAlreadyExistsException ignored) {
-                    // Another initialization path created the destination first.
                 } catch (Exception e) {
-                    NecrozDLCClient.LOGGER.warn(
-                            "[necrozd] could not migrate legacy config; continuing with its original path", e);
-                    file = legacyFile;
-                    return file;
+                    NecrozDLCClient.LOGGER.warn("[necrozd] could not migrate legacy settings", e);
                 }
             }
             file = currentFile;
