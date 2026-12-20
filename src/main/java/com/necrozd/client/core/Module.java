@@ -1,0 +1,197 @@
+package com.necrozd.client.core;
+
+import com.necrozd.client.NecrozDLCClient;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public abstract class Module implements Tickable, Renderable, Lifecycle, SettingContainer, HudElement {
+
+    private final String id;
+    private final String nameEn;
+    private final String nameRu;
+    private final String descEn;
+    private final String descRu;
+    private final ModuleCategory category;
+    private final boolean defaultEnabled;
+
+    private final Map<String, Setting> settings = new LinkedHashMap<>();
+    private volatile List<Setting> settingsView = List.of();
+
+    private boolean enabled;
+    private Runnable changeListener;
+
+    protected Module(String id, String nameEn, String nameRu, String descEn, String descRu,
+                     ModuleCategory category, boolean defaultEnabled) {
+        String normalized = toId(id);
+        if (normalized.isEmpty()) {
+            throw new IllegalArgumentException("Module id is empty after normalization: " + id);
+        }
+        this.id = normalized;
+        this.nameEn = nameEn == null ? normalized : nameEn;
+        this.nameRu = nameRu == null ? this.nameEn : nameRu;
+        this.descEn = descEn == null ? "" : descEn;
+        this.descRu = descRu == null ? this.descEn : descRu;
+        this.category = category == null ? ModuleCategory.MISC : category;
+        this.defaultEnabled = defaultEnabled;
+        this.enabled = defaultEnabled;
+    }
+
+    public static String toId(String raw) {
+        return Setting.normalizeId(raw);
+    }
+
+    public final String getId() {
+        return id;
+    }
+
+    public final String getName() {
+        return Lang.get(nameEn, nameRu);
+    }
+
+    public final String getEnglishName() {
+        return nameEn;
+    }
+
+    public final String getDescription() {
+        return Lang.get(descEn, descRu);
+    }
+
+    public final ModuleCategory getCategory() {
+        return category;
+    }
+
+    @Override
+    public final boolean isHud() {
+        return category == ModuleCategory.HUD;
+    }
+
+    public final boolean isEnabled() {
+        return enabled;
+    }
+
+    public final void setEnabled(boolean value) {
+        if (enabled == value) {
+            return;
+        }
+        boolean previous = enabled;
+        enabled = value;
+        try {
+            if (value) {
+                onEnable();
+            } else {
+                onDisable();
+            }
+        } catch (Exception e) {
+            enabled = previous;
+            NecrozDLCClient.LOGGER.error("[necrozd] {} failed for module '{}', state reverted",
+                    value ? "onEnable" : "onDisable", id, e);
+        }
+        // A reverted lifecycle callback is not a state change: do not persist it.
+        if (enabled != previous) notifyChanged();
+    }
+
+    public final void toggle() {
+        setEnabled(!enabled);
+    }
+
+    @Override
+    public final List<Setting> getSettings() {
+        return settingsView;
+    }
+
+    @Override
+    public final Setting getSetting(String settingId) {
+        return settings.get(Setting.normalizeId(settingId));
+    }
+
+    protected final <T extends Setting> T add(T setting) {
+        if (settings.containsKey(setting.getId())) {
+            throw new IllegalStateException("Duplicate setting id '" + setting.getId() + "' in module " + id);
+        }
+        setting.setChangeListener(this::notifyChanged);
+        settings.put(setting.getId(), setting);
+        settingsView = List.copyOf(settings.values());
+        return setting;
+    }
+
+    /**
+     * Ensures module has a keybind setting (used by GUI/keybind handler).
+     * Existing modules that already define a key setting keep it.
+     */
+    public final void ensureKeybindSetting() {
+        for (Setting setting : settings.values()) {
+            if (setting instanceof KeySetting) return;
+        }
+        KeySetting bind = new KeySetting(
+                "bind", "Bind", "Клавиша",
+                "Key to toggle this module.", "Клавиша для включения и выключения модуля.", -1);
+        bind.setChangeListener(this::notifyChanged);
+        settings.put(bind.getId(), bind);
+        settingsView = List.copyOf(settings.values());
+    }
+
+    public final KeySetting keybindSetting() {
+        for (Setting setting : settings.values()) {
+            if (setting instanceof KeySetting ks) return ks;
+        }
+        return null;
+    }
+
+    @Override
+    public final void resetSettings() {
+        for (Setting setting : settings.values()) {
+            setting.reset();
+        }
+    }
+
+    public final void resetToDefaultState() {
+        resetSettings();
+        setEnabled(defaultEnabled);
+    }
+
+    final void setChangeListener(Runnable listener) {
+        this.changeListener = listener;
+    }
+
+    private void notifyChanged() {
+        Runnable listener = this.changeListener;
+        if (listener != null) {
+            listener.run();
+        }
+    }
+
+    @Override
+    public void onEnable() {
+    }
+
+    @Override
+    public void onDisable() {
+    }
+
+    @Override
+    public void onTick(MinecraftClient client) {
+    }
+
+    @Override
+    public void onRender(DrawContext context, RenderTickCounter tickCounter) {
+    }
+
+    /**
+     * Called once during client shutdown, even while the module stays enabled.
+     * Modules that temporarily override vanilla GameOptions MUST restore them here,
+     * otherwise the modified values get written into options.txt.
+     */
+    @Override
+    public void onShutdown() {
+    }
+
+    @Override
+    public String getDisplayInfo() {
+        return "";
+    }
+}

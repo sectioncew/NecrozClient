@@ -1,0 +1,32 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.necrozd.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "SplashOverlayMixin",
+    "EntityPushMixin",
+    "PlayerVelocityMixin",
+    "HitBoxesMixin",
+    "ChatScreenMixin",
+    "TitleScreenMixin",
+    "CameraMixin",
+    "FastPlaceMixin",
+    "NoJumpDelayMixin",
+    "ItemPhysicsMixin",
+    "ViewModelMixin",
+    "TpsMixin",
+    "ClientPlayerTickMixin",
+    "EntityFluidMixin",
+    "EntityFluidPushMixin",
+    "KeyboardInputMixin",
+    "InGameOverlayRendererMixin",
+    "BackgroundRendererMixin",
+    "GameRendererMixin",
+    "PacketLoggerMixin",
+    "GrimKeepAliveMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

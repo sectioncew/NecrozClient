@@ -1,0 +1,453 @@
+package com.necrozd.client.command;
+
+import com.google.gson.JsonPrimitive;
+import com.necrozd.client.NecrozDLCClient;
+import com.necrozd.client.core.ClientPreferences;
+import com.necrozd.client.core.KeySetting;
+import com.necrozd.client.core.Module;
+import com.necrozd.client.core.Setting;
+import com.necrozd.client.gui.theme.Theme;
+import com.necrozd.client.gui.theme.ThemeManager;
+import com.necrozd.client.security.IntegrityVerifier;
+import com.necrozd.client.social.SocialManager;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
+
+import java.util.List;
+import java.util.Locale;
+
+public final class Commands {
+
+    private Commands() {}
+
+    public static void registerAll() {
+
+        // ===== .cfg =====
+        // "profile" and "config" are aliases of one storage implementation.
+        // Previously two managers wrote to the same directory with different
+        // formats, so saving a "config" could silently clobber a "profile".
+        CommandManager.register(new Command("cfg",
+                "cfg <profile|config> <list|save|load|remove|rename> [name] [newName]",
+                "Manage configurations and profiles", "Управление конфигурациями и профилями", "config") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length < 2) {
+                    CommandManager.warn("Usage: .cfg <profile|config> <list|save|load|remove|rename> [name] [newName]");
+                    return;
+                }
+                String target = args[0].toLowerCase(Locale.ROOT);
+                if (!"profile".equals(target) && !"config".equals(target)) {
+                    CommandManager.warn("Unknown target: " + target + ". Use: profile or config");
+                    return;
+                }
+                String label = "config".equals(target) ? "Config" : "Profile";
+                String plural = "config".equals(target) ? "Configs" : "Profiles";
+                String action = args[1].toLowerCase(Locale.ROOT);
+
+                switch (action) {
+                    case "list" -> {
+                        var names = com.necrozd.client.core.ConfigProfilesManager.list();
+                        if (names.isEmpty()) CommandManager.info("No " + plural.toLowerCase(Locale.ROOT) + " saved.");
+                        else CommandManager.info(plural + ": " + String.join(", ", names));
+                    }
+                    case "save" -> {
+                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " save <name>"); return; }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
+                        if (!com.necrozd.client.core.ConfigProfilesManager.isValidName(name)) {
+                            CommandManager.warn("Invalid name. Use a-z, 0-9, _ , - (max 32 chars).");
+                            return;
+                        }
+                        if (com.necrozd.client.core.ConfigProfilesManager.save(name, NecrozDLCClient.MODULES)) {
+                            CommandManager.ok(label + " saved: " + name);
+                        } else {
+                            CommandManager.error("Failed to save " + label.toLowerCase(Locale.ROOT) + ".");
+                        }
+                    }
+                    case "load", "switch" -> {
+                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " load <name>"); return; }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
+                        int applied = com.necrozd.client.core.ConfigProfilesManager.load(name, NecrozDLCClient.MODULES);
+                        if (applied >= 0) CommandManager.ok(label + " loaded: " + name + " (" + applied + " settings)");
+                        else CommandManager.error(label + " not found or unreadable: " + name);
+                    }
+                    case "remove", "delete" -> {
+                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " remove <name>"); return; }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
+                        if (com.necrozd.client.core.ConfigProfilesManager.delete(name)) CommandManager.ok(label + " deleted: " + name);
+                        else CommandManager.error(label + " not found: " + name);
+                    }
+                    case "rename", "mv" -> {
+                        if (args.length < 4) { CommandManager.warn("Usage: .cfg " + target + " rename <old> <new>"); return; }
+                        String from = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
+                        String to = com.necrozd.client.core.ConfigProfilesManager.normalize(args[3]);
+                        if (com.necrozd.client.core.ConfigProfilesManager.rename(from, to)) {
+                            CommandManager.ok(label + " renamed: " + from + " → " + to);
+                        } else {
+                            CommandManager.error("Rename failed (source missing, invalid or target exists).");
+                        }
+                    }
+                    default -> CommandManager.warn("Usage: .cfg " + target
+                            + " <list|save|load|remove|rename> [name] [newName]");
+                }
+            }
+        });
+
+        // ===== .help =====
+        CommandManager.register(new Command("help", "help [command]",
+                "Show available commands", "Показать доступные команды", "h", "?") {
+            @Override
+            public void execute(String[] args) {
+                if (args != null && args.length > 0) {
+                    Command command = CommandManager.find(args[0]);
+                    if (command == null) {
+                        CommandManager.warn("Unknown command: " + args[0]);
+                        return;
+                    }
+                    CommandManager.info("." + command.usage());
+                    CommandManager.info(command.description());
+                    return;
+                }
+
+                CommandManager.info("NECROZDLC commands:");
+                for (Command command : CommandManager.all()) {
+                    CommandManager.info(" ." + command.usage() + " - " + command.description());
+                }
+                CommandManager.info("Prefix: " + CommandManager.PREFIX);
+            }
+        });
+
+        // ===== .toggle =====
+        CommandManager.register(new Command("toggle", "toggle <module>",
+                "Toggle a module on/off", "Включить/выключить модуль", "t") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .toggle <module>");
+                    return;
+                }
+                Module module = findModule(join(args));
+                if (module == null) {
+                    CommandManager.warn("Module not found: " + join(args));
+                    return;
+                }
+                module.toggle();
+                CommandManager.info(module.getName() + (module.isEnabled() ? " enabled" : " disabled"));
+            }
+        });
+
+        // ===== .friend =====
+        CommandManager.register(new Command("friend", "friend <add|remove|list|clear> [name]",
+                "Manage friend list", "Управление списком друзей", "f") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .friend <add|remove|list|clear> [name]");
+                    return;
+                }
+                String action = args[0].toLowerCase(Locale.ROOT);
+                switch (action) {
+                    case "add" -> {
+                        String name = args.length >= 2 ? args[1] : getTargetedPlayerName();
+                        if (name == null || name.isBlank()) {
+                            CommandManager.warn("Usage: .friend add <name> (or look at a player)");
+                            return;
+                        }
+                        if (SocialManager.addFriend(name)) {
+                            CommandManager.info("Friend added: " + name);
+                        } else {
+                            CommandManager.warn("Already in friends: " + name);
+                        }
+                    }
+                    case "remove", "del" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .friend remove <name>");
+                            return;
+                        }
+                        if (SocialManager.removeFriend(args[1])) {
+                            CommandManager.info("Friend removed: " + args[1]);
+                        } else {
+                            CommandManager.warn("Not in friends: " + args[1]);
+                        }
+                    }
+                    case "list" -> {
+                        List<String> friends = SocialManager.friends();
+                        if (friends.isEmpty()) {
+                            CommandManager.info("Friends list is empty.");
+                        } else {
+                            CommandManager.info("Friends (" + friends.size() + "): " + String.join(", ", friends));
+                        }
+                    }
+                    case "clear" -> {
+                        SocialManager.clearFriends();
+                        CommandManager.info("Friends list cleared.");
+                    }
+                    default -> CommandManager.warn("Unknown action: " + action);
+                }
+            }
+        });
+
+        // ===== .staff =====
+        CommandManager.register(new Command("staff", "staff <add|remove|list|clear> [name]",
+                "Manage staff list", "Управление списком стаффа", "s") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .staff <add|remove|list|clear> [name]");
+                    return;
+                }
+                String action = args[0].toLowerCase(Locale.ROOT);
+                switch (action) {
+                    case "add" -> {
+                        String name = args.length >= 2 ? args[1] : getTargetedPlayerName();
+                        if (name == null || name.isBlank()) {
+                            CommandManager.warn("Usage: .staff add <name> (or look at a player)");
+                            return;
+                        }
+                        if (SocialManager.addStaff(name)) {
+                            CommandManager.info("Staff added: " + name);
+                        } else {
+                            CommandManager.warn("Already in staff: " + name);
+                        }
+                    }
+                    case "remove", "del" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .staff remove <name>");
+                            return;
+                        }
+                        if (SocialManager.removeStaff(args[1])) {
+                            CommandManager.info("Staff removed: " + args[1]);
+                        } else {
+                            CommandManager.warn("Not in staff: " + args[1]);
+                        }
+                    }
+                    case "list" -> {
+                        List<String> staff = SocialManager.staff();
+                        if (staff.isEmpty()) {
+                            CommandManager.info("Staff list is empty.");
+                        } else {
+                            CommandManager.info("Staff (" + staff.size() + "): " + String.join(", ", staff));
+                        }
+                    }
+                    case "clear" -> {
+                        SocialManager.clearStaff();
+                        CommandManager.info("Staff list cleared.");
+                    }
+                    default -> CommandManager.warn("Unknown action: " + action);
+                }
+            }
+        });
+
+        // ===== .verify =====
+        CommandManager.register(new Command("verify", "verify",
+                "Show build authenticity status", "Показать статус подлинности сборки") {
+            @Override
+            public void execute(String[] args) {
+                String fingerprint = IntegrityVerifier.shortFingerprint();
+                CommandManager.info("Authenticity: " + IntegrityVerifier.status()
+                        + " | fingerprint: " + (fingerprint.isEmpty() ? "n/a" : fingerprint)
+                        + " | " + IntegrityVerifier.detail());
+            }
+        });
+
+        // ===== .lang =====
+        CommandManager.register(new Command("lang", "lang <ru|en|next>",
+                "Switch interface language", "Сменить язык интерфейса") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.info("Language: " + ClientPreferences.get().language());
+                    return;
+                }
+                String value = args[0].toLowerCase(Locale.ROOT);
+                if ("next".equals(value)) {
+                    ClientPreferences.get().nextLanguage();
+                } else if ("ru".equals(value) || "ru_ru".equals(value) || "rus".equals(value)) {
+                    ClientPreferences.get().setLanguage("ru_ru");
+                } else if ("en".equals(value) || "en_us".equals(value) || "eng".equals(value)) {
+                    ClientPreferences.get().setLanguage("en_us");
+                } else {
+                    CommandManager.warn("Usage: .lang <ru|en|next>");
+                    return;
+                }
+                CommandManager.info("Language: " + ClientPreferences.get().language());
+            }
+        });
+
+        // ===== .theme =====
+        CommandManager.register(new Command("theme", "theme <id|next|list>",
+                "Change interface theme", "Сменить тему интерфейса") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.info("Theme: " + ThemeManager.current().name
+                            + " (" + ThemeManager.current().id + ")");
+                    return;
+                }
+                String value = args[0].toLowerCase(Locale.ROOT);
+                if ("list".equals(value)) {
+                    StringBuilder ids = new StringBuilder();
+                    for (Theme theme : Theme.values()) {
+                        if (ids.length() > 0) ids.append(", ");
+                        ids.append(theme.id);
+                    }
+                    CommandManager.info("Themes: " + ids);
+                    return;
+                }
+                Theme theme = "next".equals(value) ? ThemeManager.next() : Theme.byId(value);
+                if (theme == null || (!"next".equals(value) && !theme.id.equalsIgnoreCase(value))) {
+                    CommandManager.warn("Unknown theme '" + value + "'. Use .theme list");
+                    return;
+                }
+                ClientPreferences.get().setTheme(theme);
+                CommandManager.info("Theme: " + theme.name + " (" + theme.id + ")");
+            }
+        });
+
+        // ===== .hudscale =====
+        CommandManager.register(new Command("hudscale", "hudscale <module> <scale>",
+                "Set a HUD widget scale (0.6-1.8)", "Задать масштаб HUD-виджета (0.6-1.8)") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length < 2) {
+                    CommandManager.warn("Usage: .hudscale <module> <0.6-1.8>");
+                    return;
+                }
+                Module module = findModule(args[0]);
+                if (module == null || !module.isHud()) {
+                    CommandManager.warn("HUD module not found: " + args[0]);
+                    return;
+                }
+                try {
+                    double scale = Double.parseDouble(args[1]);
+                    if (!Double.isFinite(scale) || scale < 0.6 || scale > 1.8) {
+                        CommandManager.warn("Scale must be between 0.6 and 1.8");
+                        return;
+                    }
+                    ClientPreferences.get().setHudScale(module.getId(), scale);
+                    CommandManager.info(module.getName() + " scale: "
+                            + ClientPreferences.get().hudScale(module.getId()));
+                } catch (NumberFormatException e) {
+                    CommandManager.warn("Invalid scale: " + args[1]);
+                }
+            }
+        });
+
+        // ===== .bind =====
+        CommandManager.register(new Command("bind", "bind <module> <key|none>",
+                "Set a module keybind (GLFW key code)", "Назначить клавишу модуля (код GLFW)") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length < 2) {
+                    CommandManager.warn("Usage: .bind <module> <GLFW key code|none>");
+                    return;
+                }
+                Module module = findModule(args[0]);
+                if (module == null) {
+                    CommandManager.warn("Module not found: " + args[0]);
+                    return;
+                }
+                KeySetting bind = module.keybindSetting();
+                if (bind == null) {
+                    CommandManager.error("Module has no keybind: " + module.getId());
+                    return;
+                }
+                int key = -1;
+                if (!"none".equalsIgnoreCase(args[1]) && !"-1".equals(args[1])) {
+                    try {
+                        key = Integer.parseInt(args[1]);
+                    } catch (NumberFormatException e) {
+                        CommandManager.warn("Use a numeric GLFW key code or 'none'");
+                        return;
+                    }
+                }
+                bind.setKeyCode(key);
+                CommandManager.info(module.getName() + " bind: " + bind.getKeyName());
+            }
+        });
+
+        // ===== .set =====
+        CommandManager.register(new Command("set", "set <module> <setting> <value>",
+                "Set a module setting", "Изменить настройку модуля") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length < 3) {
+                    CommandManager.warn("Usage: .set <module> <setting> <value>");
+                    return;
+                }
+                Module module = findModule(args[0]);
+                if (module == null) {
+                    CommandManager.warn("Module not found: " + args[0]);
+                    return;
+                }
+                Setting setting = module.getSetting(args[1]);
+                if (setting == null) {
+                    CommandManager.warn("Setting not found: " + args[1] + " (module " + module.getId() + ")");
+                    return;
+                }
+                boolean applied;
+                try {
+                    switch (setting.type()) {
+                        case "boolean" -> {
+                            String v = args[2].toLowerCase(Locale.ROOT);
+                            applied = ("true".equals(v) || "1".equals(v) || "on".equals(v))
+                                    ? setting.read(new JsonPrimitive(true))
+                                    : ("false".equals(v) || "0".equals(v) || "off".equals(v))
+                                        && setting.read(new JsonPrimitive(false));
+                        }
+                        case "int", "double" -> applied = setting.read(
+                                new JsonPrimitive(Double.parseDouble(args[2])));
+                        case "key" -> applied = setting.read(new JsonPrimitive(Integer.parseInt(args[2])));
+                        default -> applied = setting.read(new JsonPrimitive(args[2]));
+                    }
+                } catch (NumberFormatException e) {
+                    applied = false;
+                }
+                if (applied) CommandManager.info(module.getName() + "." + setting.getId()
+                        + " = " + setting.write().getAsString());
+                else CommandManager.warn("Invalid value for " + setting.getId()
+                        + " (" + setting.type() + "): " + args[2]);
+            }
+        });
+    }
+
+    private static String[] joinArgs(String head, String[] args, int fromIndex) {
+        if (args == null || fromIndex >= args.length) return new String[]{head};
+        String[] out = new String[1 + (args.length - fromIndex)];
+        out[0] = head;
+        System.arraycopy(args, fromIndex, out, 1, args.length - fromIndex);
+        return out;
+    }
+
+    private static String join(String[] args) {
+        return String.join(" ", args).trim();
+    }
+
+    private static Module findModule(String query) {
+        if (query == null || query.isBlank()) return null;
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        Module byId = NecrozDLCClient.MODULES.byId(q.replace(' ', '_'));
+        if (byId != null) return byId;
+        for (Module module : NecrozDLCClient.MODULES.all()) {
+            if (module.getId().equalsIgnoreCase(q) || module.getEnglishName().equalsIgnoreCase(query.trim())) {
+                return module;
+            }
+        }
+        for (Module module : NecrozDLCClient.MODULES.all()) {
+            if (module.getEnglishName().toLowerCase(Locale.ROOT).startsWith(q) || module.getId().startsWith(q.replace(' ', '_'))) {
+                return module;
+            }
+        }
+        return null;
+    }
+
+    private static String getTargetedPlayerName() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.targetedEntity == null) return null;
+        Entity target = client.targetedEntity;
+        if (target instanceof PlayerEntity player) {
+            return player.getGameProfile().getName();
+        }
+        return null;
+    }
+}

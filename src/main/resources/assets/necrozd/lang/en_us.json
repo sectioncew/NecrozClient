@@ -1,0 +1,11 @@
+{
+  "key.categories.necrozd": "NECROZDLC",
+  "key.necrozd.gui": "Open Module GUI",
+  "key.necrozd.hud": "Open HUD Studio",
+  "key.necrozd.open_gui": "Open NecrozDLC menu",
+  "key.necrozd.open_hud_editor": "Open HUD editor",
+  "category.necrozd": "NecrozDLC",
+  "module.necrozd.auto_sprint": "Auto Sprint",
+  "module.necrozd.keystrokes": "Keystrokes",
+  "module.necrozd.keystrokes.description": "Shows the current movement key states."
+}

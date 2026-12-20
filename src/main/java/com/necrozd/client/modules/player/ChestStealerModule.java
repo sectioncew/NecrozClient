@@ -1,0 +1,92 @@
+package com.necrozd.client.modules.player;
+
+import com.necrozd.client.core.BooleanSetting;
+import com.necrozd.client.core.Module;
+import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.core.NumberSetting;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.screen.GenericContainerScreenHandler;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
+
+import java.util.List;
+
+/**
+ * Automatically shifts-clicks items out of an open container.
+ *
+ * LIMITATIONS:
+ * - Works with generic containers (chests, barrels, shulkers).
+ * - Container transfers are handled by the client interaction manager.
+ */
+public final class ChestStealerModule extends Module {
+
+    private final BooleanSetting onlyValuables = add(new BooleanSetting(
+            "valuables", "Only valuables", "Только ценное",
+            "Only take diamonds, netherite, emeralds, gold and enchanted items.",
+            "Брать только алмазы, незерит, изумруды, золото и зачарованные предметы.",
+            false));
+    private final NumberSetting delay = add(NumberSetting.ofInt(
+            "delay", "Click delay", "Задержка переноса",
+            "Ticks between container transfers; higher values pace transfers more slowly.",
+            "Тики между переносами; большее значение замедляет перенос.", 2, 1, 20, " ticks"));
+
+    private int lastClickTick = Integer.MIN_VALUE;
+
+    public ChestStealerModule() {
+        super("chest_stealer", "Chest Stealer", "Кража из сундуков",
+                "Automatically takes items from open containers.",
+                "Автоматически забирает предметы из открытых контейнеров.",
+                ModuleCategory.PLAYER, false);
+    }
+
+    @Override
+    public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null
+                || client.interactionManager == null) {
+            return;
+        }
+        ClientPlayerEntity player = client.player;
+        ScreenHandler handler = player.currentScreenHandler;
+        if (!(handler instanceof GenericContainerScreenHandler container)) {
+            return;
+        }
+        // Pace transfers through the client interaction manager.
+        if (lastClickTick != Integer.MIN_VALUE
+                && player.age - lastClickTick < delay.getInt()) {
+            return;
+        }
+
+        int playerSlotStart = container.slots.size() - 36;
+        List<Slot> slots = container.slots;
+        for (int i = 0; i < playerSlotStart; i++) {
+            Slot slot = slots.get(i);
+            if (slot == null) {
+                continue;
+            }
+            ItemStack stack = slot.getStack();
+            if (stack.isEmpty()) {
+                continue;
+            }
+            if (onlyValuables.get() && !isValuable(stack)) {
+                continue;
+            }
+            client.interactionManager.clickSlot(container.syncId, slot.id, 0,
+                    SlotActionType.QUICK_MOVE, player);
+            lastClickTick = player.age;
+            return;
+        }
+    }
+
+    private boolean isValuable(ItemStack stack) {
+        String id = stack.getItem().toString();
+        if (stack.hasEnchantments()) {
+            return true;
+        }
+        return id.contains("diamond") || id.contains("netherite")
+                || id.contains("emerald") || id.contains("gold_ingot")
+                || id.contains("gold_block") || id.contains("ancient_debris");
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "necrozd",
+  "version": "${version}",
+  "name": "NecrozClient",
+  "description": "Client-side Minecraft mod with modular HUD, rendering, movement, player utilities and configurable UI.",
+  "authors": ["NECROZ"],
+  "license": "CC-BY-NC-4.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.necrozd.client.NecrozDLCClient"]
+  },
+  "mixins": ["necrozd.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "${fabric_version}"
+  }
+}

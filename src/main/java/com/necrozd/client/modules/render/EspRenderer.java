@@ -1,0 +1,49 @@
+package com.necrozd.client.modules.render;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumerProvider;
+
+/** Registers world-space render callbacks for ESP and visual effects. */
+public final class EspRenderer {
+
+    private EspRenderer() {
+    }
+
+    public static void register() {
+        WorldRenderEvents.AFTER_ENTITIES.register((WorldRenderContext ctx) -> {
+            if (ctx == null || ctx.matrixStack() == null || ctx.consumers() == null || ctx.camera() == null) {
+                return;
+            }
+            float tickDelta = ctx.tickCounter() == null ? 0.0F : ctx.tickCounter().getTickDelta(false);
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.lineWidth(EspModule.enabled ? EspModule.lineWidth : 1.0F);
+            try {
+                EspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
+                TargetEspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
+                TracersModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
+                TrailsModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
+                JumpCirclesModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
+                ChinaHatModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
+                ParticlesModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
+                WallhackModule.render(MinecraftClient.getInstance(), ctx.matrixStack(), ctx.camera(), tickDelta);
+                BlockOverlayModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera());
+                if (ctx.consumers() instanceof VertexConsumerProvider.Immediate immediate) {
+                    immediate.draw(RenderLayer.getDebugFilledBox());
+                    immediate.draw(RenderLayer.getLines());
+                }
+            } finally {
+                RenderSystem.lineWidth(1.0F);
+                RenderSystem.depthMask(true);
+                RenderSystem.enableDepthTest();
+                RenderSystem.disableBlend();
+            }
+        });
+    }
+}

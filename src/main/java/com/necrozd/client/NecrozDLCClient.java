@@ -1,0 +1,275 @@
+package com.necrozd.client;
+
+import com.necrozd.client.command.CommandManager;
+import com.necrozd.client.command.Commands;
+import com.necrozd.client.core.ClientPreferences;
+import com.necrozd.client.core.ConfigManager;
+import com.necrozd.client.core.KeySetting;
+import com.necrozd.client.core.Module;
+import com.necrozd.client.core.ModuleManager;
+import com.necrozd.client.core.Setting;
+import net.minecraft.client.gui.screen.TitleScreen;
+import com.necrozd.client.gui.ClickGuiScreen;
+import com.necrozd.client.gui.NecrozTitleScreen;
+import com.necrozd.client.gui.theme.ThemeManager;
+import com.necrozd.client.modules.render.EspRenderer;
+import com.necrozd.client.security.IntegrityVerifier;
+import com.necrozd.client.security.ServerBypassManager;
+import com.necrozd.client.social.SocialManager;
+import com.necrozd.client.util.Notifications;
+import com.necrozd.client.util.PerfSampler;
+import com.necrozd.client.util.RotationManager;
+import com.necrozd.client.util.TargetTracker;
+import com.necrozd.client.util.TpsCounter;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
+import net.minecraft.util.Identifier;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class NecrozDLCClient implements ClientModInitializer {
+
+    public static final String MOD_ID = "necrozd";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static final ModuleManager MODULES = new ModuleManager();
+
+    private static volatile String cachedVersion;
+
+    private static volatile Map<Integer, Module> keyToModule = java.util.Collections.emptyMap();
+    private static final Map<Integer, Boolean> previousKeyState = new HashMap<>();
+
+    public static String getVersion() {
+        String cached = cachedVersion;
+        if (cached != null) return cached;
+        String resolved = FabricLoader.getInstance()
+                .getModContainer(MOD_ID)
+                .map(c -> c.getMetadata().getVersion().getFriendlyString())
+                .orElse(null);
+        String result = resolved == null ? "unknown" : resolved;
+        cachedVersion = result;
+        return result;
+    }
+
+    @Override
+    public void onInitializeClient() {
+        String version = getVersion();
+
+        registerBuiltInModules();
+
+        ConfigManager.load(MODULES);
+        MODULES.setPersistenceHook(() -> {
+            ConfigManager.markDirty();
+            rebuildModuleKeyBindings();
+        });
+        rebuildModuleKeyBindings();
+        ClientPreferences preferences = ClientPreferences.get();
+        com.necrozd.client.core.Lang.setRussian("ru_ru".equals(preferences.language()));
+        SocialManager.load();
+        ThemeManager.load();
+
+        IntegrityVerifier.initialize();
+
+        Commands.registerAll();
+        com.necrozd.client.command.ProfileCommands.register();
+
+        EspRenderer.register();
+
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> necrozd$resetWorldState());
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            necrozd$resetWorldState();
+            ServerBypassManager.apply(client);
+        });
+
+        ClientSendMessageEvents.ALLOW_CHAT.register(message -> !CommandManager.handle(message));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.currentScreen != null
+                    && client.currentScreen.getClass() == TitleScreen.class) {
+                client.setScreen(new NecrozTitleScreen());
+            }
+
+            handleInternalUiKeys(client);
+            pollModuleKeyBindings(client);
+
+            MODULES.tickAll(client);
+
+            ConfigManager.flush(false);
+            ClientPreferences.get().flush(false);
+        });
+
+        Identifier hudLayerId = Identifier.of(MOD_ID, "hud");
+        HudLayerRegistrationCallback.EVENT.register(layeredDrawer -> layeredDrawer.attachLayerAfter(
+                IdentifiedLayer.MISC_OVERLAYS,
+                hudLayerId,
+                (context, tickCounter) -> {
+                    PerfSampler.INSTANCE.onFrame();
+                    MinecraftClient client = MinecraftClient.getInstance();
+
+                    if (!(client.currentScreen instanceof ClickGuiScreen)) {
+                        MODULES.renderAll(context, tickCounter);
+                    }
+
+                    Notifications.render(context,
+                            context.getScaledWindowWidth(),
+                            context.getScaledWindowHeight());
+                }));
+
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            MODULES.shutdownAll();
+            ConfigManager.flush(true);
+            ClientPreferences.get().flush(true);
+        });
+
+        LOGGER.info("NECROZDLC {} initialized, {} module(s), {} enabled, authenticity {}",
+                version, MODULES.size(), MODULES.enabledCount(), IntegrityVerifier.status());
+    }
+
+    private void necrozd$resetWorldState() {
+        RotationManager.reset();
+        TargetTracker.clear();
+        TpsCounter.INSTANCE.reset();
+        com.necrozd.client.modules.render.JumpCirclesModule.clear();
+        Module fullbright = MODULES.byId("fullbright");
+        if (fullbright instanceof com.necrozd.client.modules.render.FullbrightModule module) {
+            module.onWorldChange();
+        }
+        Module freecam = MODULES.byId("freecam");
+        if (freecam instanceof com.necrozd.client.modules.player.FreecamModule module) {
+            module.onWorldChange();
+        }
+    }
+
+    public static void rebuildModuleKeyBindings() {
+        Map<Integer, Module> next = new HashMap<>();
+        for (Module module : MODULES.all()) {
+            for (Setting setting : module.getSettings()) {
+                if (setting instanceof KeySetting keySetting) {
+                    int key = keySetting.getKeyCode();
+                    if (key != -1) {
+                        Module previous = next.putIfAbsent(key, module);
+                        if (previous != null) {
+                            LOGGER.warn("Duplicate keybind {} between {} and {}; keeping {}",
+                                    key, previous.getId(), module.getId(), previous.getId());
+                        }
+                    }
+                }
+            }
+        }
+        keyToModule = java.util.Collections.unmodifiableMap(next);
+        previousKeyState.keySet().removeIf(k -> !next.containsKey(k));
+        for (Integer key : next.keySet()) {
+            previousKeyState.putIfAbsent(key, false);
+        }
+    }
+
+    private static void pollModuleKeyBindings(MinecraftClient client) {
+        Map<Integer, Module> bindings = keyToModule;
+        if (client == null || client.getWindow() == null) return;
+        long window = client.getWindow().getHandle();
+        boolean screenOpen = client.currentScreen != null;
+        if (bindings.isEmpty()) return;
+
+        for (Map.Entry<Integer, Module> entry : bindings.entrySet()) {
+            int key = entry.getKey();
+            boolean pressed = GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+            boolean wasPressed = previousKeyState.getOrDefault(key, false);
+            if (!screenOpen && pressed && !wasPressed) {
+                entry.getValue().toggle();
+            }
+            previousKeyState.put(key, pressed);
+        }
+    }
+
+    private static final Map<Integer, Boolean> uiKeyState = new HashMap<>();
+
+    private static void handleInternalUiKeys(MinecraftClient client) {
+        if (client == null || client.getWindow() == null) return;
+        long window = client.getWindow().getHandle();
+        boolean screenOpen = client.currentScreen != null;
+
+        handleUiToggle(window, () -> {
+            if (client.currentScreen instanceof ClickGuiScreen gui) {
+                gui.requestClose();
+            } else if (!screenOpen) {
+                client.setScreen(new ClickGuiScreen());
+            }
+        });
+    }
+
+    private static void handleUiToggle(long window, Runnable action) {
+        boolean pressed = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+        boolean wasPressed = uiKeyState.getOrDefault(GLFW.GLFW_KEY_RIGHT_SHIFT, false);
+        if (pressed && !wasPressed) {
+            action.run();
+        }
+        uiKeyState.put(GLFW.GLFW_KEY_RIGHT_SHIFT, pressed);
+    }
+
+    private void registerBuiltInModules() {
+        // HUD
+        MODULES.register(new com.necrozd.client.modules.hud.HudModule());
+        MODULES.register(new com.necrozd.client.modules.hud.CoordinatesModule());
+        MODULES.register(new com.necrozd.client.modules.hud.ArrayListModule());
+        MODULES.register(new com.necrozd.client.modules.hud.TargetHudModule());
+        MODULES.register(new com.necrozd.client.modules.hud.KeystrokesModule());
+        MODULES.register(new com.necrozd.client.modules.hud.PotionHudModule());
+
+        // Combat
+        MODULES.register(new com.necrozd.client.modules.combat.NoFriendDamageModule());
+        MODULES.register(new com.necrozd.client.modules.combat.AntiBotModule());
+        MODULES.register(new com.necrozd.client.modules.combat.HitBoxesModule());
+        MODULES.register(new com.necrozd.client.modules.combat.AimAssistModule());
+        MODULES.register(new com.necrozd.client.modules.combat.TriggerBotModule());
+        MODULES.register(new com.necrozd.client.modules.combat.NeuroAuraModule());
+
+        // Movement
+        MODULES.register(new com.necrozd.client.modules.movement.AutoSprintModule());
+        MODULES.register(new com.necrozd.client.modules.movement.GuiMoveModule());
+        MODULES.register(new com.necrozd.client.modules.movement.AutoJumpModule());
+        MODULES.register(new com.necrozd.client.modules.movement.NoJumpDelayModule());
+        MODULES.register(new com.necrozd.client.modules.movement.AirStuckModule());
+        MODULES.register(new com.necrozd.client.modules.movement.SpeedModule());
+        MODULES.register(new com.necrozd.client.modules.movement.FlyModule());
+        MODULES.register(new com.necrozd.client.modules.movement.VelocityModule());
+        MODULES.register(new com.necrozd.client.modules.movement.NoPushModule());
+        MODULES.register(new com.necrozd.client.modules.movement.NoSlowModule());
+
+        // Player
+        MODULES.register(new com.necrozd.client.modules.player.FovChangerModule());
+        MODULES.register(new com.necrozd.client.modules.player.AutoTotemModule());
+        MODULES.register(new com.necrozd.client.modules.player.AutoArmorModule());
+        MODULES.register(new com.necrozd.client.modules.player.AutoToolModule());
+        MODULES.register(new com.necrozd.client.modules.player.ChestStealerModule());
+        MODULES.register(new com.necrozd.client.modules.player.FastPlaceModule());
+        MODULES.register(new com.necrozd.client.modules.player.MiddleClickPearlModule());
+        MODULES.register(new com.necrozd.client.modules.player.MiddleClickFriendModule());
+        MODULES.register(new com.necrozd.client.modules.player.FreecamModule());
+
+        // Render
+        MODULES.register(new com.necrozd.client.modules.render.FullbrightModule());
+        MODULES.register(new com.necrozd.client.modules.render.NoHurtCamModule());
+        MODULES.register(new com.necrozd.client.modules.render.NoRenderModule());
+        MODULES.register(new com.necrozd.client.modules.render.EspModule());
+        MODULES.register(new com.necrozd.client.modules.render.TargetEspModule());
+        MODULES.register(new com.necrozd.client.modules.render.JumpCirclesModule());
+        MODULES.register(new com.necrozd.client.modules.render.ItemPhysicsModule());
+        MODULES.register(new com.necrozd.client.modules.render.ViewModelModule());
+        MODULES.register(new com.necrozd.client.modules.render.WallhackModule());
+
+        // Misc
+        MODULES.register(new com.necrozd.client.modules.misc.OptimizationModule());
+        MODULES.register(new com.necrozd.client.modules.misc.DisablerModule());
+        MODULES.register(new com.necrozd.client.modules.misc.PacketLoggerModule());
+    }
+}

@@ -1,0 +1,94 @@
+package com.necrozd.client.modules.hud;
+
+import com.necrozd.client.core.BooleanSetting;
+import com.necrozd.client.core.ClientPreferences;
+import com.necrozd.client.core.KeySetting;
+import com.necrozd.client.core.Module;
+import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.util.Animation;
+import com.necrozd.client.util.Easing;
+import com.necrozd.client.util.HudDraw;
+import com.necrozd.client.util.LiquidGlass;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.Locale;
+
+/** Small liquid-glass coordinates pill. */
+public final class CoordinatesModule extends Module {
+
+    private static final int HEIGHT = 20;
+    private static final int PAD = 7;
+
+    private final BooleanSetting showDimension = add(new BooleanSetting(
+            "show_dimension", "Show Dimension", "Show Dimension",
+            "Show the current dimension name after the coordinates.",
+            "Show the current dimension name after the coordinates.", false));
+    private final KeySetting key = add(new KeySetting("key", "Toggle Key", "Toggle Key",
+            "Key to toggle this module.", "Key to toggle this module.", GLFW.GLFW_KEY_F6));
+
+    private final Animation appearAnim = new Animation(0f, 1f, 240L, Easing::easeOutCubic);
+    private boolean wasEnabled;
+
+    public CoordinatesModule() {
+        super("coordinates", "Coordinates", "Coordinates", "Compact XYZ coordinates pill",
+                "Compact XYZ coordinates pill", ModuleCategory.HUD, true);
+    }
+
+    @Override
+    public String getDisplayInfo() {
+        return "";
+    }
+
+    @Override
+    public void onRender(DrawContext ctx, RenderTickCounter tickCounter) {
+        if (!isEnabled()) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || mc.player == null) {
+            wasEnabled = false;
+            return;
+        }
+        if (!wasEnabled) {
+            appearAnim.start();
+            wasEnabled = true;
+        }
+
+        float eased = Easing.clamp01(appearAnim.tick());
+        int alpha = Math.round(255 * eased);
+        if (alpha < 4) return;
+
+        String coords = String.format(Locale.ROOT, "%d, %d, %d",
+                (int) mc.player.getX(), (int) mc.player.getY(), (int) mc.player.getZ());
+        String dimension = showDimension.get()
+                ? mc.world.getRegistryKey().getValue().getPath() : "";
+
+        int width = PAD * 2 + HudDraw.textWidth(coords)
+                + (dimension.isEmpty() ? 0 : 8 + HudDraw.textWidth(dimension));
+        int screenW = ctx.getScaledWindowWidth();
+        width = Math.max(48, Math.min(screenW - 4, width));
+
+        int defaultX = 3;
+        int defaultY = 29;
+        ClientPreferences prefs = ClientPreferences.get();
+        int x = prefs.hudX("coordinates", defaultX, screenW, width);
+        int y = prefs.hudY("coordinates", defaultY, ctx.getScaledWindowHeight(), HEIGHT);
+
+        HudDraw.captureWidget(x, y, width, HEIGHT);
+        HudDraw.panel(ctx, x, y, width, HEIGHT, Math.round(86 * eased));
+
+        int cursor = x + PAD;
+        int textY = y + (HEIGHT - HudDraw.textHeight()) / 2;
+        HudDraw.text(ctx, coords, cursor, textY, LiquidGlass.withAlpha(LiquidGlass.TEXT, eased), false);
+        cursor += HudDraw.textWidth(coords);
+
+        if (!dimension.isEmpty()) {
+            cursor += 8;
+            ctx.fill(cursor - 4, y + 5, cursor - 2, y + 7,
+                    LiquidGlass.withAlpha(LiquidGlass.ACCENT, eased));
+            HudDraw.text(ctx, dimension, cursor, textY,
+                    LiquidGlass.withAlpha(LiquidGlass.TEXT_DIM, eased * 0.85f), false);
+        }
+    }
+}

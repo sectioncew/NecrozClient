@@ -1,0 +1,126 @@
+package com.necrozd.client.gui.component;
+
+import com.necrozd.client.core.ModeSetting;
+import com.necrozd.client.gui.RenderUtil;
+import com.necrozd.client.util.Easing;
+import net.minecraft.client.gui.DrawContext;
+
+public final class ModeComponent extends SettingComponent {
+
+    private static final int HEIGHT = 20;
+    private static final int BOX_WIDTH = 80;
+    private static final int ARROW_SIZE = 14;
+
+    private final ModeSetting value;
+    private float flash;
+    private float hoverProgress;
+    private float pressProgressLeft;
+    private float pressProgressRight;
+
+    public ModeComponent(ModeSetting setting) {
+        super(setting);
+        this.value = setting;
+    }
+
+    @Override
+    public int height() {
+        return HEIGHT;
+    }
+
+    @Override
+    public void render(DrawContext context, int x, int y, int width,
+                       double mouseX, double mouseY, float delta, float alpha) {
+        flash = RenderUtil.approach(flash, 0.0F, delta, 8.0F);
+        pressProgressLeft = RenderUtil.approach(pressProgressLeft, 0.0F, delta, 18.0F);
+        pressProgressRight = RenderUtil.approach(pressProgressRight, 0.0F, delta, 18.0F);
+
+        String label = RenderUtil.truncate(value.getName(), width - BOX_WIDTH - 14);
+        RenderUtil.text(context, label, x + 6, y + 4, RenderUtil.scaleAlpha(RenderUtil.TEXT_DIM, alpha));
+
+        int boxX = x + width - BOX_WIDTH - 6;
+        int boxY = y + (HEIGHT - 18) / 2;
+        int boxH = 18;
+
+        boolean hoveredLeft = RenderUtil.inside(mouseX, mouseY, boxX, boxY, ARROW_SIZE, boxH);
+        boolean hoveredRight = RenderUtil.inside(mouseX, mouseY, boxX + BOX_WIDTH - ARROW_SIZE, boxY, ARROW_SIZE, boxH);
+        boolean hoveredCenter = RenderUtil.inside(mouseX, mouseY, boxX + ARROW_SIZE, boxY, BOX_WIDTH - ARROW_SIZE * 2, boxH);
+
+        hoverProgress = RenderUtil.approach(hoverProgress, (hoveredLeft || hoveredRight || hoveredCenter) ? 1.0F : 0.0F, delta, 10.0F);
+        float easedHover = Easing.easeOutQuad(hoverProgress);
+        float easedFlash = Easing.easeOutCubic(flash);
+
+        // Background
+        int bgColor = RenderUtil.lerpColor(RenderUtil.ROW_BG, RenderUtil.ACCENT_FROM,
+                (easedHover * 0.2f) + (easedFlash * 0.3f));
+        RenderUtil.roundRect(context, boxX, boxY, BOX_WIDTH, boxH, 6,
+                RenderUtil.scaleAlpha(bgColor, alpha));
+
+        // Border
+        int borderColor = RenderUtil.lerpColor(RenderUtil.TRACK, RenderUtil.ACCENT_TO,
+                easedHover * 0.5f + easedFlash * 0.4f);
+        RenderUtil.roundBorder(context, boxX, boxY, BOX_WIDTH, boxH, 6,
+                RenderUtil.withAlpha(borderColor, Math.round(alpha * 0.7f)));
+
+        // Left arrow
+        int leftColor = RenderUtil.lerpColor(RenderUtil.TEXT_DIM, RenderUtil.ACCENT_TO,
+                Easing.clamp01(easedHover + pressProgressLeft));
+        int leftAlpha = Math.round(alpha * Easing.clamp01(0.6f + 0.4f * (hoveredLeft ? 1.0f : 0.0f) + pressProgressLeft));
+        float leftScale = 1.0f - pressProgressLeft * 0.1f;
+        int leftW = Math.round(ARROW_SIZE * leftScale);
+        int leftH = Math.round(boxH * leftScale);
+        int leftX = boxX + (ARROW_SIZE - leftW) / 2;
+        int leftY = boxY + (boxH - leftH) / 2;
+        RenderUtil.text(context, "<", leftX + leftW / 2 - 2, leftY + leftH / 2 - 4,
+                RenderUtil.withAlpha(leftColor, leftAlpha));
+
+        // Right arrow
+        int rightColor = RenderUtil.lerpColor(RenderUtil.TEXT_DIM, RenderUtil.ACCENT_TO,
+                Easing.clamp01(easedHover + pressProgressRight));
+        int rightAlpha = Math.round(alpha * Easing.clamp01(0.6f + 0.4f * (hoveredRight ? 1.0f : 0.0f) + pressProgressRight));
+        float rightScale = 1.0f - pressProgressRight * 0.1f;
+        int rightW = Math.round(ARROW_SIZE * rightScale);
+        int rightH = Math.round(boxH * rightScale);
+        int rightX = boxX + BOX_WIDTH - ARROW_SIZE + (ARROW_SIZE - rightW) / 2;
+        int rightY = boxY + (boxH - rightH) / 2;
+        RenderUtil.text(context, ">", rightX + rightW / 2 - 2, rightY + rightH / 2 - 4,
+                RenderUtil.withAlpha(rightColor, rightAlpha));
+
+        // Center value
+        String mode = RenderUtil.truncate(value.get(), BOX_WIDTH - ARROW_SIZE * 2 - 8);
+        int textColor = RenderUtil.lerpColor(RenderUtil.TEXT, RenderUtil.ACCENT_TO, easedHover * 0.3f);
+        int textX = boxX + ARROW_SIZE + (BOX_WIDTH - ARROW_SIZE * 2 - RenderUtil.width(mode)) / 2;
+        RenderUtil.text(context, mode, textX, boxY + boxH / 2 - 4,
+                RenderUtil.scaleAlpha(textColor, alpha));
+
+        // Flash effect on value change
+        if (easedFlash > 0.01f) {
+            int flashAlpha = Math.round(alpha * 0.3f * (1.0f - easedFlash));
+            RenderUtil.roundBorder(context, boxX + 1, boxY + 1, BOX_WIDTH - 2, boxH - 2, 5,
+                    RenderUtil.withAlpha(RenderUtil.ACCENT_TO, flashAlpha));
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(int x, int y, int width, double mouseX, double mouseY, int button) {
+        int boxX = x + width - BOX_WIDTH - 6;
+        int boxY = y + (HEIGHT - 18) / 2;
+        int boxH = 18;
+        int arrowSize = ARROW_SIZE;
+
+        if (!RenderUtil.inside(mouseX, mouseY, boxX, boxY, BOX_WIDTH, boxH)) {
+            return false;
+        }
+
+        boolean backwards = button == 1 || mouseX < boxX + BOX_WIDTH / 2.0D;
+
+        if (backwards) {
+            pressProgressLeft = 1.0F;
+        } else {
+            pressProgressRight = 1.0F;
+        }
+
+        value.cycle(backwards ? -1 : 1);
+        flash = 1.0F;
+        return true;
+    }
+}
