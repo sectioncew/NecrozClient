@@ -94,10 +94,14 @@ public final class CoordinatesModule extends Module {
         int defaultX = 3;
         int defaultY = 29;
         ClientPreferences prefs = ClientPreferences.get();
-        int x = prefs.hudX("coordinates", defaultX, screenW, width);
-        int y = prefs.hudY("coordinates", defaultY, ctx.getScaledWindowHeight(), HEIGHT);
+        float widgetScale = (float) prefs.hudScale("coordinates");
+        int scaledWidth = Math.max(1, Math.round(width * widgetScale));
+        int scaledHeight = Math.max(1, Math.round(HEIGHT * widgetScale));
+        int x = prefs.hudX("coordinates", defaultX, screenW, scaledWidth);
+        int y = prefs.hudY("coordinates", defaultY, ctx.getScaledWindowHeight(), scaledHeight);
 
-        HudDraw.captureWidget(x, y, width, HEIGHT);
+        HudDraw.captureWidget(x, y, scaledWidth, scaledHeight);
+        HudDraw.pushScale(ctx, x, y, widgetScale);
         HudDraw.panel(ctx, x, y, width, HEIGHT, Math.round(86 * eased));
 
         int cursor = x + PAD;
@@ -120,5 +124,6 @@ public final class CoordinatesModule extends Module {
             HudDraw.text(ctx, dimension, cursor, textY,
                     LiquidGlass.withAlpha(LiquidGlass.TEXT_DIM, eased * 0.85f), false);
         }
+        HudDraw.popScale(ctx);
     }
 }
