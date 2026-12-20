@@ -1,6 +1,7 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.misc.DisablerModule;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientCommonNetworkHandler;
 import net.minecraft.network.packet.s2c.common.KeepAliveS2CPacket;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,7 +26,9 @@ public class GrimKeepAliveMixin {
             cancellable = true
     )
     private void necrozd$delayKeepAlive(KeepAliveS2CPacket packet, CallbackInfo ci) {
-        if (!DisablerModule.grimSpectate) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null
+                || !DisablerModule.grimSpectate) return;
         long now = System.currentTimeMillis();
         if (now - necrozd$lastKeepAlive < 400L) {
             necrozd$lastKeepAlive = now;
