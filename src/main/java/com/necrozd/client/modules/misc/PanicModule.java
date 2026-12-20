@@ -53,13 +53,16 @@ public final class PanicModule extends Module {
     public void onEnable() {
         if (panicking) return;
         panicking = true;
-        recoveryKeyWasPressed = false;
+        MinecraftClient client = MinecraftClient.getInstance();
+        int recoveryCode = recoveryKey.getKeyCode();
+        recoveryKeyWasPressed = client != null && client.getWindow() != null
+                && recoveryCode >= GLFW.GLFW_KEY_SPACE
+                && GLFW.glfwGetKey(client.getWindow().getHandle(), recoveryCode) == GLFW.GLFW_PRESS;
 
         for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module != this && module.isEnabled()) module.setEnabled(false);
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && (client.currentScreen instanceof ClickGuiScreen
                 || client.currentScreen instanceof HudEditorScreen)) {
             client.setScreen(null);
