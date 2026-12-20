@@ -87,7 +87,6 @@ public final class DisablerModule extends Module {
             }
             case "spookytime" -> {
                 grim.set(true);
-                vulcan.set(true);
             }
             default -> {}
         }
