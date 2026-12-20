@@ -306,9 +306,19 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 1) {
-            if (RenderUtil.inside(mouseX, mouseY, canvasX, canvasY, canvasW, canvasH)) {
+            for (int i = 0; i < WIDGETS.length; i++) {
+                int x = previewX + Math.round(widgetX(i, ClientPreferences.get()) * canvasScale);
+                int y = previewY + Math.round(widgetY(i, ClientPreferences.get()) * canvasScale);
+                int w = Math.max(12, Math.round(widgetWidth(i, ClientPreferences.get()) * canvasScale));
+                int h = Math.max(10, Math.round(widgetHeight(i, ClientPreferences.get()) * canvasScale));
+                if (!RenderUtil.inside(mouseX, mouseY, x, y, w, h)) continue;
+                selectedIndex = i;
+                selected = WIDGETS[i];
                 ClientPreferences.get().resetHudPosition(selected);
                 return true;
+            }
+            if (RenderUtil.inside(mouseX, mouseY, canvasX, canvasY, canvasW, canvasH)) {
+                ClientPreferences.get().resetHudPosition(selected);
             }
             return true;
         }
