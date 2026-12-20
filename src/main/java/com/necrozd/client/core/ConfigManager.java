@@ -189,11 +189,7 @@ public final class ConfigManager {
     }
 
     public static void flush(boolean force) {
-        if (bound == null || (!dirty && !force)) {
-            return;
-        }
-        long now = Util.getMeasuringTimeMs();
-        if (!force && now - lastSave < SAVE_DEBOUNCE_MS) {
+        if (!force || bound == null) {
             return;
         }
         save();
