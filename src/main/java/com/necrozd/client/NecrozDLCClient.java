@@ -181,7 +181,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     private static void pollModuleKeyBindings(MinecraftClient client) {
         if (PanicModule.isPanicking()) return;
         Map<Integer, Module> bindings = keyToModule;
-        if (client == null || client.getWindow() == null) return;
+        if (client == null || client.player == null || client.world == null || client.getWindow() == null) return;
         long window = client.getWindow().getHandle();
         if (suppressKeybindPollOnce) {
             for (Map.Entry<Integer, Module> entry : bindings.entrySet()) {
