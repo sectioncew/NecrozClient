@@ -3,12 +3,8 @@ package com.necrozd.client.util;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.MathHelper;
 
-/**
- * Visual rotation helper for ghost combat modules.
- * All state is reusable; the render hot path does not allocate temporary arrays.
- */
+/** Allocation-free camera and server rotation state. */
 public final class RotationManager {
-
     private static volatile boolean active;
     private static volatile boolean silent;
     private static volatile float targetYaw;
@@ -18,9 +14,13 @@ public final class RotationManager {
 
     private static volatile float cameraYaw;
     private static volatile float cameraPitch;
+    private static volatile float packetYaw;
+    private static volatile float packetPitch;
     private static float visualYaw;
     private static float visualPitch;
     private static boolean initialized;
+    private static boolean packetInitialized;
+    private static boolean returning;
     private static long lastNanos;
 
     private RotationManager() {
@@ -28,12 +28,19 @@ public final class RotationManager {
 
     public static synchronized void request(float yaw, float pitch, float speed,
                                              boolean silentMode, String modeName) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (!packetInitialized && client != null && client.player != null) {
+            packetYaw = client.player.getYaw();
+            packetPitch = client.player.getPitch();
+            packetInitialized = true;
+        }
         targetYaw = yaw;
         targetPitch = MathHelper.clamp(pitch, -90.0F, 90.0F);
         speedDegPerTick = Math.max(1.0F, speed);
         silent = silentMode;
         mode = modeName == null ? "Smooth" : modeName;
         active = true;
+        returning = false;
         ensureInitialized();
     }
 
@@ -50,10 +57,9 @@ public final class RotationManager {
     }
 
     public static synchronized void clearTarget() {
+        returning = active && silent && packetInitialized;
         active = false;
         silent = false;
-        targetYaw = 0.0F;
-        targetPitch = 0.0F;
         lastNanos = 0L;
     }
 
@@ -62,28 +68,70 @@ public final class RotationManager {
         if (client != null && client.player != null && client.world != null) {
             visualYaw = client.player.getYaw();
             visualPitch = client.player.getPitch();
+            packetYaw = visualYaw;
+            packetPitch = visualPitch;
             initialized = true;
+            packetInitialized = true;
         } else {
             visualYaw = 0.0F;
             visualPitch = 0.0F;
+            packetYaw = 0.0F;
+            packetPitch = 0.0F;
             initialized = false;
+            packetInitialized = false;
         }
         cameraYaw = visualYaw;
         cameraPitch = visualPitch;
-        clearTarget();
+        active = false;
+        silent = false;
+        returning = false;
+        targetYaw = 0.0F;
+        targetPitch = 0.0F;
         speedDegPerTick = 35.0F;
         mode = "Smooth";
+        lastNanos = 0L;
     }
 
     public static boolean isActive() {
         return active && !silent;
     }
 
-    /**
-     * Updates the cached camera rotation. The caller applies it through Camera#setRotation.
-     *
-     * @return true when the camera should use the cached rotation
-     */
+    /** Called at the head of ClientPlayerEntity#sendMovementPackets. */
+    public static synchronized boolean preparePacketRotation(float cameraBaseYaw, float cameraBasePitch) {
+        if (!active && !returning) return false;
+        if (!packetInitialized) {
+            packetYaw = cameraBaseYaw;
+            packetPitch = cameraBasePitch;
+            packetInitialized = true;
+        }
+
+        float destinationYaw = active && silent ? targetYaw : cameraBaseYaw;
+        float destinationPitch = active && silent ? targetPitch : cameraBasePitch;
+        long now = System.nanoTime();
+        if (lastNanos == 0L) lastNanos = now;
+        float deltaSeconds = MathHelper.clamp((now - lastNanos) / 1_000_000_000.0F,
+                1.0F / 240.0F, 0.1F);
+        lastNanos = now;
+        stepPacket(destinationYaw, destinationPitch, speedDegPerTick, mode, deltaSeconds);
+        if (returning && Math.abs(MathHelper.wrapDegrees(destinationYaw - packetYaw)) < 0.35F
+                && Math.abs(destinationPitch - packetPitch) < 0.35F) {
+            packetYaw = cameraBaseYaw;
+            packetPitch = cameraBasePitch;
+            returning = false;
+            lastNanos = 0L;
+            return false;
+        }
+        return true;
+    }
+
+    public static float serverYaw() {
+        return packetYaw;
+    }
+
+    public static float serverPitch() {
+        return packetPitch;
+    }
+
     public static synchronized boolean updateCameraRotation(float currentYaw, float currentPitch) {
         if (!active || silent) {
             lastNanos = 0L;
@@ -100,10 +148,9 @@ public final class RotationManager {
         ensureInitialized(currentYaw, currentPitch);
         long now = System.nanoTime();
         if (lastNanos == 0L) lastNanos = now;
-        float deltaSeconds = (now - lastNanos) / 1_000_000_000.0F;
+        float deltaSeconds = MathHelper.clamp((now - lastNanos) / 1_000_000_000.0F,
+                1.0F / 240.0F, 0.1F);
         lastNanos = now;
-        deltaSeconds = MathHelper.clamp(deltaSeconds, 1.0F / 240.0F, 0.1F);
-
         step(targetYaw, targetPitch, speedDegPerTick, mode, deltaSeconds);
         cameraYaw = visualYaw;
         cameraPitch = visualPitch;
@@ -133,25 +180,39 @@ public final class RotationManager {
         initialized = true;
     }
 
+    private static void stepPacket(float destinationYaw, float destinationPitch,
+                                   float speed, String modeName, float deltaSeconds) {
+        float yawDelta = MathHelper.wrapDegrees(destinationYaw - packetYaw);
+        float pitchDelta = MathHelper.clamp(destinationPitch, -90.0F, 90.0F) - packetPitch;
+        if ("Snap".equals(modeName)) {
+            packetYaw = destinationYaw;
+            packetPitch = MathHelper.clamp(destinationPitch, -90.0F, 90.0F);
+            return;
+        }
+        float maxStep = speed * 20.0F * deltaSeconds;
+        float yawLimit = Math.max(maxStep,
+                MathHelper.clamp(Math.abs(yawDelta) * 8.0F * deltaSeconds, 0.0F, maxStep));
+        float pitchLimit = Math.max(maxStep * 0.85F, Math.abs(pitchDelta) * 8.0F * deltaSeconds);
+        packetYaw += MathHelper.clamp(yawDelta, -yawLimit, yawLimit);
+        packetPitch = MathHelper.clamp(packetPitch + MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit),
+                -90.0F, 90.0F);
+    }
+
     private static void step(float destinationYaw, float destinationPitch,
                              float speedPerTick, String modeName, float deltaSeconds) {
         float yawDelta = MathHelper.wrapDegrees(destinationYaw - visualYaw);
         float pitchDelta = MathHelper.clamp(destinationPitch, -90.0F, 90.0F) - visualPitch;
-
         if ("Snap".equals(modeName)) {
             visualYaw = destinationYaw;
             visualPitch = MathHelper.clamp(destinationPitch, -90.0F, 90.0F);
             return;
         }
-
         float maxStep = speedPerTick * 20.0F * deltaSeconds;
         float adaptive = MathHelper.clamp(Math.abs(yawDelta) * 8.0F * deltaSeconds, 0.0F, maxStep);
         float yawLimit = Math.max(maxStep, adaptive);
         float pitchLimit = Math.max(maxStep * 0.85F, Math.abs(pitchDelta) * 8.0F * deltaSeconds);
-
         visualYaw += MathHelper.clamp(yawDelta, -yawLimit, yawLimit);
-        visualPitch = MathHelper.clamp(
-                visualPitch + MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit),
+        visualPitch = MathHelper.clamp(visualPitch + MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit),
                 -90.0F, 90.0F);
     }
 }
