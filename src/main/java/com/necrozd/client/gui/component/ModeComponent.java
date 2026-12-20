@@ -11,6 +11,10 @@ public final class ModeComponent extends SettingComponent {
     private static final int BOX_WIDTH = 80;
     private static final int ARROW_SIZE = 14;
 
+    private int boxWidth(int width) {
+        return Math.min(Math.max(48, width - 12), Math.max(BOX_WIDTH, RenderUtil.width(value.get()) + ARROW_SIZE * 2 + 12));
+    }
+
     private final ModeSetting value;
     private float flash;
     private float hoverProgress;
@@ -34,10 +38,11 @@ public final class ModeComponent extends SettingComponent {
         pressProgressLeft = RenderUtil.approach(pressProgressLeft, 0.0F, delta, 18.0F);
         pressProgressRight = RenderUtil.approach(pressProgressRight, 0.0F, delta, 18.0F);
 
-        String label = RenderUtil.truncate(value.getName(), width - BOX_WIDTH - 14);
+        int actualBoxWidth = boxWidth(width);
+        String label = RenderUtil.truncate(value.getName(), width - actualBoxWidth - 14);
         RenderUtil.text(context, label, x + 6, y + 4, RenderUtil.scaleAlpha(RenderUtil.TEXT_DIM, alpha));
 
-        int boxX = x + width - BOX_WIDTH - 6;
+        int boxX = x + width - actualBoxWidth - 6;
         int boxY = y + (HEIGHT - 18) / 2;
         int boxH = 18;
 
@@ -52,13 +57,13 @@ public final class ModeComponent extends SettingComponent {
         // Background
         int bgColor = RenderUtil.lerpColor(RenderUtil.ROW_BG, RenderUtil.ACCENT_FROM,
                 (easedHover * 0.2f) + (easedFlash * 0.3f));
-        RenderUtil.roundRect(context, boxX, boxY, BOX_WIDTH, boxH, 6,
+        RenderUtil.roundRect(context, boxX, boxY, actualBoxWidth, boxH, 6,
                 RenderUtil.scaleAlpha(bgColor, alpha));
 
         // Border
         int borderColor = RenderUtil.lerpColor(RenderUtil.TRACK, RenderUtil.ACCENT_TO,
                 easedHover * 0.5f + easedFlash * 0.4f);
-        RenderUtil.roundBorder(context, boxX, boxY, BOX_WIDTH, boxH, 6,
+        RenderUtil.roundBorder(context, boxX, boxY, actualBoxWidth, boxH, 6,
                 RenderUtil.withAlpha(borderColor, Math.round(alpha * 0.7f)));
 
         // Left arrow
@@ -80,15 +85,15 @@ public final class ModeComponent extends SettingComponent {
         float rightScale = 1.0f - pressProgressRight * 0.1f;
         int rightW = Math.round(ARROW_SIZE * rightScale);
         int rightH = Math.round(boxH * rightScale);
-        int rightX = boxX + BOX_WIDTH - ARROW_SIZE + (ARROW_SIZE - rightW) / 2;
+        int rightX = boxX + actualBoxWidth - ARROW_SIZE + (ARROW_SIZE - rightW) / 2;
         int rightY = boxY + (boxH - rightH) / 2;
         RenderUtil.text(context, ">", rightX + rightW / 2 - 2, rightY + rightH / 2 - 4,
                 RenderUtil.withAlpha(rightColor, rightAlpha));
 
         // Center value
-        String mode = RenderUtil.truncate(value.get(), BOX_WIDTH - ARROW_SIZE * 2 - 8);
+        String mode = value.get();
         int textColor = RenderUtil.lerpColor(RenderUtil.TEXT, RenderUtil.ACCENT_TO, easedHover * 0.3f);
-        int textX = boxX + ARROW_SIZE + (BOX_WIDTH - ARROW_SIZE * 2 - RenderUtil.width(mode)) / 2;
+        int textX = boxX + ARROW_SIZE + (actualBoxWidth - ARROW_SIZE * 2 - RenderUtil.width(mode)) / 2;
         RenderUtil.text(context, mode, textX, boxY + boxH / 2 - 4,
                 RenderUtil.scaleAlpha(textColor, alpha));
 
@@ -102,16 +107,17 @@ public final class ModeComponent extends SettingComponent {
 
     @Override
     public boolean mouseClicked(int x, int y, int width, double mouseX, double mouseY, int button) {
-        int boxX = x + width - BOX_WIDTH - 6;
+        int actualBoxWidth = boxWidth(width);
+        int boxX = x + width - actualBoxWidth - 6;
         int boxY = y + (HEIGHT - 18) / 2;
         int boxH = 18;
         int arrowSize = ARROW_SIZE;
 
-        if (!RenderUtil.inside(mouseX, mouseY, boxX, boxY, BOX_WIDTH, boxH)) {
+        if (!RenderUtil.inside(mouseX, mouseY, boxX, boxY, actualBoxWidth, boxH)) {
             return false;
         }
 
-        boolean backwards = button == 1 || mouseX < boxX + BOX_WIDTH / 2.0D;
+        boolean backwards = button == 1 || mouseX < boxX + actualBoxWidth / 2.0D;
 
         if (backwards) {
             pressProgressLeft = 1.0F;
