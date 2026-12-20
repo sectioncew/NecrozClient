@@ -160,4 +160,10 @@ public final class KeystrokesModule extends Module {
                 RenderUtil.withAlpha(0xFFFFFFFF, 255), progress);
         HudDraw.text(ctx, text, textX, textY, textColor, false);
     }
+    @Override
+    public void onDisable() {
+        press.clear();
+        lastFrameNs = 0L;
+    }
+
 }
