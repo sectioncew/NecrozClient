@@ -56,6 +56,6 @@ public final class ThemeManager {
         for (int i = 0; i < themes.length; i++) if (themes[i] == current) { idx = i; break; }
         idx = ((idx + direction) % themes.length + themes.length) % themes.length;
         Theme next = themes[idx];
-        set(next);
+        ClientPreferences.get().setThemeTransient(next);
     }
 }
