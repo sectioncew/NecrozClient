@@ -20,6 +20,7 @@ import java.util.Map;
 
 public final class GpsManager {
     private static final Map<String, Waypoint> WAYPOINTS = new LinkedHashMap<>();
+    private static final String[] ARROWS = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
     private static volatile String activeName = "";
 
     private record Waypoint(String name, double x, double y, double z, String dimension, String server) {
@@ -84,6 +85,11 @@ public final class GpsManager {
         return true;
     }
 
+    public static synchronized void clearInMemory() {
+        WAYPOINTS.clear();
+        activeName = "";
+    }
+
     public static void clearActive() {
         activeName = "";
     }
@@ -140,9 +146,8 @@ public final class GpsManager {
     }
 
     private static String directionArrow(double degrees) {
-        String[] arrows = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
-        int index = Math.floorMod((int) Math.round((degrees + 180.0D) / 45.0D), 8);
-        return arrows[index];
+        int index = Math.floorMod((int) Math.round(degrees / 45.0D), 8);
+        return ARROWS[index];
     }
 
     private static double wrapDegrees(double value) {
