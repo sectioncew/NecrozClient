@@ -15,7 +15,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
+import com.necrozd.client.social.SocialManager;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -68,8 +68,8 @@ public final class EspModule extends Module {
 
     public EspModule() {
         super("esp", "ESP", "ESP",
-                "Draws wireframe boxes around entities. Singleplayer only.",
-                "Рисует контуры вокруг сущностей. Только singleplayer.",
+                "Draws wireframe boxes around streamed entities.",
+                "Рисует контуры вокруг загруженных сущностей.",
                 ModuleCategory.RENDER, false);
         // Construct this group before ConfigManager.load() so its settings persist normally.
         RenderModuleRegistry.registerAdditional();
@@ -77,15 +77,6 @@ public final class EspModule extends Module {
 
     @Override
     public void onEnable() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && !client.isInSingleplayer()) {
-            setEnabled(false);
-            if (client.player != null) {
-                client.player.sendMessage(
-                        Text.literal("§c[NECROZDLC] ESP: singleplayer only"), false);
-            }
-            return;
-        }
         sync();
     }
 
@@ -132,6 +123,9 @@ public final class EspModule extends Module {
             float colorT = colorPosition(entity);
             if (colorT < 0.0F) continue;
             int color = useThemeColors ? WorldRenderUtil.themeColor(colorT) : pickColor(entity);
+            if (entity instanceof PlayerEntity player && SocialManager.isFriend(player.getGameProfile().getName())) {
+                color = 0xFF58E6A5;
+            }
             Box box = entity.getBoundingBox();
             double offsetX = MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()) - entity.getX();
             double offsetY = MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY()) - entity.getY();
