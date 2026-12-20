@@ -17,6 +17,8 @@ public abstract class BackgroundRendererMixin {
     private static void necrozd$reduceFog(Camera camera, BackgroundRenderer.FogType fogType,
                                            Vector4f color, float viewDistance, boolean thickenFog,
                                            float tickDelta, CallbackInfoReturnable<Fog> cir) {
+        net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null) return;
         if (MixinHelper.isSettingEnabled("no_render", "fog")) {
             cir.setReturnValue(Fog.DUMMY);
         }
