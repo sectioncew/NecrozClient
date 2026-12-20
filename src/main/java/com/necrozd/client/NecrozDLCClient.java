@@ -136,6 +136,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     }
 
     private void necrozd$resetWorldState() {
+        MODULES.onWorldChange();
         RotationManager.reset();
         TargetTracker.clear();
         TpsCounter.INSTANCE.reset();
