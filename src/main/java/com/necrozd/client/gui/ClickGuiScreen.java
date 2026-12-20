@@ -2,452 +2,526 @@ package com.necrozd.client.gui;
 
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.core.BooleanSetting;
-import com.necrozd.client.core.ConfigManager;
 import com.necrozd.client.core.KeySetting;
 import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.core.Setting;
+import com.necrozd.client.gui.theme.Theme;
+import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.util.Easing;
-import com.necrozd.client.util.HudDraw;
-import com.necrozd.client.util.LiquidGlass;
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.Window;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Dark-violet liquid glass ClickGUI: 5 columns + search, no header/logo. */
 public final class ClickGuiScreen extends Screen {
+    private static final ModuleCategory[] CATEGORIES = ModuleCategory.values();
+    private static final int PANEL_BG = 0xE00D0E12;
+    private static final int CARD_BG = 0xE014161D;
+    private static final int CARD_HOVER = 0xE01A1D26;
+    private static final int BORDER = 0x18FFFFFF;
+    private static final int ACCENT = 0xFFE11D48;
+    private static final int ACCENT_BRIGHT = 0xFFFF2A55;
+    private static final int TEXT = 0xFFF4F1F3;
+    private static final int MUTED = 0xFF918B93;
 
-    private static final int PANEL_WIDTH = 132;
-    private static final int PANEL_GAP = 8;
-    private static final int PANEL_TOP = 18;
-    private static final int PANEL_BOTTOM_GAP = 42;
-    private static final int HEADER_HEIGHT = 24;
-    private static final int MODULE_HEIGHT = 18;
-    private static final int MODULE_GAP = 2;
-
-    private static final ModuleCategory[] COLUMNS = {
-            ModuleCategory.COMBAT,
-            ModuleCategory.MOVEMENT,
-            ModuleCategory.RENDER,
-            ModuleCategory.PLAYER,
-            ModuleCategory.MISC
-    };
-
-    private final Map<Module, ModuleEntry> entries = new HashMap<>();
-    private final Map<ModuleCategory, Float> scroll = new EnumMap<>(ModuleCategory.class);
-    private final Map<ModuleCategory, Float> targetScroll = new EnumMap<>(ModuleCategory.class);
-    private final Map<ModuleCategory, ColumnLayout> layouts = new EnumMap<>(ModuleCategory.class);
-
+    private final Map<Module, CardState> states = new HashMap<>();
+    private final Map<ModuleCategory, Float> categoryHover = new EnumMap<>(ModuleCategory.class);
+    private final List<Module> visible = new ArrayList<>();
+    private ModuleCategory category = ModuleCategory.COMBAT;
     private String search = "";
     private boolean searchFocused;
     private boolean binding;
     private Module bindModule;
-    private int searchX, searchY, searchWidth = 240, searchHeight = 20;
-    private long lastFrame;
-    private long openTime;
-    private long closeTime;
+    private NumberSetting draggingSlider;
+    private int panelX, panelY, panelW, panelH;
+    private int sideX, sideY, sideW, sideH;
+    private int searchX, searchY, searchW, searchH;
+    private int themeX, editorX, actionY;
+    private int contentX, contentY, contentW, contentH;
+    private int scroll;
+    private int contentHeight;
+    private float openProgress;
+    private float indicatorY;
+    private long lastFrameNs;
+    private long closeStartedNs;
     private boolean closing;
 
+    private static final class CardState {
+        boolean expanded;
+        float hover;
+        float expansion;
+        int x, y, w, h;
+        int bindX, bindY, bindW, bindH;
+        int toggleX, toggleY, toggleW, toggleH;
+    }
+
     public ClickGuiScreen() {
-        super(Text.literal("ClickGUI"));
+        super(Text.literal("NecrozClient ClickGUI"));
     }
 
     @Override
     protected void init() {
         super.init();
-        openTime = Util.getMeasuringTimeMs();
-        closeTime = 0L;
+        panelW = Math.min(820, Math.max(300, width - 24));
+        panelH = Math.min(560, Math.max(260, height - 24));
+        panelX = (width - panelW) / 2;
+        panelY = (height - panelH) / 2;
+        sideX = panelX + 12;
+        sideY = panelY + 68;
+        sideW = Math.min(154, Math.max(112, panelW / 4));
+        sideH = panelH - 82;
+        searchW = Math.min(270, Math.max(110, panelW - sideW - 190));
+        searchH = 26;
+        searchX = panelX + sideW + 28;
+        searchY = panelY + 18;
+        themeX = panelX + panelW - 136;
+        editorX = panelX + panelW - 48;
+        actionY = panelY + 18;
+        contentX = panelX + sideW + 24;
+        contentY = panelY + 68;
+        contentW = panelW - sideW - 38;
+        contentH = panelH - 84;
+        scroll = 0;
+        openProgress = 0.0F;
+        lastFrameNs = 0L;
+        closeStartedNs = 0L;
         closing = false;
-        lastFrame = 0L;
         searchFocused = false;
         binding = false;
         bindModule = null;
-        rebuildLayouts();
+        draggingSlider = null;
+        rebuildVisible();
     }
 
-    private void rebuildLayouts() {
-        for (ModuleCategory category : COLUMNS) {
-            List<Module> modules = new ArrayList<>();
-            if (category == ModuleCategory.RENDER) {
-                modules.addAll(NecrozDLCClient.MODULES.byCategory(ModuleCategory.RENDER));
-                modules.addAll(NecrozDLCClient.MODULES.byCategory(ModuleCategory.HUD));
-            } else {
-                modules.addAll(NecrozDLCClient.MODULES.byCategory(category));
+    private void rebuildVisible() {
+        visible.clear();
+        String query = search.trim().toLowerCase(Locale.ROOT);
+        for (Module module : NecrozDLCClient.MODULES.byCategory(category)) {
+            if (query.isEmpty()
+                    || module.getEnglishName().toLowerCase(Locale.ROOT).contains(query)
+                    || module.getName().toLowerCase(Locale.ROOT).contains(query)
+                    || module.getDescription().toLowerCase(Locale.ROOT).contains(query)
+                    || module.getId().contains(query)) {
+                visible.add(module);
+                states.computeIfAbsent(module, ignored -> new CardState());
             }
-            modules.sort(Comparator.comparing(m -> m.getEnglishName().toLowerCase(Locale.ROOT)));
-
-            List<ModuleEntry> visible = new ArrayList<>();
-            String q = search.trim().toLowerCase(Locale.ROOT);
-            for (Module m : modules) {
-                if (q.isEmpty()
-                        || m.getEnglishName().toLowerCase(Locale.ROOT).contains(q)
-                        || m.getId().contains(q)) {
-                    visible.add(entries.computeIfAbsent(m, ModuleEntry::new));
-                }
-            }
-            layouts.computeIfAbsent(category, k -> new ColumnLayout()).entries = visible;
         }
+        scroll = 0;
     }
 
-    private static float approach(float current, float target, float delta, float speed) {
-        return current + (target - current) * Math.min(1f, speed * delta);
+    private static int alpha(int color, float progress) {
+        return RenderUtil.withAlpha(color, Math.round(((color >>> 24) & 255) * Easing.clamp01(progress)));
     }
 
-    private static int withAlpha(int color, float alpha) {
-        return LiquidGlass.withAlpha(color, alpha);
+    private static int settingHeight(Setting setting) {
+        if (setting instanceof BooleanSetting || setting instanceof KeySetting) return 22;
+        if (setting instanceof NumberSetting) return 34;
+        if (setting instanceof ModeSetting mode) return 22 + Math.max(1, (mode.getModes().length + 2) / 3) * 17;
+        return 0;
     }
 
-    private String columnTitle(ModuleCategory category) {
-        return category == ModuleCategory.RENDER ? "Visuals" : category.englishName();
+    private int cardHeight(Module module, CardState state) {
+        int base = 62;
+        if (!state.expanded && state.expansion <= 0.002F) return base;
+        int settingsHeight = 8;
+        for (Setting setting : module.getSettings()) {
+            if (!(setting instanceof KeySetting)) settingsHeight += settingHeight(setting);
+        }
+        return base + Math.round(settingsHeight * Easing.easeOutCubic(state.expansion));
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        if (HudDraw.font() == null) return;
-
-        long now = Util.getMeasuringTimeMs();
-        float fd = lastFrame == 0L ? 0.016f : Math.min(0.1f, (now - lastFrame) / 1000f);
-        lastFrame = now;
-
-        float opening;
-        if (closing) {
-            opening = 1f - Easing.easeOutCubic(Math.min(1f, (now - closeTime) / 170f));
-            if (opening <= 0.001f) {
-                if (client != null) client.setScreen(null);
-                return;
-            }
-        } else {
-            opening = Easing.easeOutCubic(Math.min(1f, (now - openTime) / 170f));
+        long now = System.nanoTime();
+        float dt = lastFrameNs == 0L ? 0.016F : Math.min(0.05F, (now - lastFrameNs) / 1_000_000_000.0F);
+        lastFrameNs = now;
+        float targetOpen = closing ? 0.0F : 1.0F;
+        openProgress = Easing.smoothApproach(openProgress, targetOpen, Math.min(1.0F, dt * 10.0F));
+        float eased = Easing.easeOutCubic(openProgress);
+        if (closing && openProgress <= 0.002F) {
+            if (client != null) client.setScreen(null);
+            return;
         }
 
-        ctx.fill(0, 0, width, height, withAlpha(LiquidGlass.OVERLAY, 0.55f * opening));
+        Theme theme = ThemeManager.current();
+        int scale = Math.round((1.0F - eased) * 7.0F);
+        int x = panelX + scale;
+        int y = panelY + scale;
+        int w = Math.max(1, panelW - scale * 2);
+        int h = Math.max(1, panelH - scale * 2);
+        ctx.fill(0, 0, width, height, alpha(0xB8000000, eased));
+        RenderUtil.shadow(ctx, x + 2, y + 4, w, h, 14, 12, alpha(0xFF000000, eased * 0.55F));
+        RenderUtil.roundRect(ctx, x, y, w, h, 14, alpha(PANEL_BG, eased));
+        RenderUtil.roundBorder(ctx, x, y, w, h, 14, alpha(BORDER, eased));
+        ctx.fill(x + 16, y + 1, x + w - 16, y + 2, alpha(0x28FFFFFF, eased));
 
-        int total = Math.min(width - 16, COLUMNS.length * PANEL_WIDTH + (COLUMNS.length - 1) * PANEL_GAP);
-        int gap = PANEL_GAP;
-        int cw = PANEL_WIDTH;
-        if (total < COLUMNS.length * PANEL_WIDTH + (COLUMNS.length - 1) * PANEL_GAP) {
-            gap = Math.max(4, Math.min(PANEL_GAP, (width - 16) / 40));
-            cw = Math.max(64, (width - 16 - gap * (COLUMNS.length - 1)) / COLUMNS.length);
-            total = cw * COLUMNS.length + gap * (COLUMNS.length - 1);
-        }
-
-        int sx = (width - total) / 2;
-        int py = PANEL_TOP;
-        int ph = Math.max(70, height - PANEL_TOP - PANEL_BOTTOM_GAP);
-        int by = py + HEADER_HEIGHT;
-        int bh = ph - HEADER_HEIGHT - 4;
-
-        int i = 0;
-        for (ModuleCategory cat : COLUMNS) {
-            int x = sx + i++ * (cw + gap);
-            renderColumn(ctx, cat, x, py, cw, ph, by, bh, mouseX, mouseY, fd, opening);
-        }
-        renderFooter(ctx, opening);
+        renderSidebar(ctx, mouseX, mouseY, dt, eased, theme);
+        renderTopbar(ctx, mouseX, mouseY, eased, theme);
+        renderCards(ctx, mouseX, mouseY, dt, eased, theme);
+        RenderUtil.renderRipples(ctx);
     }
 
-    private void renderColumn(DrawContext ctx, ModuleCategory cat, int x, int y, int w, int h,
-                              int bodyY, int bodyH, int mx, int my, float delta, float opening) {
-        ColumnLayout layout = layouts.computeIfAbsent(cat, k -> new ColumnLayout());
-        HudDraw.panel(ctx, x, y, w, h, Math.round(82 * opening));
+    private void renderSidebar(DrawContext ctx, int mx, int my, float dt, float alpha, Theme theme) {
+        int x = sideX;
+        int y = sideY;
+        RenderUtil.roundRect(ctx, x, y, sideW, sideH, 10, ClickGuiScreen.alpha(0xA8111319, alpha));
+        RenderUtil.roundBorder(ctx, x, y, sideW, sideH, 10, ClickGuiScreen.alpha(BORDER, alpha));
+        HudDraw.logo(ctx, x + 14, y + 12, 24);
+        RenderUtil.text(ctx, "NECROZCLIENT", x + 44, y + 13, ClickGuiScreen.alpha(TEXT, alpha));
+        RenderUtil.text(ctx, "CRIMSON SPIDER LILY", x + 44, y + 26, ClickGuiScreen.alpha(MUTED, alpha * 0.9F));
 
-        String title = columnTitle(cat);
-        int tw = HudDraw.textWidth(title);
-        HudDraw.text(ctx, title, x + (w - tw) / 2, y + 7, withAlpha(LiquidGlass.TEXT, opening), false);
-
-        int contentH = 4;
-        for (ModuleEntry e : layout.entries) {
-            e.expansion = approach(e.expansion, e.expanded ? 1f : 0f, delta, 11f);
-            contentH += e.height(w) + MODULE_GAP;
+        int rowY = y + 52;
+        int rowH = 30;
+        int selectedY = rowY;
+        for (ModuleCategory item : CATEGORIES) {
+            float hover = categoryHover.getOrDefault(item, 0.0F);
+            boolean hovered = RenderUtil.inside(mx, my, x + 7, rowY, sideW - 14, rowH);
+            hover = RenderUtil.approach(hover, hovered ? 1.0F : 0.0F, dt, 14.0F);
+            categoryHover.put(item, hover);
+            if (item == category) selectedY = rowY;
+            if (item == category || hover > 0.01F) {
+                RenderUtil.roundRect(ctx, x + 7, rowY, sideW - 14, rowH, 7,
+                        ClickGuiScreen.alpha(item == category ? 0x38E11D48 : 0x1FFFFFFF,
+                                alpha * Math.max(item == category ? 1.0F : 0.0F, hover)));
+            }
+            int enabled = 0;
+            int total = 0;
+            for (Module module : NecrozDLCClient.MODULES.byCategory(item)) {
+                total++;
+                if (module.isEnabled()) enabled++;
+            }
+            String label = item.englishName();
+            RenderUtil.text(ctx, label, x + 18, rowY + 10,
+                    ClickGuiScreen.alpha(item == category ? TEXT : MUTED, alpha));
+            String count = enabled + "/" + total;
+            int countW = RenderUtil.width(count);
+            RenderUtil.text(ctx, count, x + sideW - 18 - countW, rowY + 10,
+                    ClickGuiScreen.alpha(item == category ? ACCENT_BRIGHT : MUTED, alpha));
+            rowY += rowH + 3;
         }
-        contentH -= MODULE_GAP;
+        indicatorY = RenderUtil.approach(indicatorY, selectedY, dt, 16.0F);
+        RenderUtil.roundRect(ctx, x + 3, Math.round(indicatorY) + 6, 2, 18, 1,
+                ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
+        int footerY = y + sideH - 34;
+        RenderUtil.text(ctx, "BUILD 0.8.1", x + 12, footerY,
+                ClickGuiScreen.alpha(MUTED, alpha * 0.8F));
+        RenderUtil.text(ctx, "FABRIC 1.21.4", x + 12, footerY + 13,
+                ClickGuiScreen.alpha(MUTED, alpha * 0.8F));
+    }
 
-        float maxScroll = Math.max(0, contentH - bodyH);
-        float target = targetScroll.getOrDefault(cat, 0f);
-        target = Math.max(0f, Math.min(maxScroll, target));
-        targetScroll.put(cat, target);
-        float offset = approach(scroll.getOrDefault(cat, 0f), target, delta, 18f);
-        if (Math.abs(offset - target) < 0.1f) offset = target;
-        scroll.put(cat, offset);
+    private void renderTopbar(DrawContext ctx, int mx, int my, float alpha, Theme theme) {
+        RenderUtil.text(ctx, "MODULES", contentX, panelY + 17, ClickGuiScreen.alpha(TEXT, alpha));
+        RenderUtil.roundRect(ctx, searchX, searchY, searchW, searchH, 7,
+                ClickGuiScreen.alpha(0xFF171A22, alpha));
+        RenderUtil.roundBorder(ctx, searchX, searchY, searchW, searchH, 7,
+                ClickGuiScreen.alpha(searchFocused ? ACCENT_BRIGHT : BORDER, alpha));
+        String shown = search.isEmpty() ? "Search modules..." : search;
+        RenderUtil.text(ctx, RenderUtil.truncate(shown, searchW - 18), searchX + 9, searchY + 9,
+                ClickGuiScreen.alpha(search.isEmpty() ? MUTED : TEXT, alpha));
+        if (searchFocused && (System.nanoTime() / 450_000_000L & 1L) == 0L) {
+            int cursor = searchX + 9 + RenderUtil.width(shown) + 1;
+            if (cursor < searchX + searchW - 5) ctx.fill(cursor, searchY + 7, cursor + 1, searchY + 19, alpha(TEXT, alpha));
+        }
+        drawAction(ctx, themeX, actionY, 92, 26, "THEME: " + theme.name, mx, my, alpha);
+        drawAction(ctx, editorX, actionY, 36, 26, "HUD", mx, my, alpha);
+        RenderUtil.text(ctx, category.englishName().toUpperCase(Locale.ROOT),
+                contentX, panelY + 53, ClickGuiScreen.alpha(MUTED, alpha));
+    }
 
-        enableScissor(x + 1, bodyY, w - 2, bodyH);
+    private void drawAction(DrawContext ctx, int x, int y, int w, int h, String label,
+                            int mx, int my, float alpha) {
+        boolean hover = RenderUtil.inside(mx, my, x, y, w, h);
+        RenderUtil.roundRect(ctx, x, y, w, h, 7,
+                ClickGuiScreen.alpha(hover ? 0xFF29202A : 0xFF171A22, alpha));
+        RenderUtil.roundBorder(ctx, x, y, w, h, 7,
+                ClickGuiScreen.alpha(hover ? ACCENT_BRIGHT : BORDER, alpha));
+        RenderUtil.text(ctx, RenderUtil.truncate(label, w - 10),
+                x + (w - RenderUtil.width(RenderUtil.truncate(label, w - 10))) / 2,
+                y + (h - 8) / 2, ClickGuiScreen.alpha(hover ? TEXT : MUTED, alpha));
+    }
+
+    private void renderCards(DrawContext ctx, int mx, int my, float dt, float alpha, Theme theme) {
+        int gap = 10;
+        int colW = Math.max(110, (contentW - gap) / 2);
+        int rowY = contentY;
+        int rowIndex = 0;
+        int totalHeight = 0;
+        for (Module module : visible) {
+            CardState state = states.get(module);
+            state.expansion = RenderUtil.approach(state.expansion, state.expanded ? 1.0F : 0.0F, dt, 12.0F);
+            int height = cardHeight(module, state);
+            int col = rowIndex & 1;
+            if (col == 0 && rowIndex > 0) rowY += totalHeight + gap;
+            if (col == 0) totalHeight = height;
+            else totalHeight = Math.max(totalHeight, height);
+            state.x = contentX + col * (colW + gap);
+            state.y = rowY - scroll;
+            state.w = colW;
+            state.h = height;
+            rowIndex++;
+        }
+        contentHeight = rowIndex == 0 ? 0 : rowY + totalHeight - contentY + scroll;
+        ctx.enableScissor(contentX, contentY, contentX + contentW, contentY + contentH);
         try {
-            int rowY = bodyY + 2 - Math.round(offset);
-            for (ModuleEntry e : layout.entries) {
-                e.x = x + 5;
-                e.y = rowY;
-                e.w = w - 10;
-                e.h = e.height(w);
-                if (rowY + e.h >= bodyY && rowY <= bodyY + bodyH) {
-                    renderEntry(ctx, e, mx, my, delta, opening);
-                }
-                rowY += e.h + MODULE_GAP;
+            for (Module module : visible) {
+                CardState state = states.get(module);
+                if (state.y + state.h < contentY || state.y > contentY + contentH) continue;
+                renderCard(ctx, module, state, mx, my, dt, alpha, theme);
             }
         } finally {
-            RenderSystem.disableScissor();
+            ctx.disableScissor();
         }
-
-        layout.contentHeight = contentH;
-        layout.bodyY = bodyY;
-        layout.bodyH = bodyH;
-        layout.x = x;
-        layout.w = w;
+        int maxScroll = Math.max(0, contentHeight - contentH);
+        scroll = Math.max(0, Math.min(maxScroll, scroll));
+        if (contentHeight > contentH) {
+            int barH = Math.max(24, contentH * contentH / contentHeight);
+            int barY = contentY + Math.round((contentH - barH) * (scroll / (float) maxScroll));
+            RenderUtil.roundRect(ctx, contentX + contentW - 2, barY, 2, barH, 1,
+                    ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha * 0.75F));
+        }
     }
 
-    private void renderEntry(DrawContext ctx, ModuleEntry e, int mx, int my, float delta, float opening) {
-        Module m = e.module;
-        boolean hov = RenderUtil.inside(mx, my, e.x, e.y, e.w, MODULE_HEIGHT);
-        float hot = approach(e.hover, hov ? 1f : 0f, delta, 15f);
-        e.hover = hot;
-
-        if (m.isEnabled() || hot > 0.01f) {
-            int alpha = Math.round((m.isEnabled() ? 70 : 22 + hot * 38) * opening);
-            RenderUtil.roundRect(ctx, e.x, e.y, e.w, MODULE_HEIGHT, 5,
-                    withAlpha(m.isEnabled() ? LiquidGlass.ACCENT : 0xFFFFFFFF, alpha / 255f));
+    private void renderCard(DrawContext ctx, Module module, CardState state,
+                            int mx, int my, float dt, float alpha, Theme theme) {
+        boolean hovered = RenderUtil.inside(mx, my, state.x, state.y, state.w, 62);
+        state.hover = RenderUtil.approach(state.hover, hovered ? 1.0F : 0.0F, dt, 14.0F);
+        int bg = Easing.mixColor(CARD_BG, CARD_HOVER, Easing.easeOutCubic(state.hover));
+        RenderUtil.roundRect(ctx, state.x, state.y, state.w, state.h, 9, ClickGuiScreen.alpha(bg, alpha));
+        RenderUtil.roundBorder(ctx, state.x, state.y, state.w, state.h, 9,
+                ClickGuiScreen.alpha(state.hover > 0.1F ? 0x30FFFFFF : BORDER, alpha));
+        if (module.isEnabled()) {
+            RenderUtil.roundRect(ctx, state.x + 1, state.y + 9, 3, 42, 1,
+                    ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
         }
+        String name = RenderUtil.truncate(module.getEnglishName(), state.w - 88);
+        RenderUtil.text(ctx, name, state.x + 12, state.y + 10,
+                ClickGuiScreen.alpha(module.isEnabled() ? TEXT : 0xFFC7C1C8, alpha));
+        String description = RenderUtil.truncate(module.getDescription(), state.w - 24);
+        RenderUtil.text(ctx, description, state.x + 12, state.y + 27,
+                ClickGuiScreen.alpha(MUTED, alpha * 0.95F));
 
-        String bindText = binding && bindModule == m ? "..." : "";
-        KeySetting key = m.keybindSetting();
-        if (!binding && key != null && !key.isNone() && hov) bindText = key.getKeyName();
+        KeySetting key = module.keybindSetting();
+        String bind = binding && bindModule == module ? "PRESS KEY" :
+                key == null || key.isNone() ? "NONE" : key.getKeyName();
+        int bindW = Math.min(72, RenderUtil.width(bind) + 12);
+        state.bindX = state.x + 11;
+        state.bindY = state.y + 43;
+        state.bindW = bindW;
+        state.bindH = 15;
+        RenderUtil.roundRect(ctx, state.bindX, state.bindY, bindW, 15, 5,
+                ClickGuiScreen.alpha(binding && bindModule == module ? 0x553F1020 : 0xFF20232D, alpha));
+        RenderUtil.text(ctx, RenderUtil.truncate(bind, bindW - 8), state.bindX + 6, state.bindY + 4,
+                ClickGuiScreen.alpha(binding && bindModule == module ? ACCENT_BRIGHT : MUTED, alpha));
 
-        boolean hasSettings = false;
-        for (Setting s : m.getSettings()) {
-            if (!(s instanceof KeySetting)) { hasSettings = true; break; }
-        }
+        state.toggleW = 29;
+        state.toggleH = 16;
+        state.toggleX = state.x + state.w - state.toggleW - 11;
+        state.toggleY = state.y + 10;
+        RenderUtil.roundRect(ctx, state.toggleX, state.toggleY, state.toggleW, state.toggleH, 8,
+                ClickGuiScreen.alpha(module.isEnabled() ? ACCENT : 0xFF343843, alpha));
+        int knobX = state.toggleX + (module.isEnabled() ? 15 : 2);
+        RenderUtil.roundRect(ctx, knobX, state.toggleY + 2, 12, 12, 6,
+                ClickGuiScreen.alpha(0xFFFFFFFF, alpha));
+        String more = state.expanded ? "−" : "+";
+        RenderUtil.text(ctx, more, state.x + state.w - 22, state.y + 43,
+                ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
+        if (state.expansion <= 0.01F) return;
 
-        int rw = bindText.isEmpty()
-                ? (hasSettings ? HudDraw.textWidth("...") : 0)
-                : HudDraw.textWidth(bindText);
-        String name = HudDraw.trim(m.getEnglishName(), e.w - 12 - rw);
-        HudDraw.text(ctx, name, e.x + 6, e.y + 5,
-                withAlpha(m.isEnabled() ? 0xFFFFFFFF : LiquidGlass.TEXT, opening), false);
-
-        if (!bindText.isEmpty()) {
-            HudDraw.text(ctx, bindText, e.x + e.w - rw - 5, e.y + 5,
-                    withAlpha(LiquidGlass.ACCENT_2, opening), false);
-        } else if (hasSettings) {
-            HudDraw.text(ctx, "...", e.x + e.w - 13, e.y + 5,
-                    withAlpha(LiquidGlass.TEXT_DIM, opening), false);
-        }
-
-        float settingsAlpha = e.expansion * opening;
-        if (settingsAlpha <= 0.01f) return;
-
-        int sy = e.y + MODULE_HEIGHT;
-        for (Setting s : m.getSettings()) {
-            if (s instanceof KeySetting) continue;
-            if (s instanceof BooleanSetting b) {
-                drawBoolean(ctx, e, b, sy, settingsAlpha);
-                sy += 18;
-            } else if (s instanceof ModeSetting mo) {
-                sy += drawMode(ctx, e, mo, sy, settingsAlpha);
-            } else if (s instanceof NumberSetting n) {
-                drawNumber(ctx, e, n, sy, settingsAlpha);
-                sy += 26;
+        int sy = state.y + 64;
+        for (Setting setting : module.getSettings()) {
+            if (setting instanceof KeySetting) continue;
+            if (setting instanceof BooleanSetting bool) {
+                drawBoolean(ctx, state, bool, sy, alpha * state.expansion);
+                sy += 22;
+            } else if (setting instanceof NumberSetting number) {
+                drawNumber(ctx, state, number, sy, alpha * state.expansion);
+                sy += 34;
+            } else if (setting instanceof ModeSetting mode) {
+                sy += drawMode(ctx, state, mode, sy, alpha * state.expansion);
             }
         }
     }
 
-    private void drawBoolean(DrawContext ctx, ModuleEntry e, BooleanSetting s, int y, float alpha) {
-        int x = e.x + 6;
-        int w = e.w - 12;
-        HudDraw.text(ctx, HudDraw.trim(s.getName(), w - 26), x, y + 4,
-                withAlpha(LiquidGlass.TEXT_DIM, alpha), false);
-        int tx = e.x + e.w - 24;
-        int ty = y + 4;
-        RenderUtil.roundRect(ctx, tx, ty, 16, 9, 4,
-                withAlpha(s.get() ? LiquidGlass.ACCENT : 0xFF424653, alpha));
-        RenderUtil.roundRect(ctx, tx + (s.get() ? 8 : 1), ty + 1, 7, 7, 3,
-                withAlpha(0xFFFFFFFF, alpha));
+    private void drawBoolean(DrawContext ctx, CardState state, BooleanSetting setting, int y, float alpha) {
+        RenderUtil.text(ctx, RenderUtil.truncate(setting.getName(), state.w - 64),
+                state.x + 12, y + 6, ClickGuiScreen.alpha(MUTED, alpha));
+        int sx = state.x + state.w - 42;
+        RenderUtil.roundRect(ctx, sx, y + 4, 30, 14, 7,
+                ClickGuiScreen.alpha(setting.get() ? ACCENT : 0xFF343843, alpha));
+        RenderUtil.roundRect(ctx, sx + (setting.get() ? 16 : 2), y + 6, 10, 10, 5,
+                ClickGuiScreen.alpha(TEXT, alpha));
     }
 
-    private int drawMode(DrawContext ctx, ModuleEntry e, ModeSetting s, int y, float alpha) {
-        int x = e.x + 6;
-        int maxW = e.w - 12;
-        HudDraw.text(ctx, HudDraw.trim(s.getName(), maxW), x, y + 1,
-                withAlpha(LiquidGlass.TEXT_DIM, alpha), false);
-        int chipY = y + 11;
-        int cx = x;
-        int lines = 1;
-        for (String v : s.getModes()) {
-            int cw = Math.min(maxW, Math.max(20, HudDraw.textWidth(v) + 10));
-            if (cx + cw > x + maxW && cx > x) {
-                cx = x;
-                chipY += 13;
-                lines++;
+    private void drawNumber(DrawContext ctx, CardState state, NumberSetting setting, int y, float alpha) {
+        String value = setting.format();
+        RenderUtil.text(ctx, RenderUtil.truncate(setting.getName(), state.w - RenderUtil.width(value) - 30),
+                state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
+        RenderUtil.text(ctx, value, state.x + state.w - RenderUtil.width(value) - 12, y + 2,
+                ClickGuiScreen.alpha(TEXT, alpha));
+        int tx = state.x + 12;
+        int tw = state.w - 24;
+        int ty = y + 20;
+        RenderUtil.roundRect(ctx, tx, ty, tw, 4, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
+        int fill = Math.round((float) setting.getFraction() * tw);
+        if (fill > 0) RenderUtil.roundRect(ctx, tx, ty, fill, 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
+        RenderUtil.roundRect(ctx, tx + fill - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
+    }
+
+    private int drawMode(DrawContext ctx, CardState state, ModeSetting setting, int y, float alpha) {
+        RenderUtil.text(ctx, setting.getName(), state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
+        int rowY = y + 17;
+        int chipX = state.x + 12;
+        int count = 0;
+        for (String value : setting.getModes()) {
+            int chipW = Math.min(state.w - 24, Math.max(32, RenderUtil.width(value) + 12));
+            if (chipX + chipW > state.x + state.w - 12) {
+                chipX = state.x + 12;
+                rowY += 17;
             }
-            boolean sel = s.get().equals(v);
-            RenderUtil.roundRect(ctx, cx, chipY, cw, 11, 3,
-                    withAlpha(sel ? LiquidGlass.ACCENT : 0xFF252A34, alpha));
-            HudDraw.text(ctx, HudDraw.trim(v, cw - 6), cx + 4, chipY + 2,
-                    withAlpha(sel ? 0xFFFFFFFF : LiquidGlass.TEXT_DIM, alpha), false);
-            cx += cw + 3;
+            boolean selected = setting.get().equals(value);
+            RenderUtil.roundRect(ctx, chipX, rowY, chipW, 14, 6,
+                    ClickGuiScreen.alpha(selected ? ACCENT : 0xFF242832, alpha));
+            RenderUtil.text(ctx, RenderUtil.truncate(value, chipW - 8), chipX + 6, rowY + 4,
+                    ClickGuiScreen.alpha(selected ? TEXT : MUTED, alpha));
+            chipX += chipW + 4;
+            count++;
         }
-        return 12 + lines * 13 + 2;
-    }
-
-    private void drawNumber(DrawContext ctx, ModuleEntry e, NumberSetting s, int y, float alpha) {
-        int x = e.x + 6;
-        int w = e.w - 12;
-        String val = s.format();
-        int vw = HudDraw.textWidth(val);
-        HudDraw.text(ctx, HudDraw.trim(s.getName(), w - vw - 8), x, y + 1,
-                withAlpha(LiquidGlass.TEXT_DIM, alpha), false);
-        HudDraw.text(ctx, val, e.x + e.w - 6 - vw, y + 1,
-                withAlpha(LiquidGlass.TEXT, alpha), false);
-        int ty = y + 16;
-        RenderUtil.roundRect(ctx, x, ty, w, 3, 1, withAlpha(0xFF363B46, alpha));
-        int fill = Math.round((float) s.getFraction() * w);
-        if (fill > 0) RenderUtil.roundRect(ctx, x, ty, fill, 3, 1, withAlpha(LiquidGlass.ACCENT, alpha));
-        RenderUtil.roundRect(ctx, x + fill - 2, ty - 2, 5, 5, 3, withAlpha(0xFFFFFFFF, alpha));
-    }
-
-    private void renderFooter(DrawContext ctx, float opening) {
-        searchWidth = Math.min(240, Math.max(150, width - 30));
-        searchX = (width - searchWidth) / 2;
-        searchY = height - 34;
-        HudDraw.panel(ctx, searchX, searchY, searchWidth, searchHeight, Math.round(82 * opening));
-        if (searchFocused) {
-            RenderUtil.roundBorder(ctx, searchX, searchY, searchWidth, searchHeight, 8,
-                    withAlpha(LiquidGlass.ACCENT_2, opening * 0.8f));
-        }
-        String shown = search.isEmpty() ? "Search" : search;
-        HudDraw.text(ctx, HudDraw.trim(shown, searchWidth - 16), searchX + 8, searchY + 6,
-                withAlpha(search.isEmpty() ? LiquidGlass.TEXT_FAINT : LiquidGlass.TEXT, opening), false);
-        if (searchFocused && (System.currentTimeMillis() / 350) % 2 == 0) {
-            int cx = searchX + 8 + HudDraw.textWidth(shown) + 1;
-            if (cx < searchX + searchWidth - 4) {
-                ctx.fill(cx, searchY + 5, cx + 1, searchY + 15, 0xFFFFFFFF);
-            }
-        }
-    }
-
-    private static void enableScissor(int x, int y, int w, int h) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        Window window = client.getWindow();
-        double scale = window.getScaleFactor();
-        int left = (int) Math.floor(x * scale);
-        int top = window.getFramebufferHeight() - (int) Math.ceil((y + h) * scale);
-        int right = (int) Math.ceil((x + w) * scale);
-        int bottom = window.getFramebufferHeight() - (int) Math.floor(y * scale);
-        RenderSystem.enableScissor(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
+        return 22 + Math.max(1, (count + 2) / 3) * 17;
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (closing) return true;
-        if (RenderUtil.inside(mx, my, searchX, searchY, searchWidth, searchHeight)) {
+        if (binding) {
+            if (button == 0 || button == 1) {
+                if (bindModule != null && bindModule.keybindSetting() != null) {
+                    bindModule.keybindSetting().setKeyCode(GLFW.GLFW_KEY_UNKNOWN);
+                }
+                finishBinding();
+                return true;
+            }
+            return true;
+        }
+        if (RenderUtil.inside(mx, my, searchX, searchY, searchW, searchH)) {
             searchFocused = true;
             return true;
         }
         searchFocused = false;
-
-        for (ModuleCategory cat : COLUMNS) {
-            ColumnLayout layout = layouts.get(cat);
-            if (layout == null) continue;
-            if (!RenderUtil.inside(mx, my, layout.x, layout.bodyY, layout.w, layout.bodyH)) continue;
-            for (ModuleEntry e : layout.entries) {
-                if (!RenderUtil.inside(mx, my, e.x, e.y, e.w, e.h)) continue;
-                if (button == 2) { bindModule = e.module; binding = true; return true; }
-                if (button == 1) { e.expanded = !e.expanded; return true; }
-                if (my < e.y + MODULE_HEIGHT) { e.module.toggle(); return true; }
-
-                int sy = e.y + MODULE_HEIGHT;
-                for (Setting s : e.module.getSettings()) {
-                    if (s instanceof KeySetting) continue;
-                    if (s instanceof BooleanSetting b) {
-                        if (RenderUtil.inside(mx, my, e.x, sy, e.w, 18)) { b.toggle(); return true; }
-                        sy += 18;
-                    } else if (s instanceof ModeSetting mo) {
-                        int mh = modeHeight(e, mo);
-                        if (RenderUtil.inside(mx, my, e.x + 4, sy, e.w - 8, mh)) {
-                            int cx = e.x + 10;
-                            int cy = sy + 11;
-                            for (String v : mo.getModes()) {
-                                int cw = Math.min(e.w - 20, Math.max(20, HudDraw.textWidth(v) + 10));
-                                if (cx + cw > e.x + e.w - 6 && cx > e.x + 10) {
-                                    cx = e.x + 10;
-                                    cy += 13;
-                                }
-                                if (RenderUtil.inside(mx, my, cx, cy, cw, 11)) { mo.set(v); return true; }
-                                cx += cw + 3;
-                            }
-                            mo.cycle(1);
-                            return true;
-                        }
-                        sy += mh;
-                    } else if (s instanceof NumberSetting n) {
-                        if (RenderUtil.inside(mx, my, e.x + 6, sy + 14, e.w - 12, 10)) {
-                            double frac = (mx - (e.x + 6)) / (double) (e.w - 12);
-                            n.setFraction(Math.max(0, Math.min(1, frac)));
-                            return true;
-                        }
-                        sy += 26;
-                    }
-                }
+        if (RenderUtil.inside(mx, my, themeX, actionY, 92, 26)) {
+            ThemeManager.next();
+            return true;
+        }
+        if (RenderUtil.inside(mx, my, editorX, actionY, 36, 26)) {
+            if (client != null) client.setScreen(new HudEditorScreen(null));
+            return true;
+        }
+        if (RenderUtil.inside(mx, my, sideX, sideY + 52, sideW, sideH - 84)) {
+            int index = (int) ((my - (sideY + 52)) / 33.0);
+            if (index >= 0 && index < CATEGORIES.length) {
+                category = CATEGORIES[index];
+                rebuildVisible();
+            }
+            return true;
+        }
+        for (Module module : visible) {
+            CardState state = states.get(module);
+            if (!RenderUtil.inside(mx, my, state.x, state.y, state.w, state.h)) continue;
+            if (RenderUtil.inside(mx, my, state.bindX, state.bindY, state.bindW, state.bindH)) {
+                binding = true;
+                bindModule = module;
                 return true;
             }
+            if (RenderUtil.inside(mx, my, state.toggleX, state.toggleY, state.toggleW, state.toggleH)) {
+                module.toggle();
+                return true;
+            }
+            if (my < state.y + 62) {
+                if (button == 1) state.expanded = !state.expanded;
+                else if (button == 0) module.toggle();
+                return true;
+            }
+            int sy = state.y + 64;
+            for (Setting setting : module.getSettings()) {
+                if (setting instanceof KeySetting) continue;
+                if (setting instanceof BooleanSetting bool) {
+                    if (RenderUtil.inside(mx, my, state.x, sy, state.w, 22)) bool.toggle();
+                    sy += 22;
+                } else if (setting instanceof NumberSetting number) {
+                    if (RenderUtil.inside(mx, my, state.x + 10, sy + 15, state.w - 20, 13)) {
+                        draggingSlider = number;
+                        applySlider(number, state, mx);
+                    }
+                    sy += 34;
+                } else if (setting instanceof ModeSetting mode) {
+                    if (RenderUtil.inside(mx, my, state.x, sy, state.w, settingHeight(mode))) {
+                        mode.cycle(button == 1 ? -1 : 1);
+                    }
+                    sy += settingHeight(mode);
+                }
+            }
+            return true;
         }
         return true;
     }
 
-    private int modeHeight(ModuleEntry e, ModeSetting mo) {
-        int maxW = e.w - 12;
-        int cursor = 0;
-        int lines = 1;
-        for (String v : mo.getModes()) {
-            int cw = Math.min(maxW, Math.max(20, HudDraw.textWidth(v) + 10));
-            if (cursor + cw > maxW && cursor > 0) { cursor = 0; lines++; }
-            cursor += cw + 3;
-        }
-        return 12 + lines * 13 + 2;
-    }
-
-    @Override
-    public boolean mouseReleased(double mx, double my, int button) {
-        return true;
+    private void applySlider(NumberSetting setting, CardState state, double mouseX) {
+        double fraction = (mouseX - (state.x + 12)) / Math.max(1.0D, state.w - 24.0D);
+        fraction = Math.max(0.0D, Math.min(1.0D, fraction));
+        double span = setting.getMax() - setting.getMin();
+        double raw = setting.getMin() + fraction * span;
+        double step = setting.getStep() * (Screen.hasShiftDown() ? 1.0D : 1.0D);
+        if (step > 0.0D) raw = setting.getMin() + Math.round((raw - setting.getMin()) / step) * step;
+        setting.set(raw);
     }
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (draggingSlider != null) {
+            for (Module module : visible) {
+                CardState state = states.get(module);
+                for (Setting setting : module.getSettings()) {
+                    if (setting == draggingSlider) {
+                        applySlider(draggingSlider, state, mx);
+                        return true;
+                    }
+                }
+            }
+            return true;
+        }
         return true;
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double hAmt, double vAmt) {
-        for (ModuleCategory cat : COLUMNS) {
-            ColumnLayout layout = layouts.get(cat);
-            if (layout == null) continue;
-            if (RenderUtil.inside(mx, my, layout.x, layout.bodyY, layout.w, layout.bodyH)) {
-                float max = Math.max(0, layout.contentHeight - layout.bodyH);
-                float cur = targetScroll.getOrDefault(cat, 0f);
-                targetScroll.put(cat, Math.max(0f, Math.min(max, cur - (float) vAmt * 18f)));
-                return true;
-            }
+    public boolean mouseReleased(double mx, double my, int button) {
+        draggingSlider = null;
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontalAmount, double verticalAmount) {
+        if (RenderUtil.inside(mx, my, contentX, contentY, contentW, contentH)) {
+            scroll = Math.max(0, Math.min(Math.max(0, contentHeight - contentH),
+                    scroll - (int) Math.round(verticalAmount * 24.0D)));
         }
         return true;
     }
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
-        if (searchFocused && !binding && chr >= 32 && chr != 127 && search.length() < 32) {
+        if (searchFocused && !binding && chr >= 32 && chr != 127 && search.length() < 48) {
             search += chr;
-            rebuildLayouts();
-            return true;
+            rebuildVisible();
         }
         return true;
     }
@@ -456,31 +530,24 @@ public final class ClickGuiScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (closing) return true;
         if (binding) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                binding = false;
-                bindModule = null;
-                return true;
-            }
-            if (bindModule != null && keyCode != GLFW.GLFW_KEY_UNKNOWN) {
-                KeySetting key = bindModule.keybindSetting();
-                if (key != null) {
-                    key.setKeyCode(keyCode);
-                    NecrozDLCClient.rebuildModuleKeyBindings();
+            if (bindModule != null && bindModule.keybindSetting() != null) {
+                if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_DELETE
+                        || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                    bindModule.keybindSetting().setKeyCode(GLFW.GLFW_KEY_UNKNOWN);
+                } else if (keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+                    bindModule.keybindSetting().setKeyCode(keyCode);
                 }
+                NecrozDLCClient.rebuildModuleKeyBindings();
             }
-            binding = false;
-            bindModule = null;
+            finishBinding();
             return true;
         }
         if (searchFocused) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_ENTER) {
                 searchFocused = false;
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
+            } else if (keyCode == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
                 search = search.substring(0, search.length() - 1);
-                rebuildLayouts();
-                return true;
+                rebuildVisible();
             }
             return true;
         }
@@ -491,71 +558,30 @@ public final class ClickGuiScreen extends Screen {
         return true;
     }
 
-    @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        return true;
+    private void finishBinding() {
+        binding = false;
+        bindModule = null;
     }
 
-    public void requestClose() {
+    private void requestClose() {
         if (closing) return;
-        ConfigManager.flush(true);
         closing = true;
-        closeTime = Util.getMeasuringTimeMs();
+        closeStartedNs = System.nanoTime();
         binding = false;
         bindModule = null;
         searchFocused = false;
+        draggingSlider = null;
     }
 
     @Override
     public void removed() {
-        ConfigManager.flush(true);
+        draggingSlider = null;
+        binding = false;
         super.removed();
     }
 
     @Override
     public boolean shouldPause() {
         return false;
-    }
-
-    private static final class ModuleEntry {
-        final Module module;
-        boolean expanded;
-        float expansion;
-        float hover;
-        int x, y, w, h;
-
-        ModuleEntry(Module module) {
-            this.module = module;
-        }
-
-        int height(int panelWidth) {
-            int full = MODULE_HEIGHT;
-            if (expanded || expansion > 0.001f) {
-                for (Setting s : module.getSettings()) {
-                    if (s instanceof KeySetting) continue;
-                    if (s instanceof BooleanSetting) {
-                        full += 18;
-                    } else if (s instanceof NumberSetting) {
-                        full += 26;
-                    } else if (s instanceof ModeSetting mo) {
-                        int maxW = panelWidth - 20;
-                        int used = 0;
-                        int lines = 1;
-                        for (String v : mo.getModes()) {
-                            int cw = Math.min(maxW, Math.max(20, HudDraw.textWidth(v) + 10));
-                            if (used + cw > maxW && used > 0) { used = 0; lines++; }
-                            used += cw + 3;
-                        }
-                        full += 12 + lines * 13 + 2;
-                    }
-                }
-            }
-            return MODULE_HEIGHT + Math.round((full - MODULE_HEIGHT) * Easing.easeOutCubic(expansion));
-        }
-    }
-
-    private static final class ColumnLayout {
-        List<ModuleEntry> entries = new ArrayList<>();
-        int contentHeight, bodyY, bodyH, x, w;
     }
 }
