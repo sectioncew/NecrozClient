@@ -122,19 +122,33 @@ public final class ClickGuiScreen extends Screen {
         return RenderUtil.withAlpha(color, Math.round(((color >>> 24) & 255) * Easing.clamp01(progress)));
     }
 
-    private static int settingHeight(Setting setting) {
+    private static int modeRows(ModeSetting mode, int maxWidth) {
+        int used = 0;
+        int rows = 1;
+        for (String value : mode.getModes()) {
+            int chipWidth = Math.min(maxWidth, Math.max(32, RenderUtil.width(value) + 12));
+            if (used + chipWidth > maxWidth && used > 0) {
+                rows++;
+                used = 0;
+            }
+            used += chipWidth + 4;
+        }
+        return rows;
+    }
+
+    private static int settingHeight(Setting setting, int cardWidth) {
         if (setting instanceof BooleanSetting || setting instanceof KeySetting) return 22;
         if (setting instanceof NumberSetting) return 34;
-        if (setting instanceof ModeSetting mode) return 22 + Math.max(1, (mode.getModes().size() + 2) / 3) * 17;
+        if (setting instanceof ModeSetting mode) return 22 + modeRows(mode, Math.max(1, cardWidth - 24)) * 17;
         return 0;
     }
 
-    private int cardHeight(Module module, CardState state) {
+    private int cardHeight(Module module, CardState state, int cardWidth) {
         int base = 62;
         if (!state.expanded && state.expansion <= 0.002F) return base;
         int settingsHeight = 8;
         for (Setting setting : module.getSettings()) {
-            if (!(setting instanceof KeySetting)) settingsHeight += settingHeight(setting);
+            if (!(setting instanceof KeySetting)) settingsHeight += settingHeight(setting, cardWidth);
         }
         return base + Math.round(settingsHeight * Easing.easeOutCubic(state.expansion));
     }
@@ -259,7 +273,7 @@ public final class ClickGuiScreen extends Screen {
         for (Module module : visible) {
             CardState state = states.get(module);
             state.expansion = RenderUtil.approach(state.expansion, state.expanded ? 1.0F : 0.0F, dt, 12.0F);
-            int height = cardHeight(module, state);
+            int height = cardHeight(module, state, colW);
             int col = rowIndex % columns;
             if (col == 0 && rowIndex > 0) rowY += totalHeight + gap;
             if (col == 0) totalHeight = height;
@@ -381,12 +395,13 @@ public final class ClickGuiScreen extends Screen {
         RenderUtil.text(ctx, setting.getName(), state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
         int rowY = y + 17;
         int chipX = state.x + 12;
-        int count = 0;
+        int rows = 1;
         for (String value : setting.getModes()) {
             int chipW = Math.min(state.w - 24, Math.max(32, RenderUtil.width(value) + 12));
             if (chipX + chipW > state.x + state.w - 12) {
                 chipX = state.x + 12;
                 rowY += 17;
+                rows++;
             }
             boolean selected = setting.get().equals(value);
             RenderUtil.roundRect(ctx, chipX, rowY, chipW, 14, 6,
@@ -394,9 +409,8 @@ public final class ClickGuiScreen extends Screen {
             RenderUtil.text(ctx, RenderUtil.truncate(value, chipW - 8), chipX + 6, rowY + 4,
                     ClickGuiScreen.alpha(selected ? TEXT : MUTED, alpha));
             chipX += chipW + 4;
-            count++;
         }
-        return 22 + Math.max(1, (count + 2) / 3) * 17;
+        return 22 + rows * 17;
     }
 
     @Override
@@ -454,10 +468,10 @@ public final class ClickGuiScreen extends Screen {
                     }
                     sy += 34;
                 } else if (setting instanceof ModeSetting mode) {
-                    if (RenderUtil.inside(mx, my, state.x, sy, state.w, settingHeight(mode))) {
+                    if (RenderUtil.inside(mx, my, state.x, sy, state.w, settingHeight(mode, state.w))) {
                         mode.cycle(button == 1 ? -1 : 1);
                     }
-                    sy += settingHeight(mode);
+                    sy += settingHeight(mode, state.w);
                 }
             }
             return true;
