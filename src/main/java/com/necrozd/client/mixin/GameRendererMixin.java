@@ -16,6 +16,8 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
     private void necrozd$disableDamageCameraTilt(MatrixStack matrices, float tickDelta, CallbackInfo ci) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null) return;
         if (MixinHelper.isSettingEnabled("no_render", "camera_shake")) ci.cancel();
     }
 
