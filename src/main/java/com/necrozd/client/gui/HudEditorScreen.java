@@ -2,7 +2,6 @@ package com.necrozd.client.gui;
 
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.core.ClientPreferences;
-import com.necrozd.client.core.ConfigManager;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
@@ -355,7 +354,6 @@ public final class HudEditorScreen extends Screen {
             prefs.setHudPosition(selected, prefs.hudX(selected, 0, screenWidth),
                     prefs.hudY(selected, 0, screenHeight), screenWidth, screenHeight);
             prefs.flush(true);
-            ConfigManager.flush(true);
             guideCenterX = guideCenterY = guideLeft = guideRight = guideTop = guideBottom = false;
         }
         return false;
