@@ -1,6 +1,7 @@
 package com.necrozd.client;
 
 import com.necrozd.client.command.CommandManager;
+import com.necrozd.client.command.MacroManager;
 import com.necrozd.client.command.Commands;
 import com.necrozd.client.core.ClientPreferences;
 import com.necrozd.client.core.ConfigManager;
@@ -85,6 +86,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         IntegrityVerifier.initialize();
 
+        MacroManager.load();
         Commands.registerAll();
         com.necrozd.client.command.ProfileCommands.register();
 
@@ -106,6 +108,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
             handleInternalUiKeys(client);
             pollModuleKeyBindings(client);
+            MacroManager.tick(client);
 
             MODULES.tickAll(client);
 
