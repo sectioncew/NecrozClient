@@ -1,6 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.11.1'
-    id 'maven-publish'
+    id 'fabric-loom' version '1.10.1'
 }
 
 version = project.mod_version
@@ -44,7 +43,6 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 java {
-    // Minecraft 1.21.4 requires Java 21; keep local and CI toolchains aligned.
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
     }
@@ -58,10 +56,6 @@ jar {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
-
-// --- Release authenticity -------------------------------------------------------------
-// Ordinary `build` is untouched. Run `gradlew releaseChecksums` to emit the SHA-256,
-// and `gradlew signRelease -PsigningKey=<path to PKCS#8 DER Ed25519 key>` to sign it.
 
 tasks.register('releaseChecksums') {
     group = 'necrozd'
