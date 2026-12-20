@@ -13,7 +13,7 @@ import com.necrozd.client.util.HudDraw;
 import com.necrozd.client.util.RenderUtil;
 import com.necrozd.client.util.TargetTracker;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.DrawContext;\nimport net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.RenderTickCounter;
@@ -277,11 +277,7 @@ public final class TargetHudModule extends Module {
                 HudDraw.alpha(theme.accentFrom, alpha), HudDraw.alpha(theme.accentTo, alpha));
 
         if (target instanceof AbstractClientPlayerEntity player) {
-            var skin = player.getSkinTextures().texture();
-            ctx.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,
-                    skin, x, y, 8f, 8f, size, size, 8, 8, 64, 64);
-            ctx.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,
-                    skin, x, y, 40f, 8f, size, size, 8, 8, 64, 64);
+            PlayerSkinDrawer.draw(ctx, player.getSkinTextures(), x, y, size);
         } else {
             String initials = target.getName().getString();
             initials = initials.isEmpty() ? "N" : initials.substring(0, 1).toUpperCase(Locale.ROOT);
