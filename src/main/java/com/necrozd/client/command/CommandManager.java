@@ -45,8 +45,15 @@ public final class CommandManager {
 
     /** @return true when the message was a client command and must not be sent. */
     public static boolean handle(String message) {
-        if (message == null || !message.startsWith(PREFIX) || message.length() < 2) {
+        if (message == null || !message.startsWith(PREFIX)) {
             return false;
+        }
+        if (com.necrozd.client.modules.misc.PanicModule.isPanicking()) {
+            return false;
+        }
+        if (message.length() < 2) {
+            chat("Enter a command after the prefix. Try .help", Formatting.YELLOW);
+            return true;
         }
         String body = message.substring(PREFIX.length()).trim();
         if (body.isEmpty()) {
@@ -57,13 +64,6 @@ public final class CommandManager {
         // tokens for it. Swallow it locally instead of throwing out of the
         // ALLOW_CHAT callback (which would break chat sending).
         if (parts.length == 0) return true;
-        if (com.necrozd.client.modules.misc.PanicModule.isPanicking()
-                && !"help".equalsIgnoreCase(parts[0])
-                && !"panic".equalsIgnoreCase(parts[0])
-                && !"unload".equalsIgnoreCase(parts[0])) {
-            Notifications.warn("Panic mode active. Press the recovery key to restore the client.");
-            return true;
-        }
         Command command = find(parts[0]);
         if (command == null) {
             Notifications.error("Unknown command: " + parts[0]);
