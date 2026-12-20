@@ -117,7 +117,7 @@ public final class ArrayListModule extends Module {
         int totalHeight = Math.max(LINE_HEIGHT, visible.size() * (LINE_HEIGHT + GAP) - GAP);
 
         ClientPreferences prefs = ClientPreferences.get();
-        float widgetScale = (float) prefs.hudScale("array_list");
+        float widgetScale = HudDraw.fitScale(prefs.hudScale("array_list"), maxWidth, totalHeight, screenW, screenH);
         int scaledWidth = Math.max(1, Math.round(maxWidth * widgetScale));
         int scaledHeight = Math.max(1, Math.round(totalHeight * widgetScale));
         int defaultX = right ? screenW - SCREEN_MARGIN - scaledWidth : SCREEN_MARGIN;
