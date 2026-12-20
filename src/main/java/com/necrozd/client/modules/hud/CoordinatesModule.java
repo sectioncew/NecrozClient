@@ -26,6 +26,10 @@ public final class CoordinatesModule extends Module {
             "show_dimension", "Show Dimension", "Show Dimension",
             "Show the current dimension name after the coordinates.",
             "Show the current dimension name after the coordinates.", false));
+    private final BooleanSetting showNetherCoords = add(new BooleanSetting(
+            "show_nether", "Show Dimension Conversion", "Координаты измерения",
+            "Show the equivalent Nether or Overworld X/Z coordinates.",
+            "Показывать соответствующие координаты Незера или Верхнего мира.", true));
     private final KeySetting key = add(new KeySetting("key", "Toggle Key", "Toggle Key",
             "Key to toggle this module.", "Key to toggle this module.", GLFW.GLFW_KEY_F6));
 
@@ -59,12 +63,24 @@ public final class CoordinatesModule extends Module {
         int alpha = Math.round(255 * eased);
         if (alpha < 4) return;
 
-        String coords = String.format(Locale.ROOT, "%d, %d, %d",
-                (int) mc.player.getX(), (int) mc.player.getY(), (int) mc.player.getZ());
+        int playerX = (int) Math.floor(mc.player.getX());
+        int playerY = (int) Math.floor(mc.player.getY());
+        int playerZ = (int) Math.floor(mc.player.getZ());
+        String coords = String.format(Locale.ROOT, "%d, %d, %d", playerX, playerY, playerZ);
         String dimension = showDimension.get()
                 ? mc.world.getRegistryKey().getValue().getPath() : "";
+        String converted = "";
+        if (showNetherCoords.get()) {
+            String currentDimension = mc.world.getRegistryKey().getValue().getPath();
+            if ("the_nether".equals(currentDimension)) {
+                converted = String.format(Locale.ROOT, "OW %d %d", playerX * 8, playerZ * 8);
+            } else if ("overworld".equals(currentDimension)) {
+                converted = String.format(Locale.ROOT, "N %d %d", Math.floorDiv(playerX, 8), Math.floorDiv(playerZ, 8));
+            }
+        }
 
         int width = PAD * 2 + HudDraw.textWidth(coords)
+                + (converted.isEmpty() ? 0 : 8 + HudDraw.textWidth(converted))
                 + (dimension.isEmpty() ? 0 : 8 + HudDraw.textWidth(dimension));
         int screenW = ctx.getScaledWindowWidth();
         width = Math.max(48, Math.min(screenW - 4, width));
@@ -83,6 +99,14 @@ public final class CoordinatesModule extends Module {
         HudDraw.text(ctx, coords, cursor, textY, LiquidGlass.withAlpha(LiquidGlass.TEXT, eased), false);
         cursor += HudDraw.textWidth(coords);
 
+        if (!converted.isEmpty()) {
+            cursor += 8;
+            ctx.fill(cursor - 4, y + 5, cursor - 2, y + 7,
+                    LiquidGlass.withAlpha(LiquidGlass.ACCENT, eased));
+            HudDraw.text(ctx, converted, cursor, textY,
+                    LiquidGlass.withAlpha(LiquidGlass.TEXT_DIM, eased * 0.9f), false);
+            cursor += HudDraw.textWidth(converted);
+        }
         if (!dimension.isEmpty()) {
             cursor += 8;
             ctx.fill(cursor - 4, y + 5, cursor - 2, y + 7,
