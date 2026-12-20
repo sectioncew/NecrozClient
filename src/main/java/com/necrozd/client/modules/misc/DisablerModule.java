@@ -14,7 +14,6 @@ public final class DisablerModule extends Module {
 
     // Флаги, которые читают миксины
     public static volatile boolean grimSpectate = false;
-    public static volatile boolean vulcanScaffold = false;
     public static volatile boolean matrixFlag = false;
     public static volatile boolean polarBypass = false;
     public static volatile boolean mlsBypass = false;
@@ -23,8 +22,6 @@ public final class DisablerModule extends Module {
 
     private final BooleanSetting grim = add(new BooleanSetting("grim", "Grim", "Grim",
             "GrimAC disabler", "Дисейблер Grim", false));
-    private final BooleanSetting vulcan = add(new BooleanSetting("vulcan", "Vulcan", "Vulcan",
-            "Vulcan disabler", "Дисейблер Vulcan", false));
     private final BooleanSetting matrix = add(new BooleanSetting("matrix", "Matrix", "Matrix",
             "Matrix disabler", "Дисейблер Matrix", false));
     private final BooleanSetting polar = add(new BooleanSetting("polar", "Polar", "Polar",
@@ -50,7 +47,6 @@ public final class DisablerModule extends Module {
             return;
         }
         grimSpectate = grim.get();
-        vulcanScaffold = vulcan.get();
         matrixFlag = matrix.get();
         polarBypass = polar.get();
         mlsBypass = mls.get();
@@ -70,7 +66,6 @@ public final class DisablerModule extends Module {
 
     private void clearAll() {
         grimSpectate = false;
-        vulcanScaffold = false;
         matrixFlag = false;
         polarBypass = false;
         mlsBypass = false;
@@ -84,7 +79,6 @@ public final class DisablerModule extends Module {
         switch (server) {
             case "funtime" -> {
                 grim.set(true);
-                vulcan.set(true);
                 matrix.set(true);
             }
             case "holyworld" -> {
@@ -105,7 +99,6 @@ public final class DisablerModule extends Module {
         setEnabled(true);
         switch (ac) {
             case "grim" -> grim.set(true);
-            case "vulcan" -> vulcan.set(true);
             case "matrix" -> matrix.set(true);
             case "polar" -> polar.set(true);
             case "mlsac" -> mls.set(true);
