@@ -90,7 +90,9 @@ public final class SocialManager {
     }
 
     public static synchronized boolean isFriend(String name) {
-        return name != null && friends.contains(normalize(name));
+        if (name == null) return false;
+        for (String friend : friends) if (friend.equalsIgnoreCase(name)) return true;
+        return false;
     }
 
     public static synchronized boolean addFriend(String name) {
@@ -116,7 +118,9 @@ public final class SocialManager {
     }
 
     public static synchronized boolean isStaff(String name) {
-        return name != null && staff.contains(normalize(name));
+        if (name == null) return false;
+        for (String member : staff) if (member.equalsIgnoreCase(name)) return true;
+        return false;
     }
 
     public static synchronized boolean addStaff(String name) {
