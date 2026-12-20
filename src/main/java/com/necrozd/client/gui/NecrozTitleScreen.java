@@ -1,6 +1,7 @@
 package com.necrozd.client.gui;
 
 import com.necrozd.client.util.Easing;
+import com.necrozd.client.util.HudDraw;
 import com.necrozd.client.util.RenderUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -188,7 +189,7 @@ public final class NecrozTitleScreen extends Screen {
         else drawFlowerMark(ctx, x + 24, y + 24, 0.42F);
         if (tr != null && client != null) {
             String name = client.getSession().getUsername();
-            ctx.drawText(tr, RenderUtil.truncate(name, w - 54), x + 47, y + 12,
+            ctx.drawText(tr, HudDraw.trim(name, w - 54), x + 47, y + 12,
                     RenderUtil.withAlpha(TEXT, Math.round(appear * 255)), false);
             ctx.drawText(tr, "NECROZCLIENT • READY", x + 47, y + 27,
                     RenderUtil.withAlpha(0xFF70B98A, Math.round(appear * 220)), false);
