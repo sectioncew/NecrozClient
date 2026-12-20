@@ -5,6 +5,8 @@ import com.necrozd.client.util.RenderUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.client.util.SkinTextures;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
@@ -26,6 +28,7 @@ public final class NecrozTitleScreen extends Screen {
     private float open;
     private float time;
     private long lastMs;
+    private SkinTextures sessionSkin;
     private int panelX, panelY, panelW, panelH;
 
     private static final class Entry {
@@ -68,6 +71,7 @@ public final class NecrozTitleScreen extends Screen {
         });
         open = 0.0F;
         lastMs = 0L;
+        sessionSkin = client == null ? null : client.getSkinProvider().getSkinTextures(client.getGameProfile());
         layout();
     }
 
@@ -178,12 +182,13 @@ public final class NecrozTitleScreen extends Screen {
         RenderUtil.roundedRect(ctx, x, y, w, 48, 8, 0xB812141A);
         RenderUtil.roundedOutline(ctx, x, y, w, 48, 8, 1, 0x553B3037);
         RenderUtil.roundedRect(ctx, x + 9, y + 9, 30, 30, 6, 0xFF2A111A);
-        drawFlowerMark(ctx, x + 24, y + 24, 0.42F);
+        if (sessionSkin != null) PlayerSkinDrawer.draw(ctx, sessionSkin, x + 9, y + 9, 30);
+        else drawFlowerMark(ctx, x + 24, y + 24, 0.42F);
         if (tr != null && client != null) {
             String name = client.getSession().getUsername();
             ctx.drawText(tr, RenderUtil.truncate(name, w - 54), x + 47, y + 12,
                     RenderUtil.withAlpha(TEXT, Math.round(appear * 255)), false);
-            ctx.drawText(tr, "NECROZCLIENT • ONLINE", x + 47, y + 27,
+            ctx.drawText(tr, "NECROZCLIENT • READY", x + 47, y + 27,
                     RenderUtil.withAlpha(0xFF70B98A, Math.round(appear * 220)), false);
         }
     }
