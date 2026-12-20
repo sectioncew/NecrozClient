@@ -1,6 +1,7 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.render.ItemPhysicsModule;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.ItemEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -16,6 +17,8 @@ public abstract class ItemPhysicsMixin {
 
     @Inject(method = "getItemAge", at = @At("HEAD"), cancellable = true)
     private void necrozd$spin(CallbackInfoReturnable<Integer> cir) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null) return;
         if (ItemPhysicsModule.isActive()) {
             cir.setReturnValue(itemAge + ItemPhysicsModule.spinOffset());
         }
