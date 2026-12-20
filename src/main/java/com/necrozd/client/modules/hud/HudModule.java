@@ -108,10 +108,14 @@ public final class HudModule extends Module {
         int height = PAD * 2 + ROW1_H + GAP + ROW2_H;
 
         ClientPreferences prefs = ClientPreferences.get();
-        int x = prefs.hudX("hud", X_MARGIN, ctx.getScaledWindowWidth(), width);
-        int y = prefs.hudY("hud", Y_MARGIN, ctx.getScaledWindowHeight(), height);
+        float widgetScale = (float) prefs.hudScale("hud");
+        int scaledWidth = Math.max(1, Math.round(width * widgetScale));
+        int scaledHeight = Math.max(1, Math.round(height * widgetScale));
+        int x = prefs.hudX("hud", X_MARGIN, ctx.getScaledWindowWidth(), scaledWidth);
+        int y = prefs.hudY("hud", Y_MARGIN, ctx.getScaledWindowHeight(), scaledHeight);
 
-        HudDraw.captureWidget(x, y, width, height);
+        HudDraw.captureWidget(x, y, scaledWidth, scaledHeight);
+        HudDraw.pushScale(ctx, x, y, widgetScale);
         HudDraw.panel(ctx, x, y, width, height, Math.round(90 * opacity));
 
         LiquidGlass.drawLogo(ctx, x + PAD + LOGO / 2f, y + PAD + ROW1_H / 2f, LOGO, opacity);
@@ -154,6 +158,7 @@ public final class HudModule extends Module {
             cursor += 8;
             drawSegment(ctx, elapsed, cursor, row2TextY, LiquidGlass.TEXT_FAINT, opacity);
         }
+        HudDraw.popScale(ctx);
     }
 
     private static int drawSegment(DrawContext ctx, String text, int x, int y, int color, float alpha) {
