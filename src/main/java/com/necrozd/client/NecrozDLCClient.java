@@ -156,6 +156,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         for (Module module : MODULES.all()) {
             for (Setting setting : module.getSettings()) {
                 if (setting instanceof KeySetting keySetting) {
+                    if ("unpanic_key".equals(setting.getId())) continue;
                     int key = keySetting.getKeyCode();
                     if (key != -1) {
                         Module previous = next.putIfAbsent(key, module);
