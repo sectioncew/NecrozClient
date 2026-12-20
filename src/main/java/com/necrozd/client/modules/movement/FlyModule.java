@@ -10,7 +10,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 
-/** Simple client-side fly for singleplayer/testing. */
+/** Client-side flight modes available in both integrated and remote worlds. */
 public final class FlyModule extends Module {
 
     private final ModeSetting mode = add(new ModeSetting(
@@ -36,10 +36,6 @@ public final class FlyModule extends Module {
             "Periodically nudges vertical velocity to reduce idle kicks on some servers.",
             "Периодически корректирует вертикальную скорость, чтобы уменьшить кики за простой.", true));
 
-    private final BooleanSetting allowMultiplayer = add(new BooleanSetting(
-            "allow_multiplayer", "Allow Multiplayer", "Разрешить мультиплеер",
-            "Allow enabling on multiplayer servers (may be blocked by anticheat).",
-            "Разрешить включение на серверах (может блокироваться античитом).", false));
 
     private long lastAntiKickTime = 0L;
     private boolean warned;
@@ -171,6 +167,6 @@ public final class FlyModule extends Module {
 
     private boolean canUse(MinecraftClient client) {
         if (client == null || client.player == null) return false;
-        return client.isInSingleplayer() || allowMultiplayer.get();
+        return client != null && client.player != null && client.world != null;
     }
 }
