@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.11.1'
+    id 'fabric-loom' version '1.10.1'
     id 'maven-publish'
 }
 
@@ -38,13 +38,12 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 21
-    it.options.encoding = "UTF-8"
-    it.options.compilerArgs += ['-Xlint:deprecation']
+    options.release = 21
+    options.encoding = "UTF-8"
+    options.compilerArgs += ['-Xlint:deprecation']
 }
 
 java {
-    // Minecraft 1.21.4 requires Java 21; keep local and CI toolchains aligned.
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
     }
@@ -59,12 +58,8 @@ jar {
     }
 }
 
-// --- Release authenticity -------------------------------------------------------------
-// Ordinary `build` is untouched. Run `gradlew releaseChecksums` to emit the SHA-256,
-// and `gradlew signRelease -PsigningKey=<path to PKCS#8 DER Ed25519 key>` to sign it.
-
 tasks.register('releaseChecksums') {
-    group = 'necrozd'
+    group = 'mishanyadlc'
     description = 'Writes SHA-256 of the remapped release JAR.'
     dependsOn tasks.named('remapJar')
     doLast {
@@ -79,12 +74,12 @@ tasks.register('releaseChecksums') {
         }
         def hex = digest.digest().collect { String.format('%02x', it) }.join()
         new File(jarFile.parentFile, jarFile.name + '.sha256').text = hex + '  ' + jarFile.name + '\n'
-        println 'NECROZ CLIENT SHA-256: ' + hex
+        println 'MISHANYADLC SHA-256: ' + hex
     }
 }
 
 tasks.register('signRelease') {
-    group = 'necrozd'
+    group = 'mishanyadlc'
     description = 'Signs the release SHA-256 with an Ed25519 private key (PKCS#8 DER).'
     dependsOn tasks.named('releaseChecksums')
     doLast {
@@ -102,6 +97,6 @@ tasks.register('signRelease') {
         signer.update(hex.getBytes('UTF-8'))
         def encoded = Base64.encoder.encodeToString(signer.sign())
         new File(jarFile.parentFile, jarFile.name + '.sig').text = encoded + '\n'
-        println 'NECROZ CLIENT signature written for ' + jarFile.name
+        println 'MISHANYADLC signature written for ' + jarFile.name
     }
 }
