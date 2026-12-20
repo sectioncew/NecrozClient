@@ -7,12 +7,14 @@ import com.necrozd.client.core.ConfigManager;
 import com.necrozd.client.core.KeySetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleManager;
+import com.necrozd.client.event.ClientEventBus;
 import com.necrozd.client.core.Setting;
 import net.minecraft.client.gui.screen.TitleScreen;
 import com.necrozd.client.gui.ClickGuiScreen;
 import com.necrozd.client.gui.NecrozTitleScreen;
 import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.modules.render.EspRenderer;
+import com.necrozd.client.modules.misc.PanicModule;
 import com.necrozd.client.security.IntegrityVerifier;
 import com.necrozd.client.security.ServerBypassManager;
 import com.necrozd.client.social.SocialManager;
@@ -43,6 +45,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     public static final String MOD_ID = "necrozd";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final ModuleManager MODULES = new ModuleManager();
+    public static final ClientEventBus EVENTS = new ClientEventBus();
 
     private static volatile String cachedVersion;
 
@@ -176,9 +179,18 @@ public final class NecrozDLCClient implements ClientModInitializer {
     }
 
     private static void pollModuleKeyBindings(MinecraftClient client) {
+        if (PanicModule.isPanicking()) return;
         Map<Integer, Module> bindings = keyToModule;
         if (client == null || client.getWindow() == null) return;
         long window = client.getWindow().getHandle();
+        if (suppressKeybindPollOnce) {
+            for (Map.Entry<Integer, Module> entry : bindings.entrySet()) {
+                previousKeyState.put(entry.getKey(),
+                        GLFW.glfwGetKey(window, entry.getKey()) == GLFW.GLFW_PRESS);
+            }
+            suppressKeybindPollOnce = false;
+            return;
+        }
         boolean screenOpen = client.currentScreen != null;
         if (bindings.isEmpty()) return;
 
@@ -198,6 +210,10 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
     private static void handleInternalUiKeys(MinecraftClient client) {
         if (client == null || client.getWindow() == null) return;
+        if (PanicModule.isPanicking()) {
+            PanicModule.pollRecoveryKey(client);
+            return;
+        }
         long window = client.getWindow().getHandle();
         boolean screenOpen = client.currentScreen != null;
 
