@@ -34,7 +34,8 @@ public abstract class TitleScreenMixin {
 
         client.execute(() -> {
             MinecraftClient current = MinecraftClient.getInstance();
-            if (current != null && current.currentScreen == (Object) this\n                    && current.currentScreen instanceof TitleScreen) {
+            if (current != null && current.currentScreen == (Object) this
+                    && current.currentScreen instanceof TitleScreen) {
                 current.setScreen(new NecrozTitleScreen());
             }
         });
