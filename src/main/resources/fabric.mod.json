@@ -1,16 +1,18 @@
 {
   "schemaVersion": 1,
-  "id": "necrozd",
+  "id": "mishanyadlc",
   "version": "${version}",
-  "name": "NecrozClient",
-  "description": "Client-side Minecraft mod with modular HUD, rendering, movement, player utilities and configurable UI.",
-  "authors": ["NECROZ"],
+  "name": "MishanyaDLC",
+  "description": "Client-side Minecraft mod.",
+  "authors": ["MishanyaDLC"],
   "license": "CC-BY-NC-4.0",
   "environment": "client",
   "entrypoints": {
-    "client": ["com.necrozd.client.NecrozDLCClient"]
+    "client": ["fun.mishanyadlc.MishanyaDLCClient"]
   },
-  "mixins": ["necrozd.mixins.json"],
+  "mixins": [
+    "mishanyadlc.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "~${minecraft_version}",
