@@ -153,9 +153,9 @@ public final class TargetHudModule extends Module {
 
         int maxPanelW = Math.max(1, Math.min(252, screenW - 8));
         int panelW = Math.min(maxPanelW,
-                Math.max(190, HudDraw.textWidth(rawName) + distanceWidth + 62));
+                Math.max(190, HudDraw.textWidth(rawName) + distanceWidth + 82));
         int contentW = panelW - 20;
-        int detailW = Math.max(20, contentW - 32);
+        int detailW = Math.max(20, contentW - 50);
         String name = HudDraw.trim(rawName, Math.max(18, detailW - distanceWidth - 8));
 
         int maxDots = Math.min(6, effects.size());
@@ -185,13 +185,17 @@ public final class TargetHudModule extends Module {
         // Capture the stable, on-screen anchor rather than the transient slide position.
         HudDraw.captureWidget(anchorX, y, panelW, panelH);
         RenderUtil.roundedRect(ctx, x, y, panelW, panelH, 8,
-                HudDraw.alpha(0xFF101218, Math.round(alpha * 0.85f)));
+                HudDraw.alpha(theme.panelBg, Math.round(alpha * 0.86f)));
         RenderUtil.roundedOutline(ctx, x, y, panelW, panelH, 8, 1,
-                HudDraw.alpha(0xFF7C8494, Math.round(alpha * 0.42f)));
+                HudDraw.alpha(0xFFFFFFFF, Math.round(alpha * 0.12f)));
+        RenderUtil.roundedRect(ctx, x + 1, y + 7, 2, panelH - 14, 1,
+                HudDraw.alpha(theme.accentTo, Math.round(alpha * 0.9f)));
 
         int innerX = x + 10;
         int innerY = y + 8;
         drawAvatar(ctx, target, innerX, innerY, theme, alpha);
+        ItemStack heldItem = target.getMainHandStack();
+        if (!heldItem.isEmpty()) ctx.drawItem(heldItem, x + panelW - 22, y + 8);
 
         int detailX = innerX + 32;
         HudDraw.text(ctx, name, detailX, innerY + 1,
