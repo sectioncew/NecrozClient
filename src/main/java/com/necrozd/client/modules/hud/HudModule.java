@@ -89,7 +89,7 @@ public final class HudModule extends Module {
         String coords = String.format(Locale.ROOT, "XYZ %d %d %d",
                 (int) mc.player.getX(), (int) mc.player.getY(), (int) mc.player.getZ());
 
-        int brandW = HudDraw.textWidth("necroclient");
+        int brandW = HudDraw.textWidth("NECROZCLIENT");
         int row1W = PAD + LOGO + 8 + brandW + 18 + HudDraw.textWidth(username) + 10 + HudDraw.textWidth(fps) + PAD;
         int row2W = PAD + HudDraw.textWidth(coords)
                 + (ping.isEmpty() ? 0 : 8 + HudDraw.textWidth(ping))
@@ -112,7 +112,7 @@ public final class HudModule extends Module {
 
         int brandX = x + PAD + LOGO + 8;
         float brandY = y + PAD + (ROW1_H - tr.fontHeight) / 2f - 1f;
-        LiquidGlass.drawSlantedBrand(ctx, tr, "necroclient", brandX, brandY,
+        LiquidGlass.drawSlantedBrand(ctx, tr, "NECROZCLIENT", brandX, brandY,
                 LiquidGlass.TEXT, opacity, 1.0f);
 
         int row1TextY = y + PAD + (ROW1_H - tr.fontHeight) / 2;
