@@ -84,11 +84,6 @@ public abstract class SplashOverlayMixin {
                 exceptionHandler.accept(Optional.of(throwable));
             }
             reloadCompleteTime = now;
-            MinecraftClient current = MinecraftClient.getInstance();
-            if (current != null && current.currentScreen != null) {
-                current.currentScreen.init(current,
-                        context.getScaledWindowWidth(), context.getScaledWindowHeight());
-            }
         }
 
         float fadeOut = 1.0f;
