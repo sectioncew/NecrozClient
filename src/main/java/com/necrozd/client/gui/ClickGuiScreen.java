@@ -210,7 +210,8 @@ public final class ClickGuiScreen extends Screen {
             }
             int enabled = 0;
             int total = 0;
-            for (Module module : NecrozDLCClient.MODULES.byCategory(item)) {
+            for (Module module : NecrozDLCClient.MODULES.all()) {
+                if (module.getCategory() != item) continue;
                 total++;
                 if (module.isEnabled()) enabled++;
             }
