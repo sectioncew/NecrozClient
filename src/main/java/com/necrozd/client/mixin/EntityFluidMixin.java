@@ -14,7 +14,7 @@ public class EntityFluidMixin {
     @Inject(method = "isTouchingWater", at = @At("HEAD"), cancellable = true)
     private void necrozd$noWaterSlow(CallbackInfoReturnable<Boolean> cir) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null) return;
+        if (client == null || client.player == null || client.world == null) return;
         if ((Object) this != client.player) return;
         if (MixinHelper.isSettingEnabled("no_slow", "in_water")) {
             cir.setReturnValue(false);
