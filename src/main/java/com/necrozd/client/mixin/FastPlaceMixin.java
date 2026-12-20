@@ -17,7 +17,7 @@ public abstract class FastPlaceMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void necrozd$fastPlace(CallbackInfo ci) {
         MinecraftClient client = (MinecraftClient) (Object) this;
-        if (FastPlaceModule.shouldApply(client)) {
+        if (client.player != null && client.world != null && FastPlaceModule.shouldApply(client)) {
             itemUseCooldown = 0;
         }
     }
