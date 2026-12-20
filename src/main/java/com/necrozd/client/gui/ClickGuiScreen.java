@@ -127,7 +127,7 @@ public final class ClickGuiScreen extends Screen {
     private static int settingHeight(Setting setting) {
         if (setting instanceof BooleanSetting || setting instanceof KeySetting) return 22;
         if (setting instanceof NumberSetting) return 34;
-        if (setting instanceof ModeSetting mode) return 22 + Math.max(1, (mode.getModes().length + 2) / 3) * 17;
+        if (setting instanceof ModeSetting mode) return 22 + Math.max(1, (mode.getModes().size() + 2) / 3) * 17;
         return 0;
     }
 
@@ -480,7 +480,7 @@ public final class ClickGuiScreen extends Screen {
         fraction = Math.max(0.0D, Math.min(1.0D, fraction));
         double span = setting.getMax() - setting.getMin();
         double raw = setting.getMin() + fraction * span;
-        double step = setting.getStep() * (Screen.hasShiftDown() ? 1.0D : 1.0D);
+        double step = setting.getStep() * (Screen.hasShiftDown() ? 0.1D : 1.0D);
         if (step > 0.0D) raw = setting.getMin() + Math.round((raw - setting.getMin()) / step) * step;
         setting.set(raw);
     }
