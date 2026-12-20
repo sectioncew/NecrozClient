@@ -154,7 +154,7 @@ public final class HudEditorScreen extends Screen {
         int textX = x + 6;
         if (index == 3 && w > 80 && h > 30) {
             RenderUtil.roundRect(ctx, x + 6, y + 7, 18, 18, 4, 0xFF3A1822);
-            RenderUtil.roundBorder(ctx, x + 6, y + 7, 18, 18, 4, 1, 0x88FF2A55);
+            RenderUtil.roundBorder(ctx, x + 6, y + 7, 18, 18, 4, 0x88FF2A55);
             RenderUtil.text(ctx, "P", x + 12, y + 12, 0xFFFFDCE5);
             textX = x + 29;
         }
