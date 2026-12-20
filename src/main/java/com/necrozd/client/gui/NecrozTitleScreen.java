@@ -199,8 +199,8 @@ public final class NecrozTitleScreen extends Screen {
         if (tr == null) return;
         footerX = (width - 100) / 2;
         footerY = height - 38;
-        String[] glyphs = {"A", "⚙", "×"};
         for (int i = 0; i < 3; i++) {
+            String glyph = switch (i) { case 0 -> "A"; case 1 -> "⚙"; default -> "×"; };
             int x = footerX + i * 36;
             boolean hovered = mouseX >= x && mouseX < x + 28 && mouseY >= footerY && mouseY < footerY + 24;
             RenderUtil.roundedRect(ctx, x, footerY, 28, 24, 6,
@@ -208,7 +208,7 @@ public final class NecrozTitleScreen extends Screen {
             RenderUtil.roundedOutline(ctx, x, footerY, 28, 24, 6, 1,
                     RenderUtil.withAlpha(hovered ? HOT : BORDER, Math.round(appear * 255)));
             int color = RenderUtil.withAlpha(hovered ? TEXT : MUTED, Math.round(appear * 255));
-            ctx.drawText(tr, glyphs[i], x + (28 - tr.getWidth(glyphs[i])) / 2,
+            ctx.drawText(tr, glyph, x + (28 - tr.getWidth(glyph)) / 2,
                     footerY + (24 - tr.fontHeight) / 2, color, false);
         }
         int color = RenderUtil.withAlpha(MUTED, Math.round(appear * 190));
