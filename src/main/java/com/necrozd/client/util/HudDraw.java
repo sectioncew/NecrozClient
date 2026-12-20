@@ -63,6 +63,13 @@ public final class HudDraw {
         return context.drawText(font(), value, x, y, color, shadow);
     }
 
+    public static float fitScale(double requested, int widgetWidth, int widgetHeight,
+                                 int screenWidth, int screenHeight) {
+        float maxX = Math.max(0.05F, (screenWidth - 8.0F) / Math.max(1, widgetWidth));
+        float maxY = Math.max(0.05F, (screenHeight - 8.0F) / Math.max(1, widgetHeight));
+        return Math.max(0.05F, Math.min((float) requested, Math.min(maxX, maxY)));
+    }
+
     public static void pushScale(DrawContext context, int x, int y, float scale) {
         var matrices = context.getMatrices();
         matrices.push();
