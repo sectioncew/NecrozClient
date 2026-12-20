@@ -194,7 +194,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         if (suppressKeybindPollOnce) {
             for (Map.Entry<Integer, Module> entry : bindings.entrySet()) {
                 previousKeyState.put(entry.getKey(),
-                        GLFW.glfwGetKey(window, entry.getKey()) == GLFW.GLFW_PRESS);
+                        necrozd$isBindingPressed(window, entry.getKey()));
             }
             suppressKeybindPollOnce = false;
             return;
@@ -204,13 +204,19 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         for (Map.Entry<Integer, Module> entry : bindings.entrySet()) {
             int key = entry.getKey();
-            boolean pressed = GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+            boolean pressed = necrozd$isBindingPressed(window, key);
             boolean wasPressed = previousKeyState.getOrDefault(key, false);
             if (!screenOpen && pressed && !wasPressed) {
                 entry.getValue().toggle();
             }
             previousKeyState.put(key, pressed);
         }
+    }
+
+    private static boolean necrozd$isBindingPressed(long window, int key) {
+        return key <= -2
+                ? GLFW.glfwGetMouseButton(window, -key) == GLFW.GLFW_PRESS
+                : GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
     }
 
     private static final Map<Integer, Boolean> uiKeyState = new HashMap<>();
