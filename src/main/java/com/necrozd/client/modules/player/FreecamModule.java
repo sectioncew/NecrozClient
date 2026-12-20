@@ -36,7 +36,6 @@ public final class FreecamModule extends Module {
         owner = client.player;
         camera = new OtherClientPlayerEntity(client.world, owner.getGameProfile());
         camera.copyPositionAndRotation(owner);
-        camera.setNoClip(true);
         camera.setInvisible(true);
         client.setCameraEntity(camera);
     }
