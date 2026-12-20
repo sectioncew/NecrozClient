@@ -44,6 +44,10 @@ public final class ClientStorage {
             Files.createDirectories(root.resolve("neural"));
             Files.createDirectories(root.resolve("cache"));
             reload();
+            for (String name : DATA_FILES) {
+                Path dataFile = root.resolve("data").resolve(name + ".json");
+                if (!Files.isRegularFile(dataFile)) SafeFiles.atomicWrite(dataFile, GSON.toJson(envelope(new JsonObject())));
+            }
             Path defaults = root.resolve("neural").resolve("default.json");
             if (!Files.isRegularFile(defaults)) {
                 SafeFiles.atomicWrite(defaults, GSON.toJson(defaultNeural()));
