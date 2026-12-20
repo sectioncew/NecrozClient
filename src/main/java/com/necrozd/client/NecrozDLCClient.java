@@ -21,6 +21,7 @@ import com.necrozd.client.storage.ClientStorage;
 import com.necrozd.client.security.ServerBypassManager;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.Notifications;
+import com.necrozd.client.util.GpsManager;
 import com.necrozd.client.util.PerfSampler;
 import com.necrozd.client.util.RotationManager;
 import com.necrozd.client.util.TargetTracker;
@@ -87,6 +88,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         IntegrityVerifier.initialize();
 
         MacroManager.load();
+        GpsManager.load();
         Commands.registerAll();
         com.necrozd.client.command.ProfileCommands.register();
 
@@ -131,6 +133,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
                     Notifications.render(context,
                             context.getScaledWindowWidth(),
                             context.getScaledWindowHeight());
+                    GpsManager.render(context);
                 }));
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
