@@ -180,6 +180,9 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
     public void onDisable() {
     }
 
+    public void onWorldChange() {
+    }
+
     @Override
     public void onTick(MinecraftClient client) {
     }
