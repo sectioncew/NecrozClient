@@ -192,6 +192,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     }
 
     private static final Map<Integer, Boolean> uiKeyState = new HashMap<>();
+    private static boolean suppressKeybindPollOnce;
 
     private static void handleInternalUiKeys(MinecraftClient client) {
         if (client == null || client.getWindow() == null) return;
@@ -210,6 +211,8 @@ public final class NecrozDLCClient implements ClientModInitializer {
     public static void resetInputStates() {
         previousKeyState.replaceAll((key, pressed) -> false);
         uiKeyState.clear();
+        uiKeyState.put(GLFW.GLFW_KEY_RIGHT_SHIFT, true);
+        suppressKeybindPollOnce = true;
     }
 
     private static void handleUiToggle(long window, Runnable action) {
