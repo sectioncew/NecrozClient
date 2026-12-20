@@ -8,6 +8,7 @@ import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.gui.ClickGuiScreen;
 import com.necrozd.client.gui.HudEditorScreen;
 import com.necrozd.client.storage.ClientStorage;
+import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.Notifications;
 import com.necrozd.client.util.RotationManager;
 import com.necrozd.client.util.TargetTracker;
@@ -75,6 +76,7 @@ public final class PanicModule extends Module {
             ClientStorage.wipeCache();
         }
         ClientStorage.clearSensitive();
+        SocialManager.clearInMemory();
 
         if (client != null && (client.currentScreen instanceof ClickGuiScreen
                 || client.currentScreen instanceof HudEditorScreen)) {
@@ -93,6 +95,7 @@ public final class PanicModule extends Module {
         panicking = false;
         recoveryKeyWasPressed = false;
         ClientStorage.reload();
+        SocialManager.reload();
         RotationManager.reset();
         TargetTracker.clear();
         NecrozDLCClient.resetInputStates();
