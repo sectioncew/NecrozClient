@@ -49,7 +49,7 @@ public final class KeystrokesModule extends Module {
     ));
 
     private final Map<String, Float> press = new HashMap<>();
-    private long lastFrameMs;
+    private long lastFrameNs;
 
     public KeystrokesModule() {
         super("keystrokes", "Keystrokes", "Клавиши",
@@ -94,9 +94,9 @@ public final class KeystrokesModule extends Module {
         HudDraw.captureWidget(x, y, panelW, panelH);
         HudDraw.panel(ctx, x, y, panelW, panelH, 76);
 
-        long now = System.currentTimeMillis();
-        float delta = lastFrameMs == 0L ? 0.016f : Math.min(0.1f, (now - lastFrameMs) / 1000f);
-        lastFrameMs = now;
+        long now = System.nanoTime();
+        float delta = lastFrameNs == 0L ? 0.016f : Math.min(0.1f, (now - lastFrameNs) / 1_000_000_000.0f);
+        lastFrameNs = now;
         int rowY = y + PAD;
 
         drawKey(ctx, x + PAD + KEY + GAP, rowY, KEY, KEY, "W",
