@@ -7,6 +7,8 @@ import com.necrozd.client.core.KeySetting;
 import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.gui.theme.Theme;
+import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.util.Easing;
 import com.necrozd.client.util.HudDraw;
 import com.necrozd.client.util.LiquidGlass;
@@ -144,8 +146,9 @@ public final class ArrayListModule extends Module {
                     Math.round((background.get() ? 78 : 58) * eased));
 
             int accentX = x + entry.width - 1;
+            Theme theme = ThemeManager.current();
             RenderUtil.rect(ctx, accentX, rowY + 3, 1, LINE_HEIGHT - 6,
-                    LiquidGlass.withAlpha(accentColor, eased));
+                    HudDraw.alpha(theme.accentTo, Math.round(255 * eased)));
 
             HudDraw.text(ctx, entry.label, x + TEXT_PAD, rowY + 4,
                     LiquidGlass.withAlpha(LiquidGlass.TEXT, eased), true);
@@ -174,6 +177,14 @@ public final class ArrayListModule extends Module {
         String info = "";
         if (showInfo.get()) {
             String raw = entry.module.getDisplayInfo();
+            if (raw == null || raw.isEmpty()) {
+                for (var setting : entry.module.getSettings()) {
+                    if (setting instanceof ModeSetting mode) {
+                        raw = mode.get();
+                        break;
+                    }
+                }
+            }
             if (raw != null && !raw.isEmpty() && !containsReplacementGlyph(raw)) {
                 info = HudDraw.trim(raw, Math.max(0, inner - labelWidth - 8));
             }
