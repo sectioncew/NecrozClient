@@ -537,10 +537,9 @@ public final class ClickGuiScreen extends Screen {
         if (closing) return true;
         if (binding) {
             if (bindModule != null && bindModule.keybindSetting() != null) {
-                if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_DELETE
-                        || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                     bindModule.keybindSetting().setKeyCode(GLFW.GLFW_KEY_UNKNOWN);
-                } else if (keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+                } else if (keyCode != GLFW.GLFW_KEY_ESCAPE && keyCode != GLFW.GLFW_KEY_UNKNOWN) {
                     bindModule.keybindSetting().setKeyCode(keyCode);
                 }
                 NecrozDLCClient.rebuildModuleKeyBindings();
