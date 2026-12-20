@@ -95,35 +95,36 @@ public final class HudEditorScreen extends Screen {
         return Math.max(1, Math.round(HEIGHTS[index] * widgetScale(index, prefs)));
     }
 
-    private int defaultX(int index) {
+    private int defaultX(int index, ClientPreferences prefs) {
+        int w = widgetWidth(index, prefs);
         return switch (index) {
-            case 0, 5 -> 8;
-            case 1 -> 3;
-            case 2 -> screenWidth - WIDTHS[index] - 8;
-            case 3 -> (screenWidth - WIDTHS[index]) / 2;
-            default -> screenWidth - WIDTHS[index] - 8;
+            case 0, 1, 5 -> index == 1 ? 3 : 8;
+            case 2, 4 -> screenWidth - w - 8;
+            case 3 -> (screenWidth - w) / 2;
+            default -> screenWidth - w - 8;
         };
     }
 
-    private int defaultY(int index) {
+    private int defaultY(int index, ClientPreferences prefs) {
+        int h = widgetHeight(index, prefs);
         return switch (index) {
             case 0 -> 8;
             case 1 -> 29;
             case 2 -> 8;
-            case 3 -> screenHeight - HEIGHTS[index] - 38;
-            case 4 -> (screenHeight - HEIGHTS[index]) / 2;
-            default -> screenHeight - HEIGHTS[index] - 8;
+            case 3 -> screenHeight - h - 38;
+            case 4 -> (screenHeight - h) / 2;
+            default -> screenHeight - h - 8;
         };
     }
 
     private int widgetX(int index, ClientPreferences prefs) {
         int w = widgetWidth(index, prefs);
-        return prefs.hudX(WIDGETS[index], defaultX(index), screenWidth, w);
+        return prefs.hudX(WIDGETS[index], defaultX(index, prefs), screenWidth, w);
     }
 
     private int widgetY(int index, ClientPreferences prefs) {
         int h = widgetHeight(index, prefs);
-        return prefs.hudY(WIDGETS[index], defaultY(index), screenHeight, h);
+        return prefs.hudY(WIDGETS[index], defaultY(index, prefs), screenHeight, h);
     }
 
     private void drawWidgetPreview(DrawContext ctx, int index, ClientPreferences prefs,
