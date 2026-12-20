@@ -81,6 +81,12 @@ public final class PanicModule extends Module {
         NecrozDLCClient.resetInputStates();
     }
 
+    @Override
+    public void onShutdown() {
+        if (isEnabled()) setEnabled(false);
+        else panicking = false;
+    }
+
     private void deactivate() {
         panicking = false;
         setEnabled(false);
