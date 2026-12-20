@@ -10,6 +10,7 @@ import net.minecraft.client.util.SkinTextures;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
+import net.minecraft.client.gui.screen.option.LanguageOptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.realms.gui.screen.RealmsMainScreen;
 import net.minecraft.text.Text;
@@ -30,6 +31,7 @@ public final class NecrozTitleScreen extends Screen {
     private long lastMs;
     private SkinTextures sessionSkin;
     private int panelX, panelY, panelW, panelH;
+    private int footerX, footerY;
 
     private static final class Entry {
         final String label;
@@ -129,7 +131,7 @@ public final class NecrozTitleScreen extends Screen {
         }
 
         drawSession(ctx, tr, appear);
-        drawFooter(ctx, tr, appear);
+        drawFooter(ctx, tr, appear, mouseX, mouseY);
     }
 
     private void drawBackdrop(DrawContext ctx, int mouseX, int mouseY) {
@@ -193,11 +195,23 @@ public final class NecrozTitleScreen extends Screen {
         }
     }
 
-    private void drawFooter(DrawContext ctx, TextRenderer tr, float appear) {
+    private void drawFooter(DrawContext ctx, TextRenderer tr, float appear, int mouseX, int mouseY) {
         if (tr == null) return;
-        String footer = "LANGUAGE     SETTINGS     EXIT";
+        footerX = (width - 100) / 2;
+        footerY = height - 38;
+        String[] glyphs = {"A", "⚙", "×"};
+        for (int i = 0; i < 3; i++) {
+            int x = footerX + i * 36;
+            boolean hovered = mouseX >= x && mouseX < x + 28 && mouseY >= footerY && mouseY < footerY + 24;
+            RenderUtil.roundedRect(ctx, x, footerY, 28, 24, 6,
+                    RenderUtil.withAlpha(hovered ? 0xFF3A1822 : 0xFF17151A, Math.round(appear * 230)));
+            RenderUtil.roundedOutline(ctx, x, footerY, 28, 24, 6, 1,
+                    RenderUtil.withAlpha(hovered ? HOT : BORDER, Math.round(appear * 255)));
+            int color = RenderUtil.withAlpha(hovered ? TEXT : MUTED, Math.round(appear * 255));
+            ctx.drawText(tr, glyphs[i], x + (28 - tr.getWidth(glyphs[i])) / 2,
+                    footerY + (24 - tr.fontHeight) / 2, color, false);
+        }
         int color = RenderUtil.withAlpha(MUTED, Math.round(appear * 190));
-        ctx.drawText(tr, footer, (width - tr.getWidth(footer)) / 2, height - 18, color, false);
         ctx.drawText(tr, "NECROZ / 1.21.4", 14, height - 18, color, false);
     }
 
@@ -216,6 +230,23 @@ public final class NecrozTitleScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && open > 0.55F) {
+            if (mouseY >= footerY && mouseY < footerY + 24) {
+                for (int i = 0; i < 3; i++) {
+                    int x = footerX + i * 36;
+                    if (mouseX < x || mouseX >= x + 28) continue;
+                    if (client != null) {
+                        switch (i) {
+                            case 0 -> client.setScreen(new LanguageOptionsScreen(
+                                    this, client.options, client.getLanguageManager()));
+                            case 1 -> client.setScreen(new OptionsScreen(this, client.options));
+                            case 2 -> client.scheduleStop();
+                            default -> {
+                            }
+                        }
+                    }
+                    return true;
+                }
+            }
             for (Entry entry : entries) {
                 if (entry != null && entry.contains(mouseX, mouseY)) {
                     entry.action.run();
