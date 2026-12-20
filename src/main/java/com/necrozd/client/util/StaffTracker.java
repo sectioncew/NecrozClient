@@ -7,7 +7,6 @@ import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.player.PlayerEntity;
 
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 
 public final class StaffTracker {
@@ -79,6 +78,6 @@ public final class StaffTracker {
     }
 
     private static String normalize(String value) {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT);
+        return value == null ? "" : value;
     }
 }
