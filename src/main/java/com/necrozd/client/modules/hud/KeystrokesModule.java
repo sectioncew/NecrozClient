@@ -60,7 +60,7 @@ public final class KeystrokesModule extends Module {
     @Override
     public void onRender(DrawContext ctx, RenderTickCounter tickCounter) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options == null) return;
+        if (mc.world == null || mc.player == null || mc.options == null) return;
 
         Theme theme = ThemeManager.current();
 
