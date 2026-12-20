@@ -68,7 +68,7 @@ public final class PotionHudModule extends Module {
     @Override
     public void onRender(DrawContext ctx, RenderTickCounter tickCounter) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null) return;
+        if (mc.world == null || mc.player == null) return;
 
         PlayerEntity player = mc.player;
         long now = System.nanoTime();
