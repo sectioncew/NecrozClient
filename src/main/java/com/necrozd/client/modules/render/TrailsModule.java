@@ -69,6 +69,11 @@ public final class TrailsModule extends Module {
     }
 
     @Override
+    public void onWorldChange() {
+        clear();
+    }
+
+    @Override
     public void onTick(MinecraftClient client) {
         active = isEnabled();
         lifetimeMs = Math.max(1L, Math.round(duration.get() * 1000.0D));
