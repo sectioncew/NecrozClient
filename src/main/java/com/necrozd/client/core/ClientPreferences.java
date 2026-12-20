@@ -172,9 +172,7 @@ public final class ClientPreferences {
         double nx = Math.max(0.0, Math.min(1.0, x / (double) Math.max(1, screenWidth)));
         double ny = Math.max(0.0, Math.min(1.0, y / (double) Math.max(1, screenHeight)));
         hudPositions.put(id, new HudPosition(nx, ny));
-        // Transient moves are in-memory only. The drag editor commits with
-        // setHudPosition()/flush(true) on release, so tick-time autosave must
-        // not write intermediate positions to disk.
+        dirty = true;
     }
 
     public void setHudPosition(String id, int x, int y, int screenWidth, int screenHeight) {
@@ -380,6 +378,10 @@ public final class ClientPreferences {
         }
     }
 
+    private void markDirty() {
+        dirty = true;
+    }
+
     public void save() {
         if (configFile == null) return;
         Path temporary = configFile.resolveSibling(configFile.getFileName() + ".tmp");
@@ -430,9 +432,7 @@ public final class ClientPreferences {
     }
 
     public void flush(boolean force) {
-        if (!dirty && !force) return;
-        if (!force && System.currentTimeMillis() - lastSaveMs < SAVE_DEBOUNCE_MS) return;
-        save();
+        if (force) save();
     }
 
     public boolean isDirty() { return dirty; }
