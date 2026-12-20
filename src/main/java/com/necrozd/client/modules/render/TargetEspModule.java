@@ -77,14 +77,16 @@ public final class TargetEspModule extends Module {
         if (target instanceof PlayerEntity ? !showPlayers : !showMobs) return;
 
         Vec3d cam = camera.getPos();
-        Vec3d interpolated = new Vec3d(
-                MathHelper.lerp(tickDelta, target.lastRenderX, target.getX()),
-                MathHelper.lerp(tickDelta, target.lastRenderY, target.getY()),
-                MathHelper.lerp(tickDelta, target.lastRenderZ, target.getZ()));
-        Vec3d movement = interpolated.subtract(target.getPos());
-        Box box = target.getBoundingBox().offset(movement).expand(size);
-        double x1 = box.minX - cam.x, y1 = box.minY - cam.y, z1 = box.minZ - cam.z;
-        double x2 = box.maxX - cam.x, y2 = box.maxY - cam.y, z2 = box.maxZ - cam.z;
+        Box box = target.getBoundingBox();
+        double offsetX = MathHelper.lerp(tickDelta, target.lastRenderX, target.getX()) - target.getX();
+        double offsetY = MathHelper.lerp(tickDelta, target.lastRenderY, target.getY()) - target.getY();
+        double offsetZ = MathHelper.lerp(tickDelta, target.lastRenderZ, target.getZ()) - target.getZ();
+        double x1 = box.minX - size + offsetX - cam.x;
+        double y1 = box.minY - size + offsetY - cam.y;
+        double z1 = box.minZ - size + offsetZ - cam.z;
+        double x2 = box.maxX + size + offsetX - cam.x;
+        double y2 = box.maxY + size + offsetY - cam.y;
+        double z2 = box.maxZ + size + offsetZ - cam.z;
         MatrixStack.Entry entry = matrices.peek();
         VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
 
