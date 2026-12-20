@@ -94,7 +94,7 @@ public final class CoordinatesModule extends Module {
         int defaultX = 3;
         int defaultY = 29;
         ClientPreferences prefs = ClientPreferences.get();
-        float widgetScale = (float) prefs.hudScale("coordinates");
+        float widgetScale = HudDraw.fitScale(prefs.hudScale("coordinates"), width, HEIGHT, screenW, ctx.getScaledWindowHeight());
         int scaledWidth = Math.max(1, Math.round(width * widgetScale));
         int scaledHeight = Math.max(1, Math.round(HEIGHT * widgetScale));
         int x = prefs.hudX("coordinates", defaultX, screenW, scaledWidth);
