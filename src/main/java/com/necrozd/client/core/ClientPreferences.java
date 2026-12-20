@@ -429,7 +429,7 @@ public final class ClientPreferences {
     }
 
     public void flush(boolean force) {
-        if (force) save();
+        if (force && dirty) save();
     }
 
     public boolean isDirty() { return dirty; }
