@@ -116,15 +116,11 @@ public final class ArrayListModule extends Module {
         for (Entry entry : visible) maxWidth = Math.max(maxWidth, entry.width);
         int totalHeight = Math.max(LINE_HEIGHT, visible.size() * (LINE_HEIGHT + GAP) - GAP);
 
+        int defaultX = right ? screenW - SCREEN_MARGIN - maxWidth : SCREEN_MARGIN;
         ClientPreferences prefs = ClientPreferences.get();
-        float widgetScale = HudDraw.fitScale(prefs.hudScale("array_list"), maxWidth, totalHeight, screenW, screenH);
-        int scaledWidth = Math.max(1, Math.round(maxWidth * widgetScale));
-        int scaledHeight = Math.max(1, Math.round(totalHeight * widgetScale));
-        int defaultX = right ? screenW - SCREEN_MARGIN - scaledWidth : SCREEN_MARGIN;
-        int originX = prefs.hudX("array_list", defaultX, screenW, scaledWidth);
-        int originY = prefs.hudY("array_list", SCREEN_MARGIN, screenH, scaledHeight);
-        HudDraw.captureWidget(originX, originY, scaledWidth, scaledHeight);
-        HudDraw.pushScale(ctx, originX, originY, widgetScale);
+        int originX = prefs.hudX("array_list", defaultX, screenW, maxWidth);
+        int originY = prefs.hudY("array_list", SCREEN_MARGIN, screenH, totalHeight);
+        HudDraw.captureWidget(originX, originY, maxWidth, totalHeight);
 
         int rowY = originY;
         for (int i = 0; i < visible.size(); i++) {
@@ -138,7 +134,7 @@ public final class ArrayListModule extends Module {
                     ? originX + maxWidth - entry.width + slideOffset
                     : originX - slideOffset;
 
-            if (rowY + Math.round(LINE_HEIGHT * widgetScale) > screenH - 4) break;
+            if (rowY + LINE_HEIGHT > screenH - 4) break;
             x = Math.max(4, Math.min(screenW - entry.width - 4, x));
 
             HudDraw.panel(ctx, x, rowY, entry.width, LINE_HEIGHT,
@@ -160,7 +156,6 @@ public final class ArrayListModule extends Module {
 
             rowY += LINE_HEIGHT + GAP;
         }
-        HudDraw.popScale(ctx);
     }
 
     private void layoutEntry(Entry entry, int availableWidth) {
