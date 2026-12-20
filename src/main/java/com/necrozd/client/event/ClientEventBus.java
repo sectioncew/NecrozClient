@@ -27,6 +27,8 @@ public final class ClientEventBus {
 
     public void post(ClientTick event) {
         if (event == null) return;
+        MinecraftClient client = event.client();
+        if (client.player == null || client.world == null) return;
         for (Consumer<ClientTick> listener : tickListeners) {
             try {
                 listener.accept(event);
