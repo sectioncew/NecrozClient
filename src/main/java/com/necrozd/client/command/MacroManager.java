@@ -112,7 +112,7 @@ public final class MacroManager {
         long window = client.getWindow() == null ? 0L : client.getWindow().getHandle();
         if (window == 0L) return;
         for (Binding binding : bindings) {
-            boolean pressed = GLFW.glfwGetKey(window, binding.key) == GLFW.GLFW_PRESS;
+            boolean pressed = isPressed(window, binding.key);
             if (pressed && !binding.wasPressed) {
                 if (binding.text.startsWith("/")) {
                     client.getNetworkHandler().sendChatCommand(binding.text.substring(1));
@@ -141,6 +141,9 @@ public final class MacroManager {
             return GLFW.GLFW_KEY_F1 + number - 1;
         }
         return switch (key) {
+            case "MOUSE3" -> -2;
+            case "MOUSE4" -> -3;
+            case "MOUSE5" -> -4;
             case "SPACE" -> GLFW.GLFW_KEY_SPACE;
             case "ENTER", "RETURN" -> GLFW.GLFW_KEY_ENTER;
             case "RSHIFT" -> GLFW.GLFW_KEY_RIGHT_SHIFT;
@@ -164,6 +167,9 @@ public final class MacroManager {
     }
 
     public static String keyName(int key) {
+        if (key == -2) return "MOUSE3";
+        if (key == -3) return "MOUSE4";
+        if (key == -4) return "MOUSE5";
         if (key >= GLFW.GLFW_KEY_F1 && key <= GLFW.GLFW_KEY_F12) return "F" + (key - GLFW.GLFW_KEY_F1 + 1);
         String name = GLFW.glfwGetKeyName(key, 0);
         if (name != null && !name.isBlank()) return name.toUpperCase(Locale.ROOT);
@@ -197,7 +203,13 @@ public final class MacroManager {
     }
 
     private static boolean validKey(int key) {
-        return key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST;
+        return key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST || key >= -4 && key <= -2;
+    }
+
+    private static boolean isPressed(long window, int key) {
+        return key <= -2
+                ? GLFW.glfwGetMouseButton(window, -key) == GLFW.GLFW_PRESS
+                : GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
     }
 
     private static boolean validText(String text) {
