@@ -34,8 +34,6 @@ public final class ClientPreferences {
     private final Map<String, Object> data = new LinkedHashMap<>();
     private Path configFile;
     private boolean dirty = false;
-    private long lastSaveMs;
-    private static final long SAVE_DEBOUNCE_MS = 750L;
     private static final int HUD_LAYOUT_VERSION = 2;
 
     public record HudPosition(double x, double y) { }
@@ -424,7 +422,6 @@ public final class ClientPreferences {
                 Files.move(temporary, configFile, StandardCopyOption.REPLACE_EXISTING);
             }
             dirty = false;
-            lastSaveMs = System.currentTimeMillis();
         } catch (IOException exception) {
             LOGGER.error("Could not save UI preferences.", exception);
             try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
