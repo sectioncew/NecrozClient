@@ -150,8 +150,15 @@ public final class HudEditorScreen extends Screen {
             case 4 -> "Speed II     0:42";
             default -> "W A S D";
         };
-        RenderUtil.text(ctx, RenderUtil.truncate(label, Math.max(8, w - 10)),
-                x + 6, y + Math.max(3, (h - 8) / 2), active ? 0xFFF8EDF1 : 0xFFB5AEB4);
+        int textX = x + 6;
+        if (index == 3 && w > 80 && h > 30) {
+            RenderUtil.roundRect(ctx, x + 6, y + 7, 18, 18, 4, 0xFF3A1822);
+            RenderUtil.roundBorder(ctx, x + 6, y + 7, 18, 18, 4, 1, 0x88FF2A55);
+            RenderUtil.text(ctx, "P", x + 12, y + 12, 0xFFFFDCE5);
+            textX = x + 29;
+        }
+        RenderUtil.text(ctx, RenderUtil.truncate(label, Math.max(8, x + w - 6 - textX)),
+                textX, y + Math.max(3, (h - 8) / 2), active ? 0xFFF8EDF1 : 0xFFB5AEB4);
         if (index == 3 && w > 80 && h > 30) {
             RenderUtil.roundRect(ctx, x + 7, y + h - 11, w - 14, 3, 1, 0xFF343843);
             RenderUtil.roundRect(ctx, x + 7, y + h - 11, (w - 14) * 3 / 4, 3, 1, 0xFFE11D48);
@@ -195,8 +202,8 @@ public final class HudEditorScreen extends Screen {
                     active ? 0xFFF8EDF1 : 0xFF9A9299);
         }
 
-        previewX = canvasX + Math.round((screenWidth * canvasScale - canvasW) / 2.0F);
-        previewY = canvasY + Math.round((screenHeight * canvasScale - canvasH) / 2.0F);
+        previewX = canvasX + Math.round((canvasW - screenWidth * canvasScale) / 2.0F);
+        previewY = canvasY + Math.round((canvasH - screenHeight * canvasScale) / 2.0F);
         previewW = Math.max(1, Math.round(screenWidth * canvasScale));
         previewH = Math.max(1, Math.round(screenHeight * canvasScale));
         RenderUtil.roundRect(ctx, canvasX, canvasY, canvasW, canvasH, 8, 0xAA090A0D);
