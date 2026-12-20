@@ -114,7 +114,7 @@ public final class PotionHudModule extends Module {
 
         int totalHeight = rows * (ROW_HEIGHT + GAP) - GAP;
         ClientPreferences prefs = ClientPreferences.get();
-        float widgetScale = (float) prefs.hudScale("potion_hud");
+        float widgetScale = HudDraw.fitScale(prefs.hudScale("potion_hud"), rowWidth, totalHeight, screenW, screenH);
         int scaledWidth = Math.max(1, Math.round(rowWidth * widgetScale));
         int scaledHeight = Math.max(1, Math.round(totalHeight * widgetScale));
         int defaultX = screenW - 8 - scaledWidth;
