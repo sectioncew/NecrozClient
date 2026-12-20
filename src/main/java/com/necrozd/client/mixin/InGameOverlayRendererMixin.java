@@ -16,6 +16,8 @@ public abstract class InGameOverlayRendererMixin {
     private static void necrozd$hideFirstPersonFire(MatrixStack matrices,
                                                      VertexConsumerProvider vertexConsumers,
                                                      CallbackInfo ci) {
+        net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null) return;
         if (MixinHelper.isSettingEnabled("no_render", "fire")) ci.cancel();
     }
 }
