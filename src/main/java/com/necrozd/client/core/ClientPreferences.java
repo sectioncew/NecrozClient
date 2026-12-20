@@ -100,7 +100,7 @@ public final class ClientPreferences {
         if (t != null) {
             setThemeTransient(t);
             dirty = true;
-            save();
+            markDirty();
         }
     }
 
@@ -112,14 +112,14 @@ public final class ClientPreferences {
         if ("ru_ru".equals(lang) || "en_us".equals(lang)) {
             language = lang;
             Lang.setRussian("ru_ru".equals(lang));
-            save();
+            markDirty();
         }
     }
 
     public void setGuiScale(double value) {
         if (Double.isFinite(value)) {
             scale = Math.max(0.85, Math.min(1.30, value));
-            save();
+            markDirty();
         }
     }
 
@@ -127,7 +127,7 @@ public final class ClientPreferences {
         Theme next = ThemeManager.next();
         themeId = next.id;
         dirty = true;
-        save();
+        markDirty();
     }
 
     public void nextLanguage() {
@@ -139,7 +139,7 @@ public final class ClientPreferences {
         else if (scale >= 1.05) scale = 1.20;
         else if (scale >= 0.95) scale = 1.05;
         else scale = 0.95;
-        save();
+        markDirty();
     }
 
     /** Source-of-truth theme for modern GUI/HUD code. */
@@ -175,13 +175,13 @@ public final class ClientPreferences {
 
     public void setHudPosition(String id, int x, int y, int screenWidth, int screenHeight) {
         setHudPositionTransient(id, x, y, screenWidth, screenHeight);
-        save();
+        markDirty();
     }
 
     public void resetHudPositions() {
         hudPositions.clear();
         hudScales.clear();
-        save();
+        markDirty();
     }
 
     /** Clears saved position and scale for one widget only. */
@@ -189,7 +189,7 @@ public final class ClientPreferences {
         if (id == null || id.isEmpty()) return;
         hudPositions.remove(id);
         hudScales.remove(id);
-        save();
+        markDirty();
     }
 
     // ===== Translations =====
@@ -369,7 +369,7 @@ public final class ClientPreferences {
                 hudPositions.remove("hud");
                 hudPositions.remove("array_list");
                 hudPositions.remove("keystrokes");
-                save();
+                markDirty();
             }
         } catch (Exception exception) {
             LOGGER.warn("UI preferences could not be loaded; defaults will be used.", exception);
