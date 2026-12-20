@@ -425,7 +425,7 @@ public final class ClickGuiScreen extends Screen {
         }
         searchFocused = false;
         if (RenderUtil.inside(mx, my, themeX, actionY, 64, 26)) {
-            ThemeManager.next();
+            com.necrozd.client.core.ClientPreferences.get().nextTheme();
             return true;
         }
         if (RenderUtil.inside(mx, my, editorX, actionY, 28, 26)) {
@@ -537,10 +537,9 @@ public final class ClickGuiScreen extends Screen {
         if (closing) return true;
         if (binding) {
             if (bindModule != null && bindModule.keybindSetting() != null) {
-                if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_DELETE
-                        || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+                if (keyCode == GLFW.GLFW_KEY_DELETE || keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                     bindModule.keybindSetting().setKeyCode(GLFW.GLFW_KEY_UNKNOWN);
-                } else if (keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+                } else if (keyCode != GLFW.GLFW_KEY_ESCAPE && keyCode != GLFW.GLFW_KEY_UNKNOWN) {
                     bindModule.keybindSetting().setKeyCode(keyCode);
                 }
                 NecrozDLCClient.rebuildModuleKeyBindings();

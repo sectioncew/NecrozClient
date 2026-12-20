@@ -110,6 +110,7 @@ public final class ConfigProfilesManager {
             JsonObject root = new JsonObject();
             root.addProperty("schema", SCHEMA);
             root.addProperty("modVersion", NecrozDLCClient.getVersion());
+            root.add("preferences", ClientPreferences.get().toProfileJson());
 
             JsonObject modules = new JsonObject();
             for (Module module : manager.all()) {
@@ -172,24 +173,21 @@ public final class ConfigProfilesManager {
                 }
             }
 
-            // Apply disabled state first (to avoid triggering onEnable during setting changes).
+            // Disable modules first, apply all settings, then enable the requested modules.
             for (Map.Entry<String, JsonObject> entry : moduleMap.entrySet()) {
                 Module module = manager.byId(entry.getKey());
                 if (module == null) continue;
-                JsonObject moduleObject = entry.getValue();
-                JsonElement enabled = moduleObject.get("enabled");
+                JsonElement enabled = entry.getValue().get("enabled");
                 if (enabled != null && enabled.isJsonPrimitive()
-                        && enabled.getAsJsonPrimitive().isBoolean()) {
-                    module.setEnabled(enabled.getAsBoolean());
+                        && enabled.getAsJsonPrimitive().isBoolean() && module.isEnabled()) {
+                    module.setEnabled(false);
                 }
             }
 
-            // Then apply settings.
             for (Map.Entry<String, JsonObject> entry : moduleMap.entrySet()) {
                 Module module = manager.byId(entry.getKey());
                 if (module == null) continue;
-                JsonObject moduleObject = entry.getValue();
-                JsonElement settings = moduleObject.get("settings");
+                JsonElement settings = entry.getValue().get("settings");
                 if (settings != null && settings.isJsonObject()) {
                     for (Map.Entry<String, JsonElement> settingEntry
                             : settings.getAsJsonObject().entrySet()) {
@@ -199,6 +197,21 @@ public final class ConfigProfilesManager {
                         }
                     }
                 }
+            }
+
+            for (Map.Entry<String, JsonObject> entry : moduleMap.entrySet()) {
+                Module module = manager.byId(entry.getKey());
+                if (module == null) continue;
+                JsonElement enabled = entry.getValue().get("enabled");
+                if (enabled != null && enabled.isJsonPrimitive()
+                        && enabled.getAsJsonPrimitive().isBoolean() && enabled.getAsBoolean()) {
+                    module.setEnabled(true);
+                }
+            }
+
+            JsonElement preferences = object.get("preferences");
+            if (preferences != null && preferences.isJsonObject()) {
+                ClientPreferences.get().applyProfileJson(preferences.getAsJsonObject());
             }
 
             ConfigManager.markDirty();

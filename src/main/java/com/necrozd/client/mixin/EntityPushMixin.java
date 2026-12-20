@@ -14,7 +14,7 @@ public class EntityPushMixin {
     @Inject(method = "pushAwayFrom", at = @At("HEAD"), cancellable = true)
     private void necrozd$cancelPush(Entity entity, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null) return;
+        if (client == null || client.player == null || client.world == null) return;
         Entity self = (Entity) (Object) this;
         if (self != client.player && entity != client.player) return;
         if (MixinHelper.isSettingEnabled("no_push", "entities")) ci.cancel();
@@ -23,7 +23,7 @@ public class EntityPushMixin {
     @Inject(method = "pushOutOfBlocks", at = @At("HEAD"), cancellable = true)
     private void necrozd$cancelBlockPush(double x, double y, double z, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.player == (Object) this
+        if (client != null && client.player != null && client.world != null && client.player == (Object) this
                 && MixinHelper.isSettingEnabled("no_push", "blocks")) {
             ci.cancel();
         }

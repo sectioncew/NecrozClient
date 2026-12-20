@@ -1,6 +1,7 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.misc.PacketLoggerModule;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientCommonNetworkHandler;
 import net.minecraft.network.packet.Packet;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +17,8 @@ public class PacketLoggerMixin {
             at = @At("HEAD")
     )
     private void necrozd$logPacket(Packet<?> packet, CallbackInfo ci) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null) return;
         PacketLoggerModule.log(packet);
     }
 }

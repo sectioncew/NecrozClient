@@ -18,6 +18,8 @@ public final class EspRenderer {
             if (ctx == null || ctx.matrixStack() == null || ctx.consumers() == null || ctx.camera() == null) {
                 return;
             }
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client == null || client.player == null || client.world == null) return;
             float tickDelta = ctx.tickCounter() == null ? 0.0F : ctx.tickCounter().getTickDelta(false);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);
@@ -32,7 +34,7 @@ public final class EspRenderer {
                 JumpCirclesModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
                 ChinaHatModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
                 ParticlesModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
-                WallhackModule.render(MinecraftClient.getInstance(), ctx.matrixStack(), ctx.camera(), tickDelta);
+                WallhackModule.render(client, ctx.matrixStack(), ctx.camera(), tickDelta);
                 BlockOverlayModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera());
                 if (ctx.consumers() instanceof VertexConsumerProvider.Immediate immediate) {
                     immediate.draw(RenderLayer.getDebugFilledBox());

@@ -16,13 +16,15 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
     private void necrozd$disableDamageCameraTilt(MatrixStack matrices, float tickDelta, CallbackInfo ci) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null) return;
         if (MixinHelper.isSettingEnabled("no_render", "camera_shake")) ci.cancel();
     }
 
     @Inject(method = "setPostProcessor", at = @At("HEAD"), cancellable = true)
     private void necrozd$hideNauseaAndBlindnessShader(Identifier processor, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null) return;
+        if (client == null || client.player == null || client.world == null) return;
 
         boolean hideNausea = MixinHelper.isSettingEnabled("no_render", "nausea")
                 && client.player.hasStatusEffect(StatusEffects.NAUSEA);

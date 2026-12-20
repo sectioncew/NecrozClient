@@ -14,7 +14,7 @@ public class ClientPlayerTickMixin {
     @Inject(method = "isUsingItem", at = @At("HEAD"), cancellable = true)
     private void necrozd$noUsingItemSlow(CallbackInfoReturnable<Boolean> cir) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null) return;
+        if (client == null || client.player == null || client.world == null) return;
         if ((Object) this != client.player) return;
         if (MixinHelper.isSettingEnabled("no_slow", "using_item")) {
             cir.setReturnValue(false);

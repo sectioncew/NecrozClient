@@ -1,0 +1,98 @@
+package com.necrozd.client.modules.misc;
+
+import com.necrozd.client.NecrozDLCClient;
+import com.necrozd.client.core.KeySetting;
+import com.necrozd.client.core.Module;
+import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.gui.ClickGuiScreen;
+import com.necrozd.client.gui.HudEditorScreen;
+import com.necrozd.client.util.Notifications;
+import com.necrozd.client.util.RotationManager;
+import com.necrozd.client.util.TargetTracker;
+import net.minecraft.client.MinecraftClient;
+import org.lwjgl.glfw.GLFW;
+
+public final class PanicModule extends Module {
+    private static volatile boolean panicking;
+    private static boolean recoveryKeyWasPressed;
+
+    private final KeySetting recoveryKey = add(new KeySetting(
+            "unpanic_key", "Unpanic Key", "Клавиша восстановления",
+            "Key that exits Panic mode.", "Клавиша выхода из режима Panic.",
+            GLFW.GLFW_KEY_F12));
+
+    public PanicModule() {
+        super("panic", "Panic", "Паника",
+                "Immediately disables active modules and blocks module keybinds.",
+                "Мгновенно отключает модули и блокирует их бинды.",
+                ModuleCategory.MISC, false);
+    }
+
+    public static boolean isPanicking() {
+        return panicking;
+    }
+
+    public static void activate() {
+        Module module = NecrozDLCClient.MODULES.byId("panic");
+        if (module != null && !module.isEnabled()) module.setEnabled(true);
+    }
+
+    public static void pollRecoveryKey(MinecraftClient client) {
+        if (!panicking || client == null || client.getWindow() == null) return;
+        Module module = NecrozDLCClient.MODULES.byId("panic");
+        if (!(module instanceof PanicModule panic)) return;
+
+        int key = panic.recoveryKey.getKeyCode();
+        boolean pressed = key >= GLFW.GLFW_KEY_SPACE
+                && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
+        if (pressed && !recoveryKeyWasPressed) panic.deactivate();
+        recoveryKeyWasPressed = pressed;
+    }
+
+    @Override
+    public void onEnable() {
+        if (panicking) return;
+        panicking = true;
+        MinecraftClient client = MinecraftClient.getInstance();
+        int recoveryCode = recoveryKey.getKeyCode();
+        recoveryKeyWasPressed = client != null && client.getWindow() != null
+                && recoveryCode >= GLFW.GLFW_KEY_SPACE
+                && GLFW.glfwGetKey(client.getWindow().getHandle(), recoveryCode) == GLFW.GLFW_PRESS;
+
+        for (Module module : NecrozDLCClient.MODULES.all()) {
+            if (module != this && module.isEnabled()) module.setEnabled(false);
+        }
+
+        if (client != null && (client.currentScreen instanceof ClickGuiScreen
+                || client.currentScreen instanceof HudEditorScreen)) {
+            client.setScreen(null);
+        }
+
+        RotationManager.reset();
+        TargetTracker.clear();
+        NecrozDLCClient.EVENTS.clear();
+        NecrozDLCClient.resetInputStates();
+        Notifications.dismissAll();
+    }
+
+    @Override
+    public void onDisable() {
+        panicking = false;
+        recoveryKeyWasPressed = false;
+        RotationManager.reset();
+        TargetTracker.clear();
+        NecrozDLCClient.resetInputStates();
+    }
+
+    @Override
+    public void onShutdown() {
+        if (isEnabled()) setEnabled(false);
+        else panicking = false;
+    }
+
+    private void deactivate() {
+        panicking = false;
+        setEnabled(false);
+        Notifications.dismissAll();
+    }
+}

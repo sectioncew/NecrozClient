@@ -377,7 +377,6 @@ public final class HudEditorScreen extends Screen {
             ClientPreferences prefs = ClientPreferences.get();
             prefs.setHudPosition(selected, prefs.hudX(selected, 0, screenWidth),
                     prefs.hudY(selected, 0, screenHeight), screenWidth, screenHeight);
-            prefs.flush(true);
             guideCenterX = guideCenterY = guideLeft = guideRight = guideTop = guideBottom = false;
         }
         return false;
@@ -396,7 +395,6 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-            ClientPreferences.get().flush(true);
             if (client != null) client.setScreen(null);
             return true;
         }

@@ -13,11 +13,16 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-
-/** Expanding gradient rings emitted when the local player jumps or lands. */
 public final class JumpCirclesModule extends Module {
+
+    private static final int CIRCLE_CAPACITY = 24;
+    private static final Object CIRCLE_LOCK = new Object();
+    private static final double[] CIRCLE_X = new double[CIRCLE_CAPACITY];
+    private static final double[] CIRCLE_Y = new double[CIRCLE_CAPACITY];
+    private static final double[] CIRCLE_Z = new double[CIRCLE_CAPACITY];
+    private static final long[] CIRCLE_TIME = new long[CIRCLE_CAPACITY];
+    private static int firstCircle;
+    private static int circleCount;
 
     private static volatile boolean active;
     private static volatile boolean onJump = true;
@@ -25,7 +30,6 @@ public final class JumpCirclesModule extends Module {
     private static volatile float duration = 0.65F;
     private static volatile float animationSpeed = 1.0F;
     private static volatile boolean useThemeColors = true;
-    private static final List<Circle> CIRCLES = new CopyOnWriteArrayList<>();
 
     private final BooleanSetting jumpOnly = add(new BooleanSetting("on_jump", "On Jump", "При прыжке",
             "Emit a ring when jumping instead of on landing.",
@@ -55,7 +59,7 @@ public final class JumpCirclesModule extends Module {
     @Override
     public void onEnable() {
         MinecraftClient client = MinecraftClient.getInstance();
-        sampledGround = client != null && client.player != null;
+        sampledGround = client != null && client.player != null && client.world != null;
         lastOnGround = sampledGround && client.player.isOnGround();
         sync();
     }
@@ -63,31 +67,56 @@ public final class JumpCirclesModule extends Module {
     @Override
     public void onDisable() {
         active = false;
-        CIRCLES.clear();
+        clear();
         sampledGround = false;
     }
 
     @Override
-    public void onShutdown() { onDisable(); }
+    public void onShutdown() {
+        onDisable();
+    }
+
+    @Override
+    public void onWorldChange() {
+        sampledGround = false;
+        clear();
+    }
 
     @Override
     public void onTick(MinecraftClient client) {
         sync();
         if (client == null || client.player == null || client.world == null) {
-            CIRCLES.clear();
+            clear();
             sampledGround = false;
             return;
         }
 
         long now = System.currentTimeMillis();
-        CIRCLES.removeIf(circle -> now - circle.createdAt >= duration * 1000.0F / animationSpeed);
-        while (CIRCLES.size() > 24) CIRCLES.remove(0);
-
+        long lifetime = Math.max(1L, Math.round(duration * 1000.0F / animationSpeed));
         boolean onGround = client.player.isOnGround();
-        if (sampledGround && onGround != lastOnGround && (onJump ? !onGround : onGround)) {
-            Vec3d pos = client.player.getPos();
-            CIRCLES.add(new Circle(new Vec3d(pos.x, pos.y + 0.04D, pos.z), now));
+
+        synchronized (CIRCLE_LOCK) {
+            while (circleCount > 0) {
+                int oldest = firstCircle;
+                if (now - CIRCLE_TIME[oldest] < lifetime) break;
+                firstCircle = (firstCircle + 1) % CIRCLE_CAPACITY;
+                circleCount--;
+            }
+
+            if (sampledGround && onGround != lastOnGround && (onJump ? !onGround : onGround)) {
+                if (circleCount == CIRCLE_CAPACITY) {
+                    firstCircle = (firstCircle + 1) % CIRCLE_CAPACITY;
+                    circleCount--;
+                }
+                int index = (firstCircle + circleCount) % CIRCLE_CAPACITY;
+                CIRCLE_X[index] = client.player.getX();
+                CIRCLE_Y[index] = client.player.getY() + 0.04D;
+                CIRCLE_Z[index] = client.player.getZ();
+                CIRCLE_TIME[index] = now;
+                circleCount++;
+            }
         }
+
         sampledGround = true;
         lastOnGround = onGround;
     }
@@ -101,43 +130,55 @@ public final class JumpCirclesModule extends Module {
         useThemeColors = themeColors.get();
     }
 
-    public static void clear() { CIRCLES.clear(); }
+    public static void clear() {
+        synchronized (CIRCLE_LOCK) {
+            firstCircle = 0;
+            circleCount = 0;
+        }
+    }
 
     public static void render(MatrixStack matrices, VertexConsumerProvider consumers, Camera camera, float tickDelta) {
-        if (!active || CIRCLES.isEmpty() || !WorldRenderUtil.ready(matrices, consumers, camera)) return;
+        if (!active || !WorldRenderUtil.ready(matrices, consumers, camera)) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.world == null || client.player == null) return;
 
-        Vec3d cam = camera.getPos();
+        Vec3d cameraPosition = camera.getPos();
+        double cameraX = cameraPosition.x;
+        double cameraY = cameraPosition.y;
+        double cameraZ = cameraPosition.z;
         MatrixStack.Entry entry = matrices.peek();
         VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
         long now = System.currentTimeMillis();
-        int segments = 48;
-        for (Circle circle : CIRCLES) {
-            float t = Easing.clamp01((float) (now - circle.createdAt + tickDelta * 50.0F)
-                    / (duration * 1000.0F / animationSpeed));
-            float ringRadius = radius * Easing.easeOutCubic(t);
-            float alpha = (1.0F - Easing.easeInCubic(t)) * 0.82F;
-            if (ringRadius < 0.05F || alpha <= 0.01F) continue;
-            double cx = circle.pos.x - cam.x;
-            double cy = circle.pos.y - cam.y;
-            double cz = circle.pos.z - cam.z;
+        long lifetime = Math.max(1L, Math.round(duration * 1000.0F / animationSpeed));
 
-            for (int i = 0; i < segments; i++) {
-                double a1 = i * Math.PI * 2.0D / segments;
-                double a2 = (i + 1) * Math.PI * 2.0D / segments;
-                double x1 = cx + Math.cos(a1) * ringRadius;
-                double z1 = cz + Math.sin(a1) * ringRadius;
-                double x2 = cx + Math.cos(a2) * ringRadius;
-                double z2 = cz + Math.sin(a2) * ringRadius;
-                float hue1 = (i / (float) segments + t * 0.18F) % 1.0F;
-                float hue2 = ((i + 1) / (float) segments + t * 0.18F) % 1.0F;
-                int color1 = useThemeColors ? WorldRenderUtil.themeColor(hue1) : gradient(hue1);
-                int color2 = useThemeColors ? WorldRenderUtil.themeColor(hue2) : gradient(hue2);
-                WorldRenderUtil.lineGradient(entry, lines, x1, cy, z1, x2, cy, z2,
-                        color1, color2, alpha * 0.13F, alpha * 0.28F);
-                WorldRenderUtil.lineGradient(entry, lines, x1, cy, z1, x2, cy, z2,
-                        color1, color2, alpha * 0.62F, alpha);
+        synchronized (CIRCLE_LOCK) {
+            int segments = 48;
+            for (int circle = 0; circle < circleCount; circle++) {
+                int index = (firstCircle + circle) % CIRCLE_CAPACITY;
+                float t = Easing.clamp01((float) (now - CIRCLE_TIME[index] + tickDelta * 50.0F) / lifetime);
+                float ringRadius = radius * Easing.easeOutCubic(t);
+                float alpha = (1.0F - Easing.easeInCubic(t)) * 0.82F;
+                if (ringRadius < 0.05F || alpha <= 0.01F) continue;
+
+                double cx = CIRCLE_X[index] - cameraX;
+                double cy = CIRCLE_Y[index] - cameraY;
+                double cz = CIRCLE_Z[index] - cameraZ;
+                for (int segment = 0; segment < segments; segment++) {
+                    double a1 = segment * Math.PI * 2.0D / segments;
+                    double a2 = (segment + 1) * Math.PI * 2.0D / segments;
+                    double x1 = cx + Math.cos(a1) * ringRadius;
+                    double z1 = cz + Math.sin(a1) * ringRadius;
+                    double x2 = cx + Math.cos(a2) * ringRadius;
+                    double z2 = cz + Math.sin(a2) * ringRadius;
+                    float hue1 = (segment / (float) segments + t * 0.18F) % 1.0F;
+                    float hue2 = ((segment + 1) / (float) segments + t * 0.18F) % 1.0F;
+                    int color1 = useThemeColors ? WorldRenderUtil.themeColor(hue1) : gradient(hue1);
+                    int color2 = useThemeColors ? WorldRenderUtil.themeColor(hue2) : gradient(hue2);
+                    WorldRenderUtil.lineGradient(entry, lines, x1, cy, z1, x2, cy, z2,
+                            color1, color2, alpha * 0.13F, alpha * 0.28F);
+                    WorldRenderUtil.lineGradient(entry, lines, x1, cy, z1, x2, cy, z2,
+                            color1, color2, alpha * 0.62F, alpha);
+                }
             }
         }
     }
@@ -148,6 +189,4 @@ public final class JumpCirclesModule extends Module {
         int b = Math.round(255 + (195 - 255) * t);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
-
-    private record Circle(Vec3d pos, long createdAt) { }
 }

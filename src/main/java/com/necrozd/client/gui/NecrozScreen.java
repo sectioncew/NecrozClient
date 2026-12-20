@@ -315,7 +315,6 @@ public final class NecrozScreen extends NecrozBaseScreen {
         Theme[] themes = Theme.values();
         for (int i = 0; i < themes.length; i++) {
             if (Gui.inside(x, y, swatchStartX + i * 10, swatchY, 8, 8)) {
-                ThemeManager.set(themes[i]);
                 ClientPreferences.get().setTheme(themes[i]);
                 Notifications.ok(Lang.get("Theme: " + themes[i].name, "Тема: " + themes[i].name));
                 return true;

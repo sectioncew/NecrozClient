@@ -33,7 +33,8 @@ public abstract class KeyboardInputMixin {
     @Inject(method = "tick", at = @At("HEAD"))
     private void necrozd$enableGuiMovement(CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (!GuiMoveModule.shouldApply(client) || client.getWindow() == null) return;
+        if (client == null || client.player == null || client.world == null
+                || !GuiMoveModule.shouldApply(client) || client.getWindow() == null) return;
 
         long window = client.getWindow().getHandle();
 

@@ -1,6 +1,7 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.util.RotationManager;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
 import net.minecraft.world.BlockView;
@@ -19,13 +20,14 @@ public abstract class CameraMixin {
     @Inject(method = "update", at = @At("TAIL"))
     private void necrozd$applySmoothAuraRotation(BlockView area, Entity focusedEntity, boolean thirdPerson,
                                                  boolean inverseView, float tickDelta, CallbackInfo ci) {
-        // Apply only for the local player's camera to avoid touching other camera contexts.
-        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
-        if (mc == null || mc.player == null || focusedEntity != mc.player) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null
+                || focusedEntity != client.player) {
+            return;
+        }
 
-        float[] rot = RotationManager.getCameraRotation(mc.player.getYaw(), mc.player.getPitch());
-        if (rot != null) {
-            this.setRotation(rot[0], rot[1]);
+        if (RotationManager.updateCameraRotation(client.player.getYaw(), client.player.getPitch())) {
+            setRotation(RotationManager.cameraYaw(), RotationManager.cameraPitch());
         }
     }
 }

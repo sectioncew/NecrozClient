@@ -23,13 +23,30 @@ public final class Commands {
 
     public static void registerAll() {
 
-        // ===== .cfg =====
+        CommandManager.register(new Command("panic", "panic",
+                "Disable active modules and block module keybinds until recovery key is pressed.",
+                "Отключить активные модули до нажатия клавиши восстановления.") {
+            @Override
+            public void execute(String[] args) {
+                com.necrozd.client.modules.misc.PanicModule.activate();
+            }
+        });
+
+        CommandManager.register(new Command("unload", "unload",
+                "Alias for Panic mode.", "Псевдоним режима Panic.") {
+            @Override
+            public void execute(String[] args) {
+                com.necrozd.client.modules.misc.PanicModule.activate();
+            }
+        });
+
+        // ===== .config =====
         // "profile" and "config" are aliases of one storage implementation.
         // Previously two managers wrote to the same directory with different
         // formats, so saving a "config" could silently clobber a "profile".
-        CommandManager.register(new Command("cfg",
-                "cfg <profile|config> <list|save|load|remove|rename> [name] [newName]",
-                "Manage configurations and profiles", "Управление конфигурациями и профилями", "config") {
+        CommandManager.register(new Command("config",
+                "config <profile|config> <list|save|load|remove|rename> [name] [newName]",
+                "Manage configurations and profiles", "Управление конфигурациями и профилями", "cfg") {
             @Override
             public void execute(String[] args) {
                 if (args == null || args.length < 2) {

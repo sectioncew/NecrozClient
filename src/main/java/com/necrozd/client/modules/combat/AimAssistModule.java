@@ -76,6 +76,11 @@ public final class AimAssistModule extends Module {
     }
 
     @Override
+    public void onWorldChange() {
+        TargetTracker.clearAim();
+    }
+
+    @Override
     public void onTick(MinecraftClient client) {
         if (client == null || client.player == null || client.world == null || client.currentScreen != null
                 || (requireClick.get() && !client.options.attackKey.isPressed())

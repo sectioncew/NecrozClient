@@ -22,7 +22,7 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
     private final Map<String, Setting> settings = new LinkedHashMap<>();
     private volatile List<Setting> settingsView = List.of();
 
-    private boolean enabled;
+    private volatile boolean enabled;
     private Runnable changeListener;
 
     protected Module(String id, String nameEn, String nameRu, String descEn, String descRu,
@@ -74,7 +74,7 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
         return enabled;
     }
 
-    public final void setEnabled(boolean value) {
+    public final synchronized void setEnabled(boolean value) {
         if (enabled == value) {
             return;
         }
@@ -87,15 +87,23 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
                 onDisable();
             }
         } catch (Exception e) {
-            enabled = previous;
-            NecrozDLCClient.LOGGER.error("[necrozd] {} failed for module '{}', state reverted",
-                    value ? "onEnable" : "onDisable", id, e);
+            enabled = value ? previous : false;
+            NecrozDLCClient.LOGGER.error("[necrozd] {} failed for module '{}', state {}",
+                    value ? "onEnable" : "onDisable", id,
+                    value ? "reverted" : "forced disabled", e);
         }
         // A reverted lifecycle callback is not a state change: do not persist it.
-        if (enabled != previous) notifyChanged();
+        if (enabled != previous) {
+            notifyChanged();
+            net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+            if (client != null && client.player != null && client.world != null
+                    && com.necrozd.client.modules.hud.HudModule.moduleNotificationsEnabled()) {
+                com.necrozd.client.util.Notifications.info(getName() + (enabled ? " enabled" : " disabled"));
+            }
+        }
     }
 
-    public final void toggle() {
+    public final synchronized void toggle() {
         setEnabled(!enabled);
     }
 
@@ -171,6 +179,9 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
 
     @Override
     public void onDisable() {
+    }
+
+    public void onWorldChange() {
     }
 
     @Override

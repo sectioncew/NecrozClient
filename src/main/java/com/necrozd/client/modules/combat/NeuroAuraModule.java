@@ -308,12 +308,23 @@ public final class NeuroAuraModule extends Module {
         return (float) Math.toDegrees(Math.acos(MathHelper.clamp(dot, -1.0D, 1.0D)));
     }
 
+    @Override
+    public void onWorldChange() {
+        resetState();
+    }
+
     private void resetState() {
         target = null;
         targetAge = 0;
+        nextClickTick = 0;
+        aimPointRefresh = 0;
+        bigTurnCooldown = 0;
         velYaw = 0.0D;
         velPitch = 0.0D;
-        bigTurnCooldown = 0;
+        yawNoise = 0.0F;
+        pitchNoise = 0.0F;
+        serverYaw = 0.0F;
+        serverPitch = 0.0F;
         TargetTracker.clearAura();
     }
 

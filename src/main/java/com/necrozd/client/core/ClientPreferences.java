@@ -34,8 +34,6 @@ public final class ClientPreferences {
     private final Map<String, Object> data = new LinkedHashMap<>();
     private Path configFile;
     private boolean dirty = false;
-    private long lastSaveMs;
-    private static final long SAVE_DEBOUNCE_MS = 750L;
     private static final int HUD_LAYOUT_VERSION = 2;
 
     public record HudPosition(double x, double y) { }
@@ -102,7 +100,7 @@ public final class ClientPreferences {
         if (t != null) {
             setThemeTransient(t);
             dirty = true;
-            save();
+            markDirty();
         }
     }
 
@@ -114,14 +112,14 @@ public final class ClientPreferences {
         if ("ru_ru".equals(lang) || "en_us".equals(lang)) {
             language = lang;
             Lang.setRussian("ru_ru".equals(lang));
-            save();
+            markDirty();
         }
     }
 
     public void setGuiScale(double value) {
         if (Double.isFinite(value)) {
             scale = Math.max(0.85, Math.min(1.30, value));
-            save();
+            markDirty();
         }
     }
 
@@ -129,7 +127,7 @@ public final class ClientPreferences {
         Theme next = ThemeManager.next();
         themeId = next.id;
         dirty = true;
-        save();
+        markDirty();
     }
 
     public void nextLanguage() {
@@ -141,7 +139,7 @@ public final class ClientPreferences {
         else if (scale >= 1.05) scale = 1.20;
         else if (scale >= 0.95) scale = 1.05;
         else scale = 0.95;
-        save();
+        markDirty();
     }
 
     /** Source-of-truth theme for modern GUI/HUD code. */
@@ -172,20 +170,18 @@ public final class ClientPreferences {
         double nx = Math.max(0.0, Math.min(1.0, x / (double) Math.max(1, screenWidth)));
         double ny = Math.max(0.0, Math.min(1.0, y / (double) Math.max(1, screenHeight)));
         hudPositions.put(id, new HudPosition(nx, ny));
-        // Transient moves are in-memory only. The drag editor commits with
-        // setHudPosition()/flush(true) on release, so tick-time autosave must
-        // not write intermediate positions to disk.
+        dirty = true;
     }
 
     public void setHudPosition(String id, int x, int y, int screenWidth, int screenHeight) {
         setHudPositionTransient(id, x, y, screenWidth, screenHeight);
-        save();
+        markDirty();
     }
 
     public void resetHudPositions() {
         hudPositions.clear();
         hudScales.clear();
-        save();
+        markDirty();
     }
 
     /** Clears saved position and scale for one widget only. */
@@ -193,7 +189,7 @@ public final class ClientPreferences {
         if (id == null || id.isEmpty()) return;
         hudPositions.remove(id);
         hudScales.remove(id);
-        save();
+        markDirty();
     }
 
     // ===== Translations =====
@@ -373,10 +369,135 @@ public final class ClientPreferences {
                 hudPositions.remove("hud");
                 hudPositions.remove("array_list");
                 hudPositions.remove("keystrokes");
-                save();
+                markDirty();
             }
         } catch (Exception exception) {
             LOGGER.warn("UI preferences could not be loaded; defaults will be used.", exception);
+        }
+    }
+
+    private void markDirty() {
+        dirty = true;
+    }
+
+    public JsonObject toProfileJson() {
+        JsonObject json = new JsonObject();
+        json.addProperty("theme", ThemeManager.current().id);
+        json.addProperty("language", language);
+        json.addProperty("scale", scale);
+        json.addProperty("hudLayoutVersion", HUD_LAYOUT_VERSION);
+
+        JsonObject hud = new JsonObject();
+        hudPositions.forEach((id, position) -> {
+            JsonObject point = new JsonObject();
+            point.addProperty("x", position.x());
+            point.addProperty("y", position.y());
+            hud.add(id, point);
+        });
+        json.add("hud", hud);
+
+        JsonObject scales = new JsonObject();
+        hudScales.forEach(scales::addProperty);
+        json.add("hudScale", scales);
+
+        if (!data.isEmpty()) {
+            JsonObject dataObject = new JsonObject();
+            for (Map.Entry<String, Object> entry : data.entrySet()) {
+                Object value = entry.getValue();
+                if (value instanceof Boolean bool) dataObject.addProperty(entry.getKey(), bool);
+                else if (value instanceof Number number) dataObject.addProperty(entry.getKey(), number);
+                else if (value instanceof String string) dataObject.addProperty(entry.getKey(), string);
+            }
+            json.add("data", dataObject);
+        }
+        return json;
+    }
+
+    public void applyProfileJson(JsonObject json) {
+        if (json == null) return;
+        try {
+            JsonElement themeElement = json.get("theme");
+            if (themeElement != null && themeElement.isJsonPrimitive()) {
+                Theme theme = Theme.byId(themeElement.getAsString());
+                themeId = theme.id;
+                ThemeManager.set(theme);
+            }
+
+            JsonElement languageElement = json.get("language");
+            if (languageElement != null && languageElement.isJsonPrimitive()) {
+                String value = languageElement.getAsString();
+                if ("ru_ru".equals(value) || "en_us".equals(value)) {
+                    language = value;
+                    Lang.setRussian("ru_ru".equals(value));
+                }
+            }
+
+            JsonElement scaleElement = json.get("scale");
+            if (scaleElement != null && scaleElement.isJsonPrimitive()) {
+                double value = scaleElement.getAsDouble();
+                if (Double.isFinite(value)) scale = Math.max(0.85, Math.min(1.30, value));
+            }
+
+            hudPositions.clear();
+            JsonElement hudElement = json.get("hud");
+            if (hudElement != null && hudElement.isJsonObject()) {
+                JsonObject hud = hudElement.getAsJsonObject();
+                for (String id : hud.keySet()) {
+                    if (!id.matches("[a-z0-9_]+")) continue;
+                    JsonElement pointElement = hud.get(id);
+                    if (pointElement == null || !pointElement.isJsonObject()) continue;
+                    JsonObject point = pointElement.getAsJsonObject();
+                    if (!point.has("x") || !point.has("y")) continue;
+                    double x = point.get("x").getAsDouble();
+                    double y = point.get("y").getAsDouble();
+                    if (Double.isFinite(x) && Double.isFinite(y)) {
+                        hudPositions.put(id, new HudPosition(
+                                Math.max(0.0, Math.min(1.0, x)),
+                                Math.max(0.0, Math.min(1.0, y))));
+                    }
+                }
+            }
+
+            hudScales.clear();
+            JsonElement scalesElement = json.get("hudScale");
+            if (scalesElement != null && scalesElement.isJsonObject()) {
+                JsonObject scales = scalesElement.getAsJsonObject();
+                for (String id : scales.keySet()) {
+                    if (!id.matches("[a-z0-9_]+")) continue;
+                    JsonElement valueElement = scales.get(id);
+                    if (valueElement == null || !valueElement.isJsonPrimitive()) continue;
+                    double value = valueElement.getAsDouble();
+                    if (Double.isFinite(value)) {
+                        hudScales.put(id, Math.max(0.60, Math.min(1.80, value)));
+                    }
+                }
+            }
+
+            data.clear();
+            JsonElement dataElement = json.get("data");
+            if (dataElement != null && dataElement.isJsonObject()) {
+                JsonObject values = dataElement.getAsJsonObject();
+                for (String id : values.keySet()) {
+                    if (!id.matches("[a-z0-9_]+")) continue;
+                    JsonElement value = values.get(id);
+                    if (value == null || !value.isJsonPrimitive()) continue;
+                    if (value.getAsJsonPrimitive().isBoolean()) data.put(id, value.getAsBoolean());
+                    else if (value.getAsJsonPrimitive().isNumber()) data.put(id, value.getAsNumber());
+                    else if (value.getAsJsonPrimitive().isString()) data.put(id, value.getAsString());
+                }
+            }
+
+            JsonElement layoutElement = json.get("hudLayoutVersion");
+            if (layoutElement != null && layoutElement.isJsonPrimitive()
+                    && layoutElement.getAsInt() < HUD_LAYOUT_VERSION) {
+                hudPositions.remove("hud");
+                hudPositions.remove("array_list");
+                hudPositions.remove("keystrokes");
+            }
+            dirty = true;
+        } catch (RuntimeException exception) {
+            LOGGER.warn("Profile UI preferences were partially invalid; valid values were retained.", exception);
+            dirty = true;
         }
     }
 
@@ -385,44 +506,13 @@ public final class ClientPreferences {
         Path temporary = configFile.resolveSibling(configFile.getFileName() + ".tmp");
         try {
             Files.createDirectories(configFile.getParent());
-            JsonObject json = new JsonObject();
-            json.addProperty("theme", ThemeManager.current().id);
-            json.addProperty("language", language);
-            json.addProperty("scale", scale);
-            json.addProperty("hudLayoutVersion", HUD_LAYOUT_VERSION);
-
-            JsonObject hud = new JsonObject();
-            hudPositions.forEach((id, position) -> {
-                JsonObject point = new JsonObject();
-                point.addProperty("x", position.x());
-                point.addProperty("y", position.y());
-                hud.add(id, point);
-            });
-            json.add("hud", hud);
-
-            JsonObject scales = new JsonObject();
-            hudScales.forEach(scales::addProperty);
-            json.add("hudScale", scales);
-
-            if (!data.isEmpty()) {
-                JsonObject dataObj = new JsonObject();
-                for (Map.Entry<String, Object> entry : data.entrySet()) {
-                    Object v = entry.getValue();
-                    if (v instanceof Boolean b) dataObj.addProperty(entry.getKey(), b);
-                    else if (v instanceof Number n) dataObj.addProperty(entry.getKey(), n);
-                    else if (v instanceof String s) dataObj.addProperty(entry.getKey(), s);
-                }
-                json.add("data", dataObj);
-            }
-
-            Files.writeString(temporary, GSON.toJson(json), StandardCharsets.UTF_8);
+            Files.writeString(temporary, GSON.toJson(toProfileJson()), StandardCharsets.UTF_8);
             try {
                 Files.move(temporary, configFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
                 Files.move(temporary, configFile, StandardCopyOption.REPLACE_EXISTING);
             }
             dirty = false;
-            lastSaveMs = System.currentTimeMillis();
         } catch (IOException exception) {
             LOGGER.error("Could not save UI preferences.", exception);
             try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
@@ -430,9 +520,7 @@ public final class ClientPreferences {
     }
 
     public void flush(boolean force) {
-        if (!dirty && !force) return;
-        if (!force && System.currentTimeMillis() - lastSaveMs < SAVE_DEBOUNCE_MS) return;
-        save();
+        if (force && dirty) save();
     }
 
     public boolean isDirty() { return dirty; }

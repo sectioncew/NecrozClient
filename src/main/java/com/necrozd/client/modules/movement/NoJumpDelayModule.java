@@ -40,7 +40,8 @@ public final class NoJumpDelayModule extends Module {
     }
 
     public static boolean shouldApply(net.minecraft.entity.Entity entity) {
-        return active && entity instanceof net.minecraft.client.network.ClientPlayerEntity
-                && (!onGroundOnly || entity.isOnGround());
+        MinecraftClient client = MinecraftClient.getInstance();
+        return active && client != null && client.player != null && client.world != null
+                && entity == client.player && (!onGroundOnly || entity.isOnGround());
     }
 }

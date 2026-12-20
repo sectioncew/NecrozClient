@@ -127,9 +127,10 @@ public final class ModuleManager {
     }
 
     public void tickAll(MinecraftClient client) {
-        if (client == null) return;
+        if (client == null || client.player == null || client.world == null) return;
         ensureSnapshots();
         for (Module module : tickView) {
+            if (!module.isEnabled()) continue;
             try {
                 module.onTick(client);
             } catch (Exception e) {
@@ -152,6 +153,7 @@ public final class ModuleManager {
         int screenWidth = context.getScaledWindowWidth();
         int screenHeight = context.getScaledWindowHeight();
         for (Module module : renderView) {
+            if (!module.isEnabled()) continue;
             try {
                 renderWidget(context, tickCounter, module, preferences, screenWidth, screenHeight);
             } catch (Exception e) {
@@ -215,6 +217,16 @@ public final class ModuleManager {
             box.scale = scale;
         } else {
             box.valid = false;
+        }
+    }
+
+    public void onWorldChange() {
+        for (Module module : allView) {
+            try {
+                module.onWorldChange();
+            } catch (Exception e) {
+                NecrozDLCClient.LOGGER.error("[necrozd] module '{}' failed during world transition", module.getId(), e);
+            }
         }
     }
 

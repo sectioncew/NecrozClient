@@ -11,21 +11,25 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/** Time-faded path behind the local player, sampled without touching world state. */
 public final class TrailsModule extends Module {
+
+    private static final int CAPACITY = 160;
+    private static final Object LOCK = new Object();
+    private static final double[] X = new double[CAPACITY];
+    private static final double[] Y = new double[CAPACITY];
+    private static final double[] Z = new double[CAPACITY];
+    private static final long[] TIME = new long[CAPACITY];
+    private static int first;
+    private static int count;
 
     private static volatile boolean active;
     private static volatile long lifetimeMs = 2600L;
     private static volatile float animationSpeed = 1.0F;
     private static volatile float trailSize = 0.035F;
     private static volatile boolean useThemeColors = true;
-    private static final Object LOCK = new Object();
-    private static final List<Point> POINTS = new ArrayList<>();
 
     private final NumberSetting duration = add(NumberSetting.ofDouble("duration", "Trail Duration", "Длительность",
             "How long the trail remains visible.", "Как долго остаётся видимым след.",
@@ -50,39 +54,69 @@ public final class TrailsModule extends Module {
     @Override
     public void onEnable() {
         active = true;
-        synchronized (LOCK) { POINTS.clear(); }
+        clear();
     }
 
     @Override
     public void onDisable() {
         active = false;
-        synchronized (LOCK) { POINTS.clear(); }
+        clear();
     }
 
     @Override
-    public void onShutdown() { onDisable(); }
+    public void onShutdown() {
+        onDisable();
+    }
+
+    @Override
+    public void onWorldChange() {
+        clear();
+    }
 
     @Override
     public void onTick(MinecraftClient client) {
         active = isEnabled();
-        lifetimeMs = Math.round(duration.get() * 1000.0D);
+        lifetimeMs = Math.max(1L, Math.round(duration.get() * 1000.0D));
         animationSpeed = (float) speed.get();
         trailSize = (float) size.get();
         useThemeColors = themeColors.get();
+
         if (client == null || client.player == null || client.world == null) {
-            synchronized (LOCK) { POINTS.clear(); }
+            clear();
             return;
         }
 
         long now = System.currentTimeMillis();
-        Vec3d position = client.player.getPos().add(0.0D, 0.08D, 0.0D);
+        double x = client.player.getX();
+        double y = client.player.getY() + 0.08D;
+        double z = client.player.getZ();
+
         synchronized (LOCK) {
-            POINTS.removeIf(point -> now - point.time >= lifetimeMs);
-            Point last = POINTS.isEmpty() ? null : POINTS.get(POINTS.size() - 1);
-            if (last == null || last.pos.squaredDistanceTo(position) >= 0.0036D) {
-                POINTS.add(new Point(position, now));
+            while (count > 0 && now - TIME[first] >= lifetimeMs) {
+                first = (first + 1) % CAPACITY;
+                count--;
             }
-            while (POINTS.size() > 160) POINTS.remove(0);
+
+            int last = count == 0 ? -1 : (first + count - 1) % CAPACITY;
+            if (last < 0 || distanceSquared(X[last], Y[last], Z[last], x, y, z) >= 0.0036D) {
+                if (count == CAPACITY) {
+                    first = (first + 1) % CAPACITY;
+                    count--;
+                }
+                int index = (first + count) % CAPACITY;
+                X[index] = x;
+                Y[index] = y;
+                Z[index] = z;
+                TIME[index] = now;
+                count++;
+            }
+        }
+    }
+
+    public static void clear() {
+        synchronized (LOCK) {
+            first = 0;
+            count = 0;
         }
     }
 
@@ -91,40 +125,71 @@ public final class TrailsModule extends Module {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null) return;
 
-        List<Point> snapshot;
-        synchronized (LOCK) { snapshot = new ArrayList<>(POINTS); }
-        Vec3d smoothPlayerPos = client.player.getLerpedPos(tickDelta).add(0.0D, 0.08D, 0.0D);
+        Vec3d cameraPosition = camera.getPos();
+        double cameraX = cameraPosition.x;
+        double cameraY = cameraPosition.y;
+        double cameraZ = cameraPosition.z;
+        double smoothX = MathHelper.lerp(tickDelta, client.player.lastRenderX, client.player.getX());
+        double smoothY = MathHelper.lerp(tickDelta, client.player.lastRenderY, client.player.getY()) + 0.08D;
+        double smoothZ = MathHelper.lerp(tickDelta, client.player.lastRenderZ, client.player.getZ());
         long now = System.currentTimeMillis();
-        if (!snapshot.isEmpty()) {
-            Point last = snapshot.get(snapshot.size() - 1);
-            if (last.pos.squaredDistanceTo(smoothPlayerPos) > 0.0004D) {
-                snapshot.add(new Point(smoothPlayerPos, now));
-            }
-        }
-        if (snapshot.size() < 2) return;
-
-        Vec3d cam = camera.getPos();
         MatrixStack.Entry entry = matrices.peek();
         VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
-        for (int i = 1; i < snapshot.size(); i++) {
-            Point from = snapshot.get(i - 1);
-            Point to = snapshot.get(i);
-            float age = Easing.clamp01((float) (now - to.time) * animationSpeed / Math.max(1L, lifetimeMs));
-            float fade = (1.0F - Easing.easeInCubic(age))
-                    * (0.82F + 0.18F * (float) Math.sin(now / 310.0D * animationSpeed));
-            float along = (float) i / (snapshot.size() - 1);
-            float hue = (along + (float) (now / 12000.0D * animationSpeed)) % 1.0F;
-            int color1 = useThemeColors ? WorldRenderUtil.themeColor(hue) : mix(0xFF61D8C2, 0xFFFF78B7, along);
-            int color2 = useThemeColors ? WorldRenderUtil.themeColor((hue + 0.08F) % 1.0F) : color1;
-            double x1 = from.pos.x - cam.x, y1 = from.pos.y - cam.y, z1 = from.pos.z - cam.z;
-            double x2 = to.pos.x - cam.x, y2 = to.pos.y - cam.y, z2 = to.pos.z - cam.z;
-            WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
-                    color1, color2, fade * 0.14F, fade * 0.36F);
-            WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
-                    color1, color2, fade * 0.48F, fade * 0.88F);
-            WorldRenderUtil.line(entry, lines, x1, y1 + trailSize, z1, x2, y2 + trailSize, z2, color1, fade * 0.2F);
-            WorldRenderUtil.line(entry, lines, x1, y1 - trailSize, z1, x2, y2 - trailSize, z2, color2, fade * 0.2F);
+
+        synchronized (LOCK) {
+            if (count < 1) return;
+            int last = (first + count - 1) % CAPACITY;
+            boolean appendCurrent = distanceSquared(X[last], Y[last], Z[last],
+                    smoothX, smoothY, smoothZ) > 0.0004D;
+            int totalSegments = count - 1 + (appendCurrent ? 1 : 0);
+            if (totalSegments < 1) return;
+
+            int previous = first;
+            int segment = 0;
+            for (int i = 1; i < count; i++) {
+                int current = (first + i) % CAPACITY;
+                segment++;
+                drawSegment(entry, lines,
+                        X[previous] - cameraX, Y[previous] - cameraY, Z[previous] - cameraZ,
+                        X[current] - cameraX, Y[current] - cameraY, Z[current] - cameraZ,
+                        TIME[current], now, segment, totalSegments);
+                previous = current;
+            }
+
+            if (appendCurrent) {
+                segment++;
+                drawSegment(entry, lines,
+                        X[last] - cameraX, Y[last] - cameraY, Z[last] - cameraZ,
+                        smoothX - cameraX, smoothY - cameraY, smoothZ - cameraZ,
+                        now, now, segment, totalSegments);
+            }
         }
+    }
+
+    private static void drawSegment(MatrixStack.Entry entry, VertexConsumer lines,
+                                    double x1, double y1, double z1, double x2, double y2, double z2,
+                                    long pointTime, long now, int segment, int totalSegments) {
+        float age = Easing.clamp01((float) (now - pointTime) * animationSpeed / Math.max(1L, lifetimeMs));
+        float fade = (1.0F - Easing.easeInCubic(age))
+                * (0.82F + 0.18F * (float) Math.sin(now / 310.0D * animationSpeed));
+        float along = segment / (float) totalSegments;
+        float hue = (along + (float) (now / 12000.0D * animationSpeed)) % 1.0F;
+        int color1 = useThemeColors ? WorldRenderUtil.themeColor(hue) : mix(0xFF61D8C2, 0xFFFF78B7, along);
+        int color2 = useThemeColors ? WorldRenderUtil.themeColor((hue + 0.08F) % 1.0F) : color1;
+
+        WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
+                color1, color2, fade * 0.14F, fade * 0.36F);
+        WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
+                color1, color2, fade * 0.48F, fade * 0.88F);
+        WorldRenderUtil.line(entry, lines, x1, y1 + trailSize, z1, x2, y2 + trailSize, z2, color1, fade * 0.2F);
+        WorldRenderUtil.line(entry, lines, x1, y1 - trailSize, z1, x2, y2 - trailSize, z2, color2, fade * 0.2F);
+    }
+
+    private static double distanceSquared(double x1, double y1, double z1, double x2, double y2, double z2) {
+        double dx = x1 - x2;
+        double dy = y1 - y2;
+        double dz = z1 - z2;
+        return dx * dx + dy * dy + dz * dz;
     }
 
     private static int mix(int from, int to, float t) {
@@ -133,6 +198,4 @@ public final class TrailsModule extends Module {
         int b = Math.round((from & 0xFF) + ((to & 0xFF) - (from & 0xFF)) * t);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
-
-    private record Point(Vec3d pos, long time) { }
 }

@@ -57,6 +57,13 @@ public final class CommandManager {
         // tokens for it. Swallow it locally instead of throwing out of the
         // ALLOW_CHAT callback (which would break chat sending).
         if (parts.length == 0) return true;
+        if (com.necrozd.client.modules.misc.PanicModule.isPanicking()
+                && !"help".equalsIgnoreCase(parts[0])
+                && !"panic".equalsIgnoreCase(parts[0])
+                && !"unload".equalsIgnoreCase(parts[0])) {
+            Notifications.warn("Panic mode active. Press the recovery key to restore the client.");
+            return true;
+        }
         Command command = find(parts[0]);
         if (command == null) {
             Notifications.error("Unknown command: " + parts[0]);

@@ -19,7 +19,8 @@ public abstract class HitBoxesMixin {
         if (!MixinHelper.isEnabled("hitboxes")) return;
         Entity entity = (Entity) (Object) this;
         MinecraftClient client = MinecraftClient.getInstance();
-        if (entity == null || entity == client.player) return;
+        if (client == null || client.player == null || client.world == null
+                || entity == null || entity == client.player) return;
         if (HitBoxesModule.playersOnly && !(entity instanceof PlayerEntity)) return;
         double amount = HitBoxesModule.expansion;
         if (amount > 0.0D) cir.setReturnValue(cir.getReturnValue().expand(amount));
