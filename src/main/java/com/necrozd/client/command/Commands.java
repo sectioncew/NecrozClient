@@ -124,6 +124,35 @@ public final class Commands {
                     }
                     CommandManager.info("." + command.usage());
                     CommandManager.info(command.description());
+                    switch (command.name()) {
+                        case "cfg" -> {
+                            CommandManager.info(".cfg save <name> — save modules, settings, binds, HUD and theme.");
+                            CommandManager.info(".cfg load <name> — validate and apply a profile.");
+                            CommandManager.info(".cfg delete <name> | list | dir | reset");
+                            CommandManager.info("Example: .cfg save pvp");
+                        }
+                        case "friend", "staff" -> {
+                            CommandManager.info("." + command.name() + " add <nick> | remove <nick> | list | clear");
+                            CommandManager.info("Example: ." + command.name() + " add PlayerName");
+                        }
+                        case "macros" -> {
+                            CommandManager.info(".macros add <name> <key> <text or /command>");
+                            CommandManager.info(".macros remove <name> | list | clear");
+                            CommandManager.info("Example: .macros add lobby F6 /lobby");
+                        }
+                        case "gps" -> {
+                            CommandManager.info(".gps add <name> [x y z] | remove <name> | set <name>");
+                            CommandManager.info(".gps off | list");
+                            CommandManager.info("Example: .gps add base");
+                        }
+                        case "spec" -> CommandManager.info(".spec <online player> | .spec off");
+                        case "bind" -> {
+                            CommandManager.info(".bind <module> <key|none> | .bind list | .bind clear");
+                            CommandManager.info("Keys: A-Z, 0-9, F1-F12, MOUSE3/4/5, RSHIFT.");
+                        }
+                        default -> {
+                        }
+                    }
                     return;
                 }
 
