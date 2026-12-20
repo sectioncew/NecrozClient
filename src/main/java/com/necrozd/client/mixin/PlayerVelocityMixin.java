@@ -16,7 +16,8 @@ public class PlayerVelocityMixin {
     @Inject(method = "onEntityVelocityUpdate", at = @At("TAIL"))
     private void necrozd$adjustVelocity(EntityVelocityUpdateS2CPacket packet, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || packet.getEntityId() != client.player.getId()) return;
+        if (client == null || client.player == null || client.world == null
+                || packet.getEntityId() != client.player.getId()) return;
         if (MixinHelper.isEnabled("velocity", "antikb", "anti_knockback")) {
             VelocityModule.onVelocityApplied(client.player);
         }
