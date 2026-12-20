@@ -279,6 +279,19 @@ public final class ClientPreferences {
         return defaultValue;
     }
 
+    public void resetDefaults() {
+        themeId = Theme.MIDNIGHT.id;
+        language = "en_us";
+        scale = 1.0;
+        hudPositions.clear();
+        hudScales.clear();
+        data.clear();
+        ThemeManager.set(Theme.MIDNIGHT);
+        Lang.setRussian(false);
+        dirty = true;
+        markDirty();
+    }
+
     // ===== Load / Save =====
     public void load() {
         if (configFile == null || !Files.isRegularFile(configFile)) return;
