@@ -201,4 +201,10 @@ public final class PotionHudModule extends Module {
         }
         return String.format(Locale.ROOT, "%ds", seconds);
     }
+    @Override
+    public void onDisable() {
+        activeEffects.clear();
+        lastFrameNs = 0L;
+    }
+
 }
