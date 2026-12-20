@@ -82,6 +82,91 @@ public final class CommandManager {
         return true;
     }
 
+    /** Returns the next Tab completion as a complete chat-field value, or null. */
+    public static String complete(String input) {
+        if (input == null || !input.startsWith(PREFIX)
+                || com.necrozd.client.modules.misc.PanicModule.isPanicking()) return null;
+        String body = input.substring(1);
+        boolean trailingSpace = !body.isEmpty() && Character.isWhitespace(body.charAt(body.length() - 1));
+        String[] tokens = body.trim().isEmpty() ? new String[0] : body.trim().split("\\s+");
+        int argumentIndex = trailingSpace ? tokens.length : tokens.length - 1;
+        String partial = trailingSpace || tokens.length == 0 ? "" : tokens[tokens.length - 1];
+        String commandName = tokens.length == 0 ? "" : tokens[0];
+        List<String> candidates = new ArrayList<>();
+
+        if (tokens.length == 0 || (tokens.length == 1 && !trailingSpace)) {
+            for (Command command : all()) {
+                candidates.add(command.name());
+                candidates.addAll(command.aliases());
+            }
+        } else {
+            String normalized = commandName.toLowerCase(java.util.Locale.ROOT);
+            if ("cfg".equals(normalized) || "config".equals(normalized)) {
+                if (argumentIndex <= 1) candidates.addAll(List.of("save", "load", "delete", "list", "dir", "reset"));
+                else if (argumentIndex == 2 && tokens.length > 1
+                        && ("load".equalsIgnoreCase(tokens[1]) || "delete".equalsIgnoreCase(tokens[1]))) {
+                    candidates.addAll(com.necrozd.client.core.ConfigProfilesManager.list());
+                }
+            } else if ("friend".equals(normalized) || "staff".equals(normalized)) {
+                if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "list", "clear"));
+                else if (argumentIndex == 2) candidates.addAll(onlinePlayerNames());
+            } else if ("spec".equals(normalized)) {
+                if (argumentIndex <= 1) candidates.addAll(onlinePlayerNames());
+                candidates.add("off");
+            } else if ("macros".equals(normalized)) {
+                if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "list", "clear"));
+            } else if ("gps".equals(normalized)) {
+                if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "set", "off", "list"));
+                else if (argumentIndex == 2 && tokens.length > 1
+                        && ("remove".equalsIgnoreCase(tokens[1]) || "set".equalsIgnoreCase(tokens[1]))) {
+                    candidates.addAll(com.necrozd.client.util.GpsManager.names());
+                }
+            } else if ("bind".equals(normalized) || "toggle".equals(normalized)) {
+                if (argumentIndex <= 1) {
+                    for (com.necrozd.client.core.Module module : NecrozDLCClient.MODULES.all()) {
+                        candidates.add(module.getId());
+                    }
+                    if ("bind".equals(normalized)) candidates.addAll(List.of("list", "clear"));
+                } else if ("bind".equals(normalized) && argumentIndex == 2) {
+                    candidates.addAll(keyNames());
+                }
+            } else if ("help".equals(normalized) && argumentIndex <= 1) {
+                for (Command command : all()) candidates.add(command.name());
+            }
+        }
+
+        String needle = partial.toLowerCase(java.util.Locale.ROOT);
+        String selected = null;
+        for (String candidate : candidates) {
+            if (candidate.toLowerCase(java.util.Locale.ROOT).startsWith(needle)) {
+                selected = candidate;
+                break;
+            }
+        }
+        if (selected == null) return null;
+        String prefix = input.substring(0, input.length() - partial.length());
+        return prefix + selected + " ";
+    }
+
+    private static List<String> onlinePlayerNames() {
+        List<String> names = new ArrayList<>();
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.getNetworkHandler() == null) return names;
+        for (net.minecraft.client.network.PlayerListEntry entry : client.getNetworkHandler().getPlayerList()) {
+            names.add(entry.getProfile().getName());
+        }
+        return names;
+    }
+
+    private static List<String> keyNames() {
+        List<String> keys = new ArrayList<>();
+        for (char key = 'A'; key <= 'Z'; key++) keys.add(String.valueOf(key));
+        for (char key = '0'; key <= '9'; key++) keys.add(String.valueOf(key));
+        for (int key = 1; key <= 12; key++) keys.add("F" + key);
+        keys.addAll(List.of("MOUSE3", "MOUSE4", "MOUSE5", "RSHIFT", "LSHIFT", "RCTRL", "LCTRL", "SPACE"));
+        return keys;
+    }
+
     /** Whitespace split with double-quote grouping. */
     private static String[] tokenize(String body) {
         List<String> tokens = new ArrayList<>();
