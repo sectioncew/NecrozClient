@@ -83,7 +83,7 @@ public final class CoordinatesModule extends Module {
                 + (converted.isEmpty() ? 0 : 8 + HudDraw.textWidth(converted))
                 + (dimension.isEmpty() ? 0 : 8 + HudDraw.textWidth(dimension));
         int screenW = ctx.getScaledWindowWidth();
-        width = Math.max(48, Math.min(screenW - 4, width));
+        width = Math.min(Math.max(1, screenW - 4), Math.max(48, width));
 
         int defaultX = 3;
         int defaultY = 29;
