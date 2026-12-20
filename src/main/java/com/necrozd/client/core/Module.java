@@ -92,7 +92,14 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
                     value ? "onEnable" : "onDisable", id, e);
         }
         // A reverted lifecycle callback is not a state change: do not persist it.
-        if (enabled != previous) notifyChanged();
+        if (enabled != previous) {
+            notifyChanged();
+            net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+            if (client != null && client.player != null && client.world != null
+                    && com.necrozd.client.modules.hud.HudModule.moduleNotificationsEnabled()) {
+                com.necrozd.client.util.Notifications.info(getName() + (enabled ? " enabled" : " disabled"));
+            }
+        }
     }
 
     public final synchronized void toggle() {
