@@ -251,7 +251,8 @@ public final class ClickGuiScreen extends Screen {
 
     private void renderCards(DrawContext ctx, int mx, int my, float dt, float alpha, Theme theme) {
         int gap = 10;
-        int colW = Math.max(110, (contentW - gap) / 2);
+        int columns = contentW < 240 ? 1 : 2;
+        int colW = Math.max(110, (contentW - gap * (columns - 1)) / columns);
         int rowY = contentY;
         int rowIndex = 0;
         int totalHeight = 0;
@@ -259,7 +260,7 @@ public final class ClickGuiScreen extends Screen {
             CardState state = states.get(module);
             state.expansion = RenderUtil.approach(state.expansion, state.expanded ? 1.0F : 0.0F, dt, 12.0F);
             int height = cardHeight(module, state);
-            int col = rowIndex & 1;
+            int col = rowIndex % columns;
             if (col == 0 && rowIndex > 0) rowY += totalHeight + gap;
             if (col == 0) totalHeight = height;
             else totalHeight = Math.max(totalHeight, height);
