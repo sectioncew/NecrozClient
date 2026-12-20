@@ -78,6 +78,15 @@ public final class TriggerBotModule extends Module {
 
     @Override
     public void onDisable() {
+        resetState();
+    }
+
+    @Override
+    public void onWorldChange() {
+        resetState();
+    }
+
+    private void resetState() {
         nextAttackAtMillis = 0L;
         TargetTracker.clearTrigger();
     }
