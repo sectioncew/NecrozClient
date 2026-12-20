@@ -6,6 +6,7 @@ import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.TargetTracker;
+import com.necrozd.client.util.RotationManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -123,8 +124,8 @@ public final class NeuroAuraModule extends Module {
         TargetTracker.set(target);
 
         // R4: rotation visible to the server right now = value already sent this tick
-        serverYaw = client.player.getYaw();
-        serverPitch = client.player.getPitch();
+        serverYaw = RotationManager.serverYawOr(client.player.getYaw());
+        serverPitch = RotationManager.serverPitchOr(client.player.getPitch());
 
         aimStep(client);
         maybeAttack(client);
@@ -145,8 +146,8 @@ public final class NeuroAuraModule extends Module {
             pitchNoise = (float) (ThreadLocalRandom.current().nextGaussian() * 0.6D);
         }
 
-        float curYaw = client.player.getYaw();
-        float curPitch = client.player.getPitch();
+        float curYaw = RotationManager.serverYawOr(client.player.getYaw());
+        float curPitch = RotationManager.serverPitchOr(client.player.getPitch());
         float errYaw = MathHelper.wrapDegrees(dstYaw + yawNoise - curYaw);
         float errPitch = MathHelper.clamp(dstPitch + pitchNoise, -90.0F, 90.0F) - curPitch;
 
@@ -172,8 +173,9 @@ public final class NeuroAuraModule extends Module {
         float gcd = mouseStepDegrees(client);
         float stepYaw = quantize((float) velYaw, gcd);
         float stepPitch = quantize((float) velPitch, gcd);
-        client.player.setYaw(curYaw + stepYaw);
-        client.player.setPitch(MathHelper.clamp(curPitch + stepPitch, -90.0F, 90.0F));
+        RotationManager.request(curYaw + stepYaw,
+                MathHelper.clamp(curPitch + stepPitch, -90.0F, 90.0F),
+                (float) step, true, "Smooth");
 
         // R5: settle gate — no attack tick right after a large turn
         if (Math.abs(stepYaw) > 8.0F) {
@@ -326,6 +328,7 @@ public final class NeuroAuraModule extends Module {
         serverYaw = 0.0F;
         serverPitch = 0.0F;
         TargetTracker.clearAura();
+        RotationManager.clearTarget();
     }
 
     private static int nowTicks(MinecraftClient client) {
