@@ -1,6 +1,7 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.render.ViewModelModule;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
@@ -27,7 +28,9 @@ public abstract class ViewModelMixin {
                               VertexConsumerProvider.Immediate consumers,
                               ClientPlayerEntity player, int light, CallbackInfo ci) {
         necrozd$pushed = false;
-        if (!ViewModelModule.isActive()) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null || player != client.player
+                || !ViewModelModule.isActive()) return;
         matrices.push();
         necrozd$pushed = true;
         matrices.translate(ViewModelModule.offsetX(), ViewModelModule.offsetY(), 0.0D);
