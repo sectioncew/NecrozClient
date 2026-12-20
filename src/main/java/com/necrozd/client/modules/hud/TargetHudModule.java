@@ -177,17 +177,21 @@ public final class TargetHudModule extends Module {
         int panelH = 8 + 34 + 4 + effectsHeight + absorptionHeight + armorHeight + 8;
         panelH = Math.max(50, panelH);
 
-        int defaultX = screenW / 2 - panelW / 2;
-        int defaultY = screenH - 38 - panelH;
         ClientPreferences prefs = ClientPreferences.get();
-        int maxX = Math.max(0, screenW - panelW);
-        int maxY = Math.max(0, screenH - panelH);
-        int anchorX = MathHelper.clamp(prefs.hudX("target_hud", defaultX, screenW, panelW), 0, maxX);
-        int y = MathHelper.clamp(prefs.hudY("target_hud", defaultY, screenH, panelH), 0, maxY);
+        float widgetScale = (float) prefs.hudScale("target_hud");
+        int scaledWidth = Math.max(1, Math.round(panelW * widgetScale));
+        int scaledHeight = Math.max(1, Math.round(panelH * widgetScale));
+        int defaultX = screenW / 2 - scaledWidth / 2;
+        int defaultY = screenH - 38 - scaledHeight;
+        int maxX = Math.max(0, screenW - scaledWidth);
+        int maxY = Math.max(0, screenH - scaledHeight);
+        int anchorX = MathHelper.clamp(prefs.hudX("target_hud", defaultX, screenW, scaledWidth), 0, maxX);
+        int y = MathHelper.clamp(prefs.hudY("target_hud", defaultY, screenH, scaledHeight), 0, maxY);
         int x = MathHelper.clamp(anchorX + Math.round((1f - Easing.clamp01(slide)) * 18f), 0, maxX);
 
         // Capture the stable, on-screen anchor rather than the transient slide position.
-        HudDraw.captureWidget(anchorX, y, panelW, panelH);
+        HudDraw.captureWidget(anchorX, y, scaledWidth, scaledHeight);
+        HudDraw.pushScale(ctx, anchorX, y, widgetScale);
         RenderUtil.roundedRect(ctx, x, y, panelW, panelH, 8,
                 HudDraw.alpha(theme.panelBg, Math.round(alpha * 0.86f)));
         RenderUtil.roundedOutline(ctx, x, y, panelW, panelH, 8, 1,
@@ -276,6 +280,7 @@ public final class TargetHudModule extends Module {
                 }
             }
         }
+        HudDraw.popScale(ctx);
     }
 
     private void drawAvatar(DrawContext ctx, LivingEntity target, int x, int y, Theme theme, int alpha) {
