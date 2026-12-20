@@ -1,9 +1,9 @@
 package com.necrozd.client.gui;
 
 public final class Palette {
-    public static final int BG_TOP = 0xFF08080D;
-    public static final int BG_BOTTOM = 0xFF0D0D14;
-    public static final int BG = 0xFF0A0A10;
+    public static final int BG_TOP = 0xFF090A0D;
+    public static final int BG_BOTTOM = 0xFF101015;
+    public static final int BG = 0xFF090A0D;
     public static final int VOID = 0xFF000000;
 
     public static final int PANEL_BG = 0xFF14141C;
@@ -14,9 +14,9 @@ public final class Palette {
     public static final int TEXT_DIM = 0xFFA0A0B0;
     public static final int TEXT_FAINT = 0xFF606070;
 
-    public static final int ACCENT_FROM = 0xFF7B2CBF;
-    public static final int ACCENT_TO = 0xFF3A86FF;
-    public static final int ACCENT_A = 0xFF7B2CBF;
+    public static final int ACCENT_FROM = 0xFF8A0B2B;
+    public static final int ACCENT_TO = 0xFFDC143C;
+    public static final int ACCENT_A = 0xFF8A0B2B;
     public static final int ACCENT_B = 0xFF3A86FF;
 
     public static final int BORDER = 0xFF2A2A3F;
