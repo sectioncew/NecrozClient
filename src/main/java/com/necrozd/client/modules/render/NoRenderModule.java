@@ -25,6 +25,12 @@ public final class NoRenderModule extends Module {
         add(new BooleanSetting("blindness", "Blindness", "Слепота",
                 "Hide blindness-related render effects while retaining the status effect.",
                 "Убирать визуальные эффекты слепоты, сохраняя сам эффект.", true));
+        add(new BooleanSetting("water", "Water Overlay", "Водный оверлей",
+                "Hide the underwater screen overlay.", "Скрывать водный оверлей.", false));
+        add(new BooleanSetting("particles", "Particles", "Частицы",
+                "Hide world particles.", "Скрывать частицы мира.", false));
+        add(new BooleanSetting("overlays", "Screen Overlays", "Экранные оверлеи",
+                "Hide all first-person screen overlays.", "Скрывать все экранные оверлеи от первого лица.", false));
     }
 
     @Override
