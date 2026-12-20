@@ -112,7 +112,7 @@ public final class PotionHudModule extends Module {
         if (rows == 0) return;
         rowWidth = Math.max(92, Math.min(MAX_WIDTH, rowWidth));
 
-        int totalHeight = rendered.size() * (ROW_HEIGHT + GAP) - GAP;
+        int totalHeight = rows * (ROW_HEIGHT + GAP) - GAP;
         int defaultX = screenW - 8 - rowWidth;
         int defaultY = (screenH - totalHeight) / 2;
         ClientPreferences prefs = ClientPreferences.get();
