@@ -207,6 +207,11 @@ public final class NecrozDLCClient implements ClientModInitializer {
         });
     }
 
+    public static void resetInputStates() {
+        previousKeyState.replaceAll((key, pressed) -> false);
+        uiKeyState.clear();
+    }
+
     private static void handleUiToggle(long window, Runnable action) {
         boolean pressed = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
         boolean wasPressed = uiKeyState.getOrDefault(GLFW.GLFW_KEY_RIGHT_SHIFT, false);
@@ -271,5 +276,6 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.misc.OptimizationModule());
         MODULES.register(new com.necrozd.client.modules.misc.DisablerModule());
         MODULES.register(new com.necrozd.client.modules.misc.PacketLoggerModule());
+        MODULES.register(new PanicModule());
     }
 }
