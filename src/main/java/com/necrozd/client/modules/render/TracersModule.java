@@ -3,6 +3,7 @@ package com.necrozd.client.modules.render;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.core.NumberSetting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
