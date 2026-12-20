@@ -39,7 +39,6 @@ public final class HudModule extends Module {
     private final BooleanSetting moduleToasts = add(new BooleanSetting("module_toasts", "Module Notifications",
             "Уведомления модулей", "Show compact toasts when modules are enabled or disabled.",
             "Показывать компактные уведомления при включении и выключении модулей.", true));
-    private static volatile boolean notificationsEnabled = true;
     private final KeySetting key = add(new KeySetting("key", "Toggle Key", "Toggle Key",
             "Key to toggle this module.", "Key to toggle this module.", GLFW.GLFW_KEY_F7));
 
@@ -66,17 +65,12 @@ public final class HudModule extends Module {
     }
 
     public static boolean moduleNotificationsEnabled() {
-        return notificationsEnabled;
-    }
-
-    @Override
-    public void onTick(MinecraftClient client) {
-        notificationsEnabled = moduleToasts.get();
+        com.necrozd.client.core.Module module = com.necrozd.client.NecrozDLCClient.MODULES.byId("hud");
+        return !(module instanceof HudModule hud) || hud.moduleToasts.get();
     }
 
     @Override
     public void onRender(DrawContext ctx, RenderTickCounter tickCounter) {
-        notificationsEnabled = moduleToasts.get();
         if (!isEnabled()) return;
         MinecraftClient mc = MinecraftClient.getInstance();
         TextRenderer tr = HudDraw.font();
