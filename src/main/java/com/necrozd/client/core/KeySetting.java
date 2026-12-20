@@ -24,8 +24,13 @@ public final class KeySetting extends Setting {
         return keyCode;
     }
 
+    public static boolean isValidKeyCode(int keyCode) {
+        return keyCode == KEY_NONE || (keyCode >= GLFW.GLFW_KEY_SPACE && keyCode <= GLFW.GLFW_KEY_LAST)
+                || (keyCode >= -4 && keyCode <= -2);
+    }
+
     public void setKeyCode(int newKeyCode) {
-        if (newKeyCode != KEY_NONE && (newKeyCode < GLFW.GLFW_KEY_SPACE || newKeyCode > GLFW.GLFW_KEY_LAST)) {
+        if (!isValidKeyCode(newKeyCode)) {
             return;
         }
         if (keyCode == newKeyCode) return;
@@ -39,6 +44,9 @@ public final class KeySetting extends Setting {
 
     public String getKeyName() {
         if (isNone()) return "None";
+        if (keyCode == -2) return "MOUSE3";
+        if (keyCode == -3) return "MOUSE4";
+        if (keyCode == -4) return "MOUSE5";
         String name = GLFW.glfwGetKeyName(keyCode, 0);
         if (name != null && !name.isBlank()) {
             return name.toUpperCase();
@@ -65,7 +73,7 @@ public final class KeySetting extends Setting {
     public boolean read(JsonElement json) {
         if (json == null || !json.isJsonPrimitive() || !json.getAsJsonPrimitive().isNumber()) return false;
         int value = json.getAsInt();
-        if (value != KEY_NONE && (value < GLFW.GLFW_KEY_SPACE || value > GLFW.GLFW_KEY_LAST)) return false;
+        if (!isValidKeyCode(value)) return false;
         setKeyCode(value);
         return true;
     }

@@ -12,6 +12,7 @@ import com.necrozd.client.util.Easing;
 import com.necrozd.client.util.HudDraw;
 import com.necrozd.client.util.RenderUtil;
 import com.necrozd.client.util.TargetTracker;
+import com.necrozd.client.social.SocialManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
@@ -151,7 +152,10 @@ public final class TargetHudModule extends Module {
         }
         float armorPct = armorMax <= 0 ? 0f : MathHelper.clamp(armorDurability / (float) armorMax, 0f, 1f);
 
-        String rawName = preview ? "Target Preview" : target.getName().getString();
+        boolean friendTarget = !preview && target instanceof PlayerEntity player
+                && SocialManager.isFriend(player.getGameProfile().getName());
+        String rawName = preview ? "Target Preview"
+                : friendTarget ? "♥ " + target.getName().getString() : target.getName().getString();
         String distance = preview ? "4.2m" : String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(target));
         int distanceWidth = HudDraw.textWidth(distance);
 
@@ -202,8 +206,9 @@ public final class TargetHudModule extends Module {
         if (!heldItem.isEmpty()) ctx.drawItem(heldItem, x + panelW - 22, y + 8);
 
         int detailX = innerX + 32;
+        int nameColor = friendTarget ? 0xFF58E6A5 : theme.text;
         HudDraw.text(ctx, name, detailX, innerY + 1,
-                HudDraw.alpha(theme.text, alpha), true);
+                HudDraw.alpha(nameColor, alpha), true);
         HudDraw.text(ctx, distance, detailX + detailW - distanceWidth, innerY + 1,
                 HudDraw.alpha(theme.textDim, alpha), true);
 

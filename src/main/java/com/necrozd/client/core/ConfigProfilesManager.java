@@ -7,7 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.util.SafeFiles;
-import net.fabricmc.loader.api.FabricLoader;
+import com.necrozd.client.storage.ClientStorage;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,6 +39,11 @@ public final class ConfigProfilesManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private static Path directory;
+    private static volatile String activeProfile = "";
+
+    public static String activeName() {
+        return activeProfile;
+    }
 
     private ConfigProfilesManager() {
     }
@@ -64,7 +69,7 @@ public final class ConfigProfilesManager {
 
     private static Path directory() {
         if (directory == null) {
-            directory = FabricLoader.getInstance().getConfigDir().resolve("necrozd").resolve("profiles");
+            directory = ClientStorage.configsDirectory();
         }
         return directory;
     }
@@ -127,6 +132,7 @@ public final class ConfigProfilesManager {
 
             Path path = file(name);
             SafeFiles.atomicWrite(path, GSON.toJson(root));
+            activeProfile = normalize(name);
             NecrozDLCClient.LOGGER.info("[necrozd] profile '{}' saved ({} modules)",
                     name, manager.size());
             return true;
@@ -214,6 +220,7 @@ public final class ConfigProfilesManager {
                 ClientPreferences.get().applyProfileJson(preferences.getAsJsonObject());
             }
 
+            activeProfile = normalize(name);
             ConfigManager.markDirty();
             NecrozDLCClient.LOGGER.info("[necrozd] profile '{}' loaded ({} settings applied)",
                     name, applied);

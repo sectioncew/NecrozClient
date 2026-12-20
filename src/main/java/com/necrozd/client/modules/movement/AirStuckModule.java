@@ -8,10 +8,7 @@ import net.minecraft.text.Text;
 /**
  * Freezes the player in mid-air by cancelling movement updates.
  *
- * LIMITATIONS:
- * - Singleplayer and vanilla/fabric/quilt servers only.
- * - Server-side position checks on anticheat servers will flag this.
- * - Does not cancel gravity on the server; client-only effect.
+ * Client-side freeze. Remote servers may correct movement according to their rules.
  */
 public final class AirStuckModule extends Module {
 
@@ -26,15 +23,6 @@ public final class AirStuckModule extends Module {
 
     @Override
     public void onEnable() {
-        if (!isAllowedEnvironment()) {
-            setEnabled(false);
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client != null && client.player != null) {
-                client.player.sendMessage(
-                        Text.literal("§c[NECROZDLC] Air Stuck disabled: server not allowed"), false);
-            }
-            return;
-        }
         freezeMovement = true;
     }
 
@@ -48,18 +36,4 @@ public final class AirStuckModule extends Module {
         freezeMovement = false;
     }
 
-    private boolean isAllowedEnvironment() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null) return false;
-        if (client.isInSingleplayer()) return true;
-        if (client.getNetworkHandler() != null && client.getNetworkHandler().getServerInfo() != null) {
-            String brand = client.getNetworkHandler().getServerInfo().version.getString();
-            if (brand != null) {
-                String b = brand.toLowerCase();
-                return b.contains("vanilla") || b.contains("fabric")
-                        || b.contains("quilt") || b.contains("1.");
-            }
-        }
-        return false;
-    }
 }

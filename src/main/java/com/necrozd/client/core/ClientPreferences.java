@@ -54,7 +54,16 @@ public final class ClientPreferences {
     }
 
     private void initialize() {
-        this.configFile = FabricLoader.getInstance().getConfigDir().resolve("necrozd-ui.json");
+        this.configFile = com.necrozd.client.storage.ClientStorage.configsDirectory().resolve("ui.json");
+        Path legacy = FabricLoader.getInstance().getConfigDir().resolve("necrozd-ui.json");
+        if (!Files.exists(configFile) && Files.isRegularFile(legacy)) {
+            try {
+                Files.createDirectories(configFile.getParent());
+                Files.copy(legacy, configFile);
+            } catch (IOException e) {
+                LOGGER.warn("[necrozd/ui] could not migrate legacy preferences", e);
+            }
+        }
         load();
     }
 
@@ -277,6 +286,19 @@ public final class ClientPreferences {
         Object v = data.get(key);
         if (v instanceof Number n) return n.intValue();
         return defaultValue;
+    }
+
+    public void resetDefaults() {
+        themeId = Theme.MIDNIGHT.id;
+        language = "en_us";
+        scale = 1.0;
+        hudPositions.clear();
+        hudScales.clear();
+        data.clear();
+        ThemeManager.set(Theme.MIDNIGHT);
+        Lang.setRussian(false);
+        dirty = true;
+        markDirty();
     }
 
     // ===== Load / Save =====

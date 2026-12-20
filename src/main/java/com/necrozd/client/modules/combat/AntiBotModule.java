@@ -122,7 +122,13 @@ public final class AntiBotModule extends Module {
                     ? null : client.getNetworkHandler().getPlayerListEntry(player.getUuid());
         }
         if (checkTab && entry == null) return true;
-        if (checkPing && (entry == null || entry.getLatency() <= suspiciousPing)) return true;
+        if (player.getUuid().version() != 4) return true;
+        if (entry == null && (checkTab || checkPing)) return true;
+        if (entry != null && !entry.getProfile().getProperties().containsKey("textures")) return true;
+        if (checkPing && entry != null
+                && (entry.getLatency() < 0 || (suspiciousPing > 0 && entry.getLatency() <= suspiciousPing))) {
+            return true;
+        }
         if (checkInvisible && player.isInvisible()) return true;
         return checkSpeed && SUSPICIOUS_SPEED.contains(player.getUuid());
     }

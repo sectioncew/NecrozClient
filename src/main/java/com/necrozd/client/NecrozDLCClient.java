@@ -1,6 +1,7 @@
 package com.necrozd.client;
 
 import com.necrozd.client.command.CommandManager;
+import com.necrozd.client.command.MacroManager;
 import com.necrozd.client.command.Commands;
 import com.necrozd.client.core.ClientPreferences;
 import com.necrozd.client.core.ConfigManager;
@@ -16,9 +17,13 @@ import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.modules.render.EspRenderer;
 import com.necrozd.client.modules.misc.PanicModule;
 import com.necrozd.client.security.IntegrityVerifier;
+import com.necrozd.client.storage.ClientStorage;
 import com.necrozd.client.security.ServerBypassManager;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.Notifications;
+import com.necrozd.client.util.GpsManager;
+import com.necrozd.client.util.SpectateManager;
+import com.necrozd.client.util.StaffTracker;
 import com.necrozd.client.util.PerfSampler;
 import com.necrozd.client.util.RotationManager;
 import com.necrozd.client.util.TargetTracker;
@@ -68,6 +73,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     public void onInitializeClient() {
         String version = getVersion();
 
+        ClientStorage.initialize();
         registerBuiltInModules();
 
         ConfigManager.load(MODULES);
@@ -83,8 +89,9 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         IntegrityVerifier.initialize();
 
+        MacroManager.load();
+        GpsManager.load();
         Commands.registerAll();
-        com.necrozd.client.command.ProfileCommands.register();
 
         EspRenderer.register();
 
@@ -104,6 +111,9 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
             handleInternalUiKeys(client);
             pollModuleKeyBindings(client);
+            MacroManager.tick(client);
+            SpectateManager.tick(client);
+            StaffTracker.tick(client);
 
             MODULES.tickAll(client);
 
@@ -126,12 +136,16 @@ public final class NecrozDLCClient implements ClientModInitializer {
                     Notifications.render(context,
                             context.getScaledWindowWidth(),
                             context.getScaledWindowHeight());
+                    GpsManager.render(context);
+                    SpectateManager.render(context);
+                    StaffTracker.render(context);
                 }));
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MODULES.shutdownAll();
             ConfigManager.flush(true);
             ClientPreferences.get().flush(true);
+            ClientStorage.saveAll();
         });
 
         LOGGER.info("NECROZDLC {} initialized, {} module(s), {} enabled, authenticity {}",
@@ -142,6 +156,8 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.onWorldChange();
         RotationManager.reset();
         TargetTracker.clear();
+        SpectateManager.stop();
+        StaffTracker.clear();
         TpsCounter.INSTANCE.reset();
     }
 
@@ -177,7 +193,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         if (suppressKeybindPollOnce) {
             for (Map.Entry<Integer, Module> entry : bindings.entrySet()) {
                 previousKeyState.put(entry.getKey(),
-                        GLFW.glfwGetKey(window, entry.getKey()) == GLFW.GLFW_PRESS);
+                        necrozd$isBindingPressed(window, entry.getKey()));
             }
             suppressKeybindPollOnce = false;
             return;
@@ -187,13 +203,19 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         for (Map.Entry<Integer, Module> entry : bindings.entrySet()) {
             int key = entry.getKey();
-            boolean pressed = GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+            boolean pressed = necrozd$isBindingPressed(window, key);
             boolean wasPressed = previousKeyState.getOrDefault(key, false);
             if (!screenOpen && pressed && !wasPressed) {
                 entry.getValue().toggle();
             }
             previousKeyState.put(key, pressed);
         }
+    }
+
+    private static boolean necrozd$isBindingPressed(long window, int key) {
+        return key <= -2
+                ? GLFW.glfwGetMouseButton(window, -key) == GLFW.GLFW_PRESS
+                : GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
     }
 
     private static final Map<Integer, Boolean> uiKeyState = new HashMap<>();

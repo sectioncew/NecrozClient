@@ -9,6 +9,7 @@
     "PlayerVelocityMixin",
     "HitBoxesMixin",
     "ChatScreenMixin",
+    "ChatInputSuggestorMixin",
     "TitleScreenMixin",
     "CameraMixin",
     "FastPlaceMixin",

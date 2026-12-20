@@ -40,72 +40,73 @@ public final class Commands {
             }
         });
 
-        // ===== .config =====
-        // "profile" and "config" are aliases of one storage implementation.
-        // Previously two managers wrote to the same directory with different
-        // formats, so saving a "config" could silently clobber a "profile".
-        CommandManager.register(new Command("config",
-                "config <profile|config> <list|save|load|remove|rename> [name] [newName]",
-                "Manage configurations and profiles", "Управление конфигурациями и профилями", "cfg") {
+        // ===== .cfg =====
+        CommandManager.register(new Command("cfg", "cfg <save|load|delete|list|dir|reset> [name]",
+                "Manage complete client profiles", "Управление полными профилями клиента", "config") {
             @Override
             public void execute(String[] args) {
-                if (args == null || args.length < 2) {
-                    CommandManager.warn("Usage: .cfg <profile|config> <list|save|load|remove|rename> [name] [newName]");
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .cfg <save|load|delete|list|dir|reset> [name]");
                     return;
                 }
-                String target = args[0].toLowerCase(Locale.ROOT);
-                if (!"profile".equals(target) && !"config".equals(target)) {
-                    CommandManager.warn("Unknown target: " + target + ". Use: profile or config");
-                    return;
-                }
-                String label = "config".equals(target) ? "Config" : "Profile";
-                String plural = "config".equals(target) ? "Configs" : "Profiles";
-                String action = args[1].toLowerCase(Locale.ROOT);
-
+                String action = args[0].toLowerCase(Locale.ROOT);
                 switch (action) {
-                    case "list" -> {
-                        var names = com.necrozd.client.core.ConfigProfilesManager.list();
-                        if (names.isEmpty()) CommandManager.info("No " + plural.toLowerCase(Locale.ROOT) + " saved.");
-                        else CommandManager.info(plural + ": " + String.join(", ", names));
-                    }
                     case "save" -> {
-                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " save <name>"); return; }
-                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .cfg save <name>");
+                            return;
+                        }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[1]);
                         if (!com.necrozd.client.core.ConfigProfilesManager.isValidName(name)) {
-                            CommandManager.warn("Invalid name. Use a-z, 0-9, _ , - (max 32 chars).");
+                            CommandManager.warn("Invalid profile name (a-z, 0-9, _ or -, max 32).");
                             return;
                         }
                         if (com.necrozd.client.core.ConfigProfilesManager.save(name, NecrozDLCClient.MODULES)) {
-                            CommandManager.ok(label + " saved: " + name);
+                            CommandManager.ok("Profile saved: " + name);
                         } else {
-                            CommandManager.error("Failed to save " + label.toLowerCase(Locale.ROOT) + ".");
+                            CommandManager.error("Could not save profile: " + name);
                         }
                     }
-                    case "load", "switch" -> {
-                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " load <name>"); return; }
-                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
+                    case "load" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .cfg load <name>");
+                            return;
+                        }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[1]);
                         int applied = com.necrozd.client.core.ConfigProfilesManager.load(name, NecrozDLCClient.MODULES);
-                        if (applied >= 0) CommandManager.ok(label + " loaded: " + name + " (" + applied + " settings)");
-                        else CommandManager.error(label + " not found or unreadable: " + name);
+                        if (applied >= 0) CommandManager.ok("Profile loaded: " + name + " (" + applied + " settings)");
+                        else CommandManager.error("Profile not found, invalid or incompatible: " + name);
                     }
-                    case "remove", "delete" -> {
-                        if (args.length < 3) { CommandManager.warn("Usage: .cfg " + target + " remove <name>"); return; }
-                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
-                        if (com.necrozd.client.core.ConfigProfilesManager.delete(name)) CommandManager.ok(label + " deleted: " + name);
-                        else CommandManager.error(label + " not found: " + name);
-                    }
-                    case "rename", "mv" -> {
-                        if (args.length < 4) { CommandManager.warn("Usage: .cfg " + target + " rename <old> <new>"); return; }
-                        String from = com.necrozd.client.core.ConfigProfilesManager.normalize(args[2]);
-                        String to = com.necrozd.client.core.ConfigProfilesManager.normalize(args[3]);
-                        if (com.necrozd.client.core.ConfigProfilesManager.rename(from, to)) {
-                            CommandManager.ok(label + " renamed: " + from + " → " + to);
+                    case "delete" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .cfg delete <name>");
+                            return;
+                        }
+                        String name = com.necrozd.client.core.ConfigProfilesManager.normalize(args[1]);
+                        if (com.necrozd.client.core.ConfigProfilesManager.delete(name)) {
+                            CommandManager.ok("Profile deleted: " + name);
                         } else {
-                            CommandManager.error("Rename failed (source missing, invalid or target exists).");
+                            CommandManager.error("Profile not found: " + name);
                         }
                     }
-                    default -> CommandManager.warn("Usage: .cfg " + target
-                            + " <list|save|load|remove|rename> [name] [newName]");
+                    case "list" -> {
+                        List<String> names = com.necrozd.client.core.ConfigProfilesManager.list();
+                        if (names.isEmpty()) {
+                            CommandManager.info("No saved profiles.");
+                        } else {
+                            String active = com.necrozd.client.core.ConfigProfilesManager.activeName();
+                            CommandManager.info("Profiles: " + String.join(", ", names.stream()
+                                    .map(name -> name.equals(active) ? "[" + name + "]" : name).toList()));
+                        }
+                    }
+                    case "dir" -> openConfigDirectory();
+                    case "reset" -> {
+                        for (Module module : NecrozDLCClient.MODULES.all()) module.resetToDefaultState();
+                        ClientPreferences.get().resetDefaults();
+                        com.necrozd.client.core.ConfigManager.markDirty();
+                        CommandManager.ok("Modules, settings, HUD layout and theme reset to defaults.");
+                    }
+                    default -> CommandManager.warn("Usage: .cfg <save|load|delete|list|dir|reset> [name]");
                 }
             }
         });
@@ -123,6 +124,35 @@ public final class Commands {
                     }
                     CommandManager.info("." + command.usage());
                     CommandManager.info(command.description());
+                    switch (command.name()) {
+                        case "cfg" -> {
+                            CommandManager.info(".cfg save <name> — save modules, settings, binds, HUD and theme.");
+                            CommandManager.info(".cfg load <name> — validate and apply a profile.");
+                            CommandManager.info(".cfg delete <name> | list | dir | reset");
+                            CommandManager.info("Example: .cfg save pvp");
+                        }
+                        case "friend", "staff" -> {
+                            CommandManager.info("." + command.name() + " add <nick> | remove <nick> | list | clear");
+                            CommandManager.info("Example: ." + command.name() + " add PlayerName");
+                        }
+                        case "macros" -> {
+                            CommandManager.info(".macros add <name> <key> <text or /command>");
+                            CommandManager.info(".macros remove <name> | list | clear");
+                            CommandManager.info("Example: .macros add lobby F6 /lobby");
+                        }
+                        case "gps" -> {
+                            CommandManager.info(".gps add <name> [x y z] | remove <name> | set <name>");
+                            CommandManager.info(".gps off | list");
+                            CommandManager.info("Example: .gps add base");
+                        }
+                        case "spec" -> CommandManager.info(".spec <online player> | .spec off");
+                        case "bind" -> {
+                            CommandManager.info(".bind <module> <key|none> | .bind list | .bind clear");
+                            CommandManager.info("Keys: A-Z, 0-9, F1-F12, MOUSE3/4/5, RSHIFT.");
+                        }
+                        default -> {
+                        }
+                    }
                     return;
                 }
 
@@ -350,13 +380,177 @@ public final class Commands {
             }
         });
 
-        // ===== .bind =====
-        CommandManager.register(new Command("bind", "bind <module> <key|none>",
-                "Set a module keybind (GLFW key code)", "Назначить клавишу модуля (код GLFW)") {
+        // ===== .spec =====
+        CommandManager.register(new Command("spec", "spec <player> | spec off",
+                "Spectate a streamed online player without movement packets.",
+                "Наблюдать за загруженным игроком без пакетов перемещения.") {
             @Override
             public void execute(String[] args) {
-                if (args == null || args.length < 2) {
-                    CommandManager.warn("Usage: .bind <module> <GLFW key code|none>");
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .spec <player> | .spec off");
+                    return;
+                }
+                if ("off".equalsIgnoreCase(args[0])) {
+                    com.necrozd.client.util.SpectateManager.stop();
+                    CommandManager.ok("Spectate disabled.");
+                    return;
+                }
+                if (com.necrozd.client.util.SpectateManager.start(args[0])) {
+                    CommandManager.ok("Spectating " + args[0] + ". Use .spec off to return.");
+                } else {
+                    CommandManager.warn("Player is not currently streamed in your world or absent from Tab.");
+                }
+            }
+        });
+
+        // ===== .gps =====
+        CommandManager.register(new Command("gps", "gps <add|remove|set|off|list> ...",
+                "Manage server-bound waypoints and direction HUD.",
+                "Управление GPS-точками сервера и указателем HUD.") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .gps <add|remove|set|off|list> ...");
+                    return;
+                }
+                switch (args[0].toLowerCase(Locale.ROOT)) {
+                    case "add" -> {
+                        if (args.length != 2 && args.length != 5) {
+                            CommandManager.warn("Usage: .gps add <name> [x y z]");
+                            return;
+                        }
+                        boolean added;
+                        if (args.length == 2) {
+                            added = com.necrozd.client.util.GpsManager.addCurrent(
+                                    args[1], MinecraftClient.getInstance());
+                        } else {
+                            try {
+                                double x = Double.parseDouble(args[2]);
+                                double y = Double.parseDouble(args[3]);
+                                double z = Double.parseDouble(args[4]);
+                                added = com.necrozd.client.util.GpsManager.add(
+                                        args[1], x, y, z, MinecraftClient.getInstance());
+                            } catch (NumberFormatException exception) {
+                                CommandManager.warn("Coordinates must be valid numbers.");
+                                return;
+                            }
+                        }
+                        if (added) CommandManager.ok("Waypoint saved: " + args[1]);
+                        else CommandManager.error("Could not save waypoint. Check name and world state.");
+                    }
+                    case "remove" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .gps remove <name>");
+                            return;
+                        }
+                        if (com.necrozd.client.util.GpsManager.remove(args[1])) {
+                            CommandManager.ok("Waypoint removed: " + args[1]);
+                        } else {
+                            CommandManager.warn("Waypoint not found: " + args[1]);
+                        }
+                    }
+                    case "set" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .gps set <name>");
+                            return;
+                        }
+                        if (com.necrozd.client.util.GpsManager.setActive(args[1])) {
+                            CommandManager.ok("Active waypoint: " + args[1]);
+                        } else {
+                            CommandManager.warn("Waypoint not found: " + args[1]);
+                        }
+                    }
+                    case "off" -> {
+                        com.necrozd.client.util.GpsManager.clearActive();
+                        CommandManager.ok("GPS indicator disabled.");
+                    }
+                    case "list" -> {
+                        List<String> points = com.necrozd.client.util.GpsManager.list();
+                        if (points.isEmpty()) CommandManager.info("No saved waypoints.");
+                        else for (String point : points) CommandManager.info(point);
+                    }
+                    default -> CommandManager.warn("Usage: .gps <add|remove|set|off|list> ...");
+                }
+            }
+        });
+
+        // ===== .macros =====
+        CommandManager.register(new Command("macros", "macros <add|remove|list|clear> ...",
+                "Manage in-game keyboard macros", "Управление игровыми клавиатурными макросами") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .macros <add|remove|list|clear> ...");
+                    return;
+                }
+                switch (args[0].toLowerCase(Locale.ROOT)) {
+                    case "add" -> {
+                        if (args.length < 4) {
+                            CommandManager.warn("Usage: .macros add <name> <key> <text or /command>");
+                            return;
+                        }
+                        int key = MacroManager.parseKey(args[2]);
+                        if (key < 0 && args[2].matches("[0-9]+")) {
+                            try { key = Integer.parseInt(args[2]); } catch (NumberFormatException ignored) { key = -1; }
+                        }
+                        String text = String.join(" ", java.util.Arrays.copyOfRange(args, 3, args.length));
+                        if (MacroManager.add(args[1], key, text)) {
+                            CommandManager.ok("Macro added: " + args[1] + " [" + MacroManager.keyName(key) + "]");
+                        } else {
+                            CommandManager.error("Invalid macro, duplicate name, key or text.");
+                        }
+                    }
+                    case "remove" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .macros remove <name>");
+                            return;
+                        }
+                        if (MacroManager.remove(args[1])) CommandManager.ok("Macro removed: " + args[1]);
+                        else CommandManager.warn("Macro not found: " + args[1]);
+                    }
+                    case "list" -> {
+                        List<String> macros = MacroManager.list();
+                        if (macros.isEmpty()) CommandManager.info("No macros configured.");
+                        else for (String macro : macros) CommandManager.info(macro);
+                    }
+                    case "clear" -> {
+                        MacroManager.clear();
+                        CommandManager.ok("Macros cleared.");
+                    }
+                    default -> CommandManager.warn("Usage: .macros <add|remove|list|clear> ...");
+                }
+            }
+        });
+
+        // ===== .bind =====
+        CommandManager.register(new Command("bind", "bind <module> <key|none> | bind <list|clear>",
+                "Manage module keybinds", "Управление клавишами модулей") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .bind <module> <key|none> | .bind list | .bind clear");
+                    return;
+                }
+                if ("list".equalsIgnoreCase(args[0])) {
+                    for (Module module : NecrozDLCClient.MODULES.all()) {
+                        KeySetting setting = module.keybindSetting();
+                        if (setting != null && !setting.isNone()) {
+                            CommandManager.info(module.getName() + ": " + setting.getKeyName());
+                        }
+                    }
+                    return;
+                }
+                if ("clear".equalsIgnoreCase(args[0])) {
+                    for (Module module : NecrozDLCClient.MODULES.all()) {
+                        KeySetting setting = module.keybindSetting();
+                        if (setting != null) setting.setKeyCode(-1);
+                    }
+                    NecrozDLCClient.rebuildModuleKeyBindings();
+                    CommandManager.ok("All module keybinds cleared.");
+                    return;
+                }
+                if (args.length < 2) {
+                    CommandManager.warn("Usage: .bind <module> <key|none>");
                     return;
                 }
                 Module module = findModule(args[0]);
@@ -369,17 +563,17 @@ public final class Commands {
                     CommandManager.error("Module has no keybind: " + module.getId());
                     return;
                 }
-                int key = -1;
-                if (!"none".equalsIgnoreCase(args[1]) && !"-1".equals(args[1])) {
-                    try {
-                        key = Integer.parseInt(args[1]);
-                    } catch (NumberFormatException e) {
-                        CommandManager.warn("Use a numeric GLFW key code or 'none'");
-                        return;
-                    }
+                int key = "none".equalsIgnoreCase(args[1]) ? -1 : MacroManager.parseKey(args[1]);
+                if (key < 0 && !"none".equalsIgnoreCase(args[1])) {
+                    try { key = Integer.parseInt(args[1]); } catch (NumberFormatException ignored) { key = -1; }
+                }
+                if (!KeySetting.isValidKeyCode(key)) {
+                    CommandManager.warn("Unsupported key: " + args[1]);
+                    return;
                 }
                 bind.setKeyCode(key);
-                CommandManager.info(module.getName() + " bind: " + bind.getKeyName());
+                NecrozDLCClient.rebuildModuleKeyBindings();
+                CommandManager.ok(module.getName() + " bind: " + bind.getKeyName());
             }
         });
 
@@ -426,6 +620,27 @@ public final class Commands {
                         + " (" + setting.type() + "): " + args[2]);
             }
         });
+    }
+
+    private static void openConfigDirectory() {
+        java.nio.file.Path directory = com.necrozd.client.storage.ClientStorage.configsDirectory();
+        try {
+            if (java.awt.Desktop.isDesktopSupported()) {
+                java.awt.Desktop.getDesktop().open(directory.toFile());
+            } else {
+                throw new UnsupportedOperationException("Desktop API unavailable");
+            }
+        } catch (Exception first) {
+            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            String command = os.contains("win") ? "explorer"
+                    : os.contains("mac") ? "open" : "xdg-open";
+            try {
+                new ProcessBuilder(command, directory.toString()).start();
+            } catch (Exception second) {
+                CommandManager.warn("Could not open folder. Path: " + directory);
+            }
+        }
+        CommandManager.info("Configs directory: " + directory);
     }
 
     private static String[] joinArgs(String head, String[] args, int fromIndex) {

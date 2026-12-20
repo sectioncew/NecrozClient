@@ -5,6 +5,7 @@ import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.util.TargetTracker;
+import com.necrozd.client.util.RotationManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -73,11 +74,13 @@ public final class AimAssistModule extends Module {
     @Override
     public void onDisable() {
         TargetTracker.clearAim();
+        RotationManager.clearTarget();
     }
 
     @Override
     public void onWorldChange() {
         TargetTracker.clearAim();
+        RotationManager.clearTarget();
     }
 
     @Override
@@ -86,6 +89,7 @@ public final class AimAssistModule extends Module {
                 || (requireClick.get() && !client.options.attackKey.isPressed())
                 || (onlyWeapon.get() && !isHoldingWeapon(client.player))) {
             TargetTracker.clearAim();
+            RotationManager.clearTarget();
             return;
         }
 
@@ -115,11 +119,14 @@ public final class AimAssistModule extends Module {
             yawLimit *= 0.35F;
             pitchLimit *= 0.35F;
         }
-        float yawDiff = MathHelper.wrapDegrees(targetYaw - client.player.getYaw());
-        float pitchDiff = MathHelper.wrapDegrees(targetPitch - client.player.getPitch());
-        client.player.setYaw(client.player.getYaw() + MathHelper.clamp(yawDiff * 0.35F, -yawLimit, yawLimit));
-        client.player.setPitch(MathHelper.clamp(client.player.getPitch()
-                + MathHelper.clamp(pitchDiff * 0.35F, -pitchLimit, pitchLimit), -90.0F, 90.0F));
+        float currentYaw = RotationManager.serverYawOr(client.player.getYaw());
+        float currentPitch = RotationManager.serverPitchOr(client.player.getPitch());
+        float yawDiff = MathHelper.wrapDegrees(targetYaw - currentYaw);
+        float pitchDiff = MathHelper.wrapDegrees(targetPitch - currentPitch);
+        float nextYaw = currentYaw + MathHelper.clamp(yawDiff * 0.35F, -yawLimit, yawLimit);
+        float nextPitch = MathHelper.clamp(currentPitch
+                + MathHelper.clamp(pitchDiff * 0.35F, -pitchLimit, pitchLimit), -90.0F, 90.0F);
+        RotationManager.request(nextYaw, nextPitch, Math.max(yawLimit, pitchLimit), true, "Smooth");
     }
 
     private Entity findBestTarget(MinecraftClient client) {
