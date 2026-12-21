@@ -222,7 +222,7 @@ public final class ServerItemsModule extends Module {
             int empty = emptyHotbar(client);
             if (foundBundle >= 0 && empty >= 0 && client.player.currentScreenHandler.syncId == 0) {
                 if (!InventoryActionGuard.tryAcquire(client)) return;
-                pendingKind = kind; bundleSlot = foundBundle; bundleHotbarSlot = empty;
+                pendingKind = kind; bundleSlot = foundBundle; bundleHotbarSlot = empty + 36;
                 phase = 5; phaseAge = client.player.age;
                 return;
             }
@@ -323,7 +323,7 @@ public final class ServerItemsModule extends Module {
             Identifier id = Registries.ITEM.getId(stack.getItem());
             if (id == null || !(id.getPath().equals("bundle") || id.getPath().endsWith("_bundle"))) continue;
             BundleContentsComponent contents = stack.getOrDefault(DataComponentTypes.BUNDLE_CONTENTS, BundleContentsComponent.DEFAULT);
-            for (ItemStack contained : contents.iterate()) if (matches(contained, kind)) return slot;
+            for (ItemStack contained : contents.iterate()) if (matches(contained, kind)) return slot < 9 ? slot + 36 : slot;
         }
         return -1;
     }
