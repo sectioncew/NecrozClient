@@ -677,16 +677,24 @@ public final class Commands {
         });
 
         // ===== .neural =====
-        CommandManager.register(new Command("neural", "neural <status|load|save|reset>",
-                "Inspect and manage the adaptive NeuroAura profile.",
-                "Просмотр и управление адаптивным профилем NeuroAura") {
+        CommandManager.register(new Command("neural", "neural [kill_aura|neuro_aura|aim_assist|trigger_bot] <status|load|save|reset>",
+                "Inspect and manage the adaptive KillAura profile (legacy combat IDs are aliases).",
+                "Просмотр и управление адаптивным профилем KillAura (старые ID — псевдонимы)") {
             @Override
             public void execute(String[] args) {
-                if (args == null || args.length == 0 || "status".equalsIgnoreCase(args[0])) {
+                if (args == null || args.length == 0) {
                     CommandManager.info(com.necrozd.client.neural.NeuralCombatEngine.status());
                     return;
                 }
-                switch (args[0].toLowerCase(Locale.ROOT)) {
+                int actionIndex = ("kill_aura".equalsIgnoreCase(args[0])
+                        || "neuro_aura".equalsIgnoreCase(args[0])
+                        || "aim_assist".equalsIgnoreCase(args[0])
+                        || "trigger_bot".equalsIgnoreCase(args[0])) ? 1 : 0;
+                if (actionIndex >= args.length || "status".equalsIgnoreCase(args[actionIndex])) {
+                    CommandManager.info(com.necrozd.client.neural.NeuralCombatEngine.status());
+                    return;
+                }
+                switch (args[actionIndex].toLowerCase(Locale.ROOT)) {
                     case "load" -> {
                         com.necrozd.client.neural.NeuralCombatEngine.load();
                         CommandManager.ok("Neural profile loaded.");
