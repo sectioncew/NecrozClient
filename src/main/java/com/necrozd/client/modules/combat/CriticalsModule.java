@@ -31,7 +31,7 @@ public final class CriticalsModule extends Module {
         if (!(module instanceof CriticalsModule criticals) || !criticals.isEnabled()) return;
         ClientPlayerEntity player = client.player;
         if (!player.isOnGround() || player.isTouchingWater() || player.isSubmergedInWater()
-                || player.isClimbing() || player.hasVehicle() || player.isFallFlying()) return;
+                || player.isClimbing() || player.hasVehicle()) return;
 
         if (criticals.mode.is("MiniJump")) {
             Box headroom = player.getBoundingBox().offset(0.0D, 0.42D, 0.0D);

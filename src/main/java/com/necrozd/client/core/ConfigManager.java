@@ -27,7 +27,7 @@ public final class ConfigManager {
     private static ModuleManager bound;
     private static Path file;
     private static volatile boolean dirty;
-    private static boolean foreignSchema;\n    private static volatile boolean memoryOnly;\n    private static String memorySnapshot;\n\n    public static boolean isMemoryOnly() { return memoryOnly; }\n\n    public static synchronized void setMemoryOnly(boolean enabled) {\n        if (memoryOnly == enabled) return;\n        memoryOnly = enabled;\n        SafeFiles.setMemoryOnly(enabled);\n        dirty = true;\n        if (!enabled) save();\n    }
+    private static boolean foreignSchema;
 
     private ConfigManager() {
     }

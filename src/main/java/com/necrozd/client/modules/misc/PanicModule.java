@@ -71,11 +71,11 @@ public final class PanicModule extends Module {
                 && recoveryCode >= GLFW.GLFW_KEY_SPACE
                 && GLFW.glfwGetKey(client.getWindow().getHandle(), recoveryCode) == GLFW.GLFW_PRESS;
 
-        boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();\n        for (Module module : NecrozDLCClient.MODULES.all()) {
+        for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module != this && module.isEnabled()) module.setEnabled(false);
         }
 
-        if (keepMemoryOnly) com.necrozd.client.core.ConfigManager.setMemoryOnly(true);\n\n        if (folderMode.is("Hide")) {
+        if (folderMode.is("Hide")) {
             ClientStorage.hideRoot();
         } else if (folderMode.is("WipeCache")) {
             ClientStorage.wipeCache();

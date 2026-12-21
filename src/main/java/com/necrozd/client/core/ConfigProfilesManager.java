@@ -223,7 +223,7 @@ public final class ConfigProfilesManager {
 
             JsonElement neural = object.get("neural");
             if (neural != null && neural.isJsonObject()) {
-                ClientStorage.replaceNeural(neural.getAsJsonObject(), !ConfigManager.isMemoryOnly());
+                ClientStorage.replaceNeural(neural.getAsJsonObject(), true);
                 NeuralCombatEngine.load();
             }
 
