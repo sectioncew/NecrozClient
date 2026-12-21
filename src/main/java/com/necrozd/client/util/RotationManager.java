@@ -220,9 +220,21 @@ public final class RotationManager {
         float yawLimit = Math.max(maxStep,
                 MathHelper.clamp(Math.abs(yawDelta) * 8.0F * deltaSeconds, 0.0F, maxStep));
         float pitchLimit = Math.max(maxStep * 0.85F, Math.abs(pitchDelta) * 8.0F * deltaSeconds);
-        packetYaw += MathHelper.clamp(yawDelta, -yawLimit, yawLimit);
-        packetPitch = MathHelper.clamp(packetPitch + MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit),
-                -90.0F, 90.0F);
+        packetYaw = quantizeMouseGrid(packetYaw
+                + MathHelper.clamp(yawDelta, -yawLimit, yawLimit));
+        packetPitch = MathHelper.clamp(quantizeMouseGrid(packetPitch
+                + MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit)), -90.0F, 90.0F);
+    }
+
+    /** Quantizes packet rotations to the same angular quantum as vanilla mouse input. */
+    private static float quantizeMouseGrid(float angle) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.options == null) return angle;
+        double sensitivity = client.options.getMouseSensitivity().getValue();
+        double scaled = sensitivity * 0.6D + 0.2D;
+        float quantum = (float) (scaled * scaled * scaled * 8.0D * 0.15D);
+        if (!(quantum > 0.0F) || !Float.isFinite(quantum)) return angle;
+        return Math.round(angle / quantum) * quantum;
     }
 
     private static void step(float destinationYaw, float destinationPitch,
