@@ -53,6 +53,8 @@ public final class WindMaceComboModule extends Module {
         super("wind_mace_combo", "WindMaceCombo", "Комбо Заряд ветра + Булава",
                 "Chains a wind charge launch into a mace fall attack.",
                 "Связывает подброс зарядом ветра с ударом булавой.", ModuleCategory.COMBAT, false);
+        add(new KeySetting("bind", "Module Bind", "Бинд модуля",
+                "Toggle WindMaceCombo.", "Включить или выключить комбо.", -1));
     }
 
     @Override
@@ -75,7 +77,7 @@ public final class WindMaceComboModule extends Module {
             if (windSlot < 0 || maceSlot < 0 || !InventoryActionGuard.tryAcquire(client)) return;
             restoreSlot = client.player.getInventory().selectedSlot;
             select(client, windSlot);
-            RotationManager.request(client.player.getYaw(), silentPitch.get().floatValue(),
+            RotationManager.request(client.player.getYaw(), (float) silentPitch.get(),
                     180.0F, true, "Snap");
             client.player.jump();
             stage = 1;
