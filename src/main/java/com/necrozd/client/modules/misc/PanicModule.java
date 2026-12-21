@@ -8,6 +8,7 @@ import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.gui.ClickGuiScreen;
 import com.necrozd.client.gui.HudEditorScreen;
 import com.necrozd.client.storage.ClientStorage;
+import com.necrozd.client.neural.NeuralCombatEngine;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.command.MacroManager;
 import com.necrozd.client.util.GpsManager;
@@ -80,6 +81,7 @@ public final class PanicModule extends Module {
             ClientStorage.wipeCache();
         }
         ClientStorage.clearSensitive();
+        NeuralCombatEngine.reset();
         SocialManager.clearInMemory();
         MacroManager.clearInMemory();
         GpsManager.clearInMemory();
