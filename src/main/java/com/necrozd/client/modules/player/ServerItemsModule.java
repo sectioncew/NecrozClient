@@ -211,6 +211,13 @@ public final class ServerItemsModule extends Module {
     }
     private void resetEdges(){ for(int i=0;i<wasPressed.length;i++) wasPressed[i]=false; }
     private void clearPending(MinecraftClient client) {
+        if(client!=null && client.player!=null && restoreSlot>=0
+                && client.player.getInventory().selectedSlot!=restoreSlot) {
+            if(client.world==lastWorld && client.player.isAlive()) {
+                client.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(restoreSlot));
+            }
+            client.player.getInventory().selectedSlot=restoreSlot;
+        }
         if(pitchChanged && client!=null && client.player!=null) client.player.setPitch(restorePitch);
         pitchChanged=false; phase=0; targetSlot=-1; restoreSlot=-1; pendingKind=-1; phaseAge=-1;
     }

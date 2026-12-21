@@ -38,7 +38,7 @@ public final class InventoryActionGuard {
             lastPlayer = player;
             lastWorld = client.world;
             lastActionAge = Integer.MIN_VALUE;
-        blockedActionAge = Integer.MIN_VALUE;
+            blockedActionAge = Integer.MIN_VALUE;
         }
         if (lastActionAge == player.age || blockedActionAge == player.age) {
             return false;
@@ -61,5 +61,6 @@ public final class InventoryActionGuard {
         lastPlayer = null;
         lastWorld = null;
         lastActionAge = Integer.MIN_VALUE;
+        blockedActionAge = Integer.MIN_VALUE;
     }
 }
