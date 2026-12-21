@@ -33,5 +33,5 @@ public abstract class DisconnectedScreenMixin extends Screen {
   addDrawableChild(ButtonWidget.builder(Text.literal("Cancel"),b->{AutoReconnectModule.cancel();var m=NecrozDLCClient.MODULES.byId("auto_reconnect");if(m!=null)m.setEnabled(false);}).dimensions(width/2+104,y,100,20).build());
  }
  @Unique private boolean blocked(){String s=necrozd$reason.toLowerCase(java.util.Locale.ROOT);return s.contains("ban")||s.contains("invalid username")||s.contains("invalid nickname")||s.contains("заблокир")||s.contains("недопустим");}
- @Unique private void reconnect(){AutoReconnectModule.cancel();MinecraftClient c=MinecraftClient.getInstance();if(c==null)return;ServerInfo info=c.getCurrentServerEntry();if(info==null||info.address==null||info.address.isBlank()){c.setScreen(new TitleScreen());return;}ConnectScreen.connect((Screen)(Object)this,c,ServerAddress.parse(info.address),info,false);}
+ @Unique private void reconnect(){AutoReconnectModule.cancel();MinecraftClient c=MinecraftClient.getInstance();if(c==null)return;ServerInfo info=c.getCurrentServerEntry();if(info==null||info.address==null||info.address.isBlank()){c.setScreen(new TitleScreen());return;}ConnectScreen.connect((Screen)(Object)this,c,ServerAddress.parse(info.address),info,false,null);}
 }
