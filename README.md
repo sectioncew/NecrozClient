@@ -33,7 +33,8 @@ Dot commands are available through the in-game command interface, with Tab compl
 - `.staff` — staff list/tools
 - `.spec` — spectator utilities
 - `.macros` — macro management
-- `.bind` — key bindings
+- `.bind` — keyboard and mouse bindings (including LMB / RMB / MMB and MOUSE4–MOUSE8)
+- `.itembind` — ServerItems action bindings
 - `.gps` — waypoint/navigation utilities
 - `.neural` — adaptive combat profile status and management
 - `.help` — command help
@@ -47,7 +48,7 @@ Dot commands are available through the in-game command interface, with Tab compl
 - Target tracking and TargetHUD support invisible players, with an explicit visibility indicator.
 - TargetHUD can read server-published below-name **Scoreboard HP**, falling back to entity health when no usable score is available.
 - **360° Movement Fix** preserves the intended world-space movement direction while silent rotations are active.
-- Inventory actions are paced and synchronized through normal client interaction packets.
+- **ServerItems** provides server-specific item actions with keyboard/mouse binds; inventory actions are paced and synchronized through normal client interaction packets.
 - **NeuralCombatEngine** is an adaptive, RAM-first controller used by KillAura. It updates bounded model parameters during runtime; loading and saving the profile are explicit operations.
 
 ## Build
