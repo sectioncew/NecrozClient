@@ -39,11 +39,16 @@ Dot commands are available through the in-game command interface, with Tab compl
 - `.help` — command help
 
 ### Combat and network synchronization
+- Unified **KillAura** combat module replaces the former NeuroAura, AimAssist and TriggerBot cards. Rotation profiles include Neural, Smooth, Snap and TriggerOnly, with configurable aim speed, overshoot, micro-jitter and Silent / Focused / Off movement correction.
+- KillAura exposes attack/rotation ranges, Smart Fall Crits, player/invisible/mob targeting and wall-visibility controls. Friend and AntiBot checks remain part of target validation.
+- Sprint Reset offers Legit, Fast, Rage and Off modes; server presets select Legit for Funtime / SpookyTime / Legit, Fast for HolyWorld / PvP and Rage for Blatant.
+- RotationManager quantizes packet rotation deltas to the current Minecraft mouse-sensitivity grid. Legacy neuro_aura, aim_assist and trigger_bot profile/bind identifiers resolve to kill_aura.
+- FlagDetector remains an internal system controller and is intentionally omitted from the ClickGUI module cards.
 - Target tracking and TargetHUD support invisible players, with an explicit visibility indicator.
 - TargetHUD can read server-published below-name **Scoreboard HP**, falling back to entity health when no usable score is available.
 - **360° Movement Fix** preserves the intended world-space movement direction while silent rotations are active.
 - Inventory actions are paced and synchronized through normal client interaction packets.
-- **NeuralCombatEngine** is an adaptive, RAM-first controller for NeuroAura. It updates bounded model parameters during runtime; loading and saving the profile are explicit operations.
+- **NeuralCombatEngine** is an adaptive, RAM-first controller used by KillAura. It updates bounded model parameters during runtime; loading and saving the profile are explicit operations.
 
 ## Build
 
@@ -78,4 +83,4 @@ The same build is checked by GitHub Actions using `.github/workflows/build.yml`.
 - Client data: `gameDir/necrozd/`
 - Build system: Gradle 8.12 with Fabric Loom 1.10.1
 
-See [CHANGELOG.md](CHANGELOG.md) for the Stage 1–5 development summary, [SCOPE.md](SCOPE.md) for project boundaries, and [SECURITY.md](SECURITY.md) for the security policy.
+See [CHANGELOG.md](CHANGELOG.md) for the Stage 1–7.1B development summary, [SCOPE.md](SCOPE.md) for project boundaries, and [SECURITY.md](SECURITY.md) for the security policy.
