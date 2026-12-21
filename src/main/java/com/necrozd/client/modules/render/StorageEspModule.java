@@ -18,7 +18,7 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
  }
  private static boolean enclosed(MinecraftClient c,BlockPos p){return !c.world.getBlockState(p.up()).isAir()&&!c.world.getBlockState(p.down()).isAir()&&!c.world.getBlockState(p.north()).isAir()&&!c.world.getBlockState(p.south()).isAir()&&!c.world.getBlockState(p.east()).isAir()&&!c.world.getBlockState(p.west()).isAir();}
  public static void render(MatrixStack m,VertexConsumerProvider cp,Camera cam){if(!active||PanicModule.isPanicking()||!WorldRenderUtil.ready(m,cp,cam))return;MinecraftClient c=MinecraftClient.getInstance();if(c==null||c.player==null||c.world==null)return;Vec3d v=cam.getPos();VertexConsumer out=cp.getBuffer(RenderLayer.getLines());VertexConsumer fill=cp.getBuffer(RenderLayer.getDebugFilledBox());MatrixStack.Entry e=m.peek();for(int i=0;i<count;i++){double x=X[i],y=Y[i],z=Z[i],d=c.player.squaredDistanceTo(x+.5,y+.5,z+.5);if(d>range*range)continue;int color=K[i]==0?0xFFFFB45C:0xFFCE79FF;float a=.35f+.65f*(1-(float)Math.min(1,Math.sqrt(d)/range));double x1=x-v.x,y1=y-v.y,z1=z-v.z,x2=x1+1,y2=y1+1,z2=z1+1;
-  float fa=K[i]==0?0.10F:0.07F;quad(e,fill,x1,y1,z1,x2,y1,z2,x2,y2,z2,x1,y2,z1,color,fa);
+  float fa=K[i]==0?0.10F:0.07F;quad(e,fill,x1,y1,z2,x2,y1,z2,x2,y2,z2,x1,y2,z2,color,fa);
   quad(e,fill,x1,y1,z1,x1,y1,z2,x1,y2,z2,x1,y2,z1,color,fa);
   quad(e,fill,x2,y1,z1,x2,y2,z1,x2,y2,z2,x2,y1,z2,color,fa);
   quad(e,fill,x1,y1,z1,x1,y1,z2,x2,y1,z2,x2,y1,z1,color,fa);
