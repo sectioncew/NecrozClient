@@ -23,10 +23,11 @@ public abstract class HitBoxesMixin {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null
                 || entity == null || entity == client.player) return;
-        if (!(entity instanceof PlayerEntity target)) return;
-        if (SocialManager.isFriend(target.getGameProfile().getName()) || AntiBotModule.isBot(target)) return;
-        if (client.player.isTeammate(target)) return;
         if (HitBoxesModule.playersOnly && !(entity instanceof PlayerEntity)) return;
+        if (entity instanceof PlayerEntity target) {
+            if (SocialManager.isFriend(target.getGameProfile().getName()) || AntiBotModule.isBot(target)) return;
+            if (client.player.isTeammate(target)) return;
+        }
         double amount = HitBoxesModule.expansion;
         if (amount > 0.0D) cir.setReturnValue(cir.getReturnValue().expand(amount));
     }
