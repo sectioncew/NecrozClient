@@ -320,7 +320,7 @@ public final class ServerItemsModule extends Module {
             Identifier id = Registries.ITEM.getId(stack.getItem());
             if (id == null || !(id.getPath().equals("bundle") || id.getPath().endsWith("_bundle"))) continue;
             BundleContentsComponent contents = stack.getOrDefault(DataComponentTypes.BUNDLE_CONTENTS, BundleContentsComponent.DEFAULT);
-            for (ItemStack contained : contents) if (matches(contained, kind)) return slot;
+            for (ItemStack contained : contents.iterate()) if (matches(contained, kind)) return slot;
         }
         return -1;
     }
