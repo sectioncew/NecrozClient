@@ -4,12 +4,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Keybind setting for a module. Stores a GLFW key code (-1 = none).
- */
+/** Keyboard and mouse binding. Negative values encode mouse buttons; -1 means none. */
 public final class KeySetting extends Setting {
     private static final int KEY_NONE = -1;
-
     private final int defaultKey;
     private int keyCode;
 
@@ -20,54 +17,56 @@ public final class KeySetting extends Setting {
         this.keyCode = defaultKeyCode;
     }
 
-    public int getKeyCode() {
-        return keyCode;
+    public int getKeyCode() { return keyCode; }
+
+    /** Legacy MOUSE3..5 encodings remain stable; all eight GLFW buttons are supported. */
+    public static int encodeMouseButton(int button) {
+        if (button < GLFW.GLFW_MOUSE_BUTTON_1 || button > GLFW.GLFW_MOUSE_BUTTON_8) return KEY_NONE;
+        return switch (button) {
+            case GLFW.GLFW_MOUSE_BUTTON_1 -> -8;
+            case GLFW.GLFW_MOUSE_BUTTON_2 -> -9;
+            default -> -button;
+        };
     }
+
+    public static int mouseButtonForKey(int key) {
+        if (key == -8) return GLFW.GLFW_MOUSE_BUTTON_1;
+        if (key == -9) return GLFW.GLFW_MOUSE_BUTTON_2;
+        return key >= -7 && key <= -2 ? -key : -1;
+    }
+
+    public static boolean isMouseKey(int key) { return mouseButtonForKey(key) >= 0; }
 
     public static boolean isValidKeyCode(int keyCode) {
         return keyCode == KEY_NONE || (keyCode >= GLFW.GLFW_KEY_SPACE && keyCode <= GLFW.GLFW_KEY_LAST)
-                || (keyCode >= -4 && keyCode <= -2);
+                || isMouseKey(keyCode);
     }
 
     public void setKeyCode(int newKeyCode) {
-        if (!isValidKeyCode(newKeyCode)) {
-            return;
-        }
-        if (keyCode == newKeyCode) return;
+        if (!isValidKeyCode(newKeyCode) || keyCode == newKeyCode) return;
         keyCode = newKeyCode;
         notifyChanged();
     }
 
-    public boolean isNone() {
-        return keyCode == KEY_NONE;
-    }
+    public boolean isNone() { return keyCode == KEY_NONE; }
 
     public String getKeyName() {
         if (isNone()) return "None";
-        if (keyCode == -2) return "MOUSE3";
-        if (keyCode == -3) return "MOUSE4";
-        if (keyCode == -4) return "MOUSE5";
+        int button = mouseButtonForKey(keyCode);
+        if (button >= 0) return switch (button) {
+            case GLFW.GLFW_MOUSE_BUTTON_1 -> "LMB";
+            case GLFW.GLFW_MOUSE_BUTTON_2 -> "RMB";
+            case GLFW.GLFW_MOUSE_BUTTON_3 -> "MMB";
+            default -> "MOUSE" + (button + 1);
+        };
         String name = GLFW.glfwGetKeyName(keyCode, 0);
-        if (name != null && !name.isBlank()) {
-            return name.toUpperCase();
-        }
+        if (name != null && !name.isBlank()) return name.toUpperCase(java.util.Locale.ROOT);
         return "KEY_" + keyCode;
     }
 
-    @Override
-    public String type() {
-        return "key";
-    }
-
-    @Override
-    public void reset() {
-        setKeyCode(defaultKey);
-    }
-
-    @Override
-    public JsonElement write() {
-        return new JsonPrimitive(keyCode);
-    }
+    @Override public String type() { return "key"; }
+    @Override public void reset() { setKeyCode(defaultKey); }
+    @Override public JsonElement write() { return new JsonPrimitive(keyCode); }
 
     @Override
     public boolean read(JsonElement json) {
