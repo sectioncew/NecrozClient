@@ -260,7 +260,19 @@ public final class ServerItemsModule extends Module {
             lastHealthSample = player.getHealth();
             lastHealthSampleAge = player.age;
         }
-        boolean inCombat = target != null && nearest <= 100.0D && (hurt || healthDrop || nearest <= 20.25D);
+        boolean debuffed = player.hasStatusEffect(StatusEffects.SLOWNESS)
+                || player.hasStatusEffect(StatusEffects.WEAKNESS)
+                || player.hasStatusEffect(StatusEffects.POISON)
+                || player.hasStatusEffect(StatusEffects.WITHER)
+                || player.hasStatusEffect(StatusEffects.BLINDNESS);
+        double towardX = target == null ? 0.0D : target.getX() - player.getX();
+        double towardZ = target == null ? 0.0D : target.getZ() - player.getZ();
+        double pursuit = target == null ? 0.0D
+                : player.getVelocity().x * towardX + player.getVelocity().z * towardZ;
+        boolean close = nearest <= 20.25D;
+        boolean inCombat = target != null && nearest <= 100.0D
+                && (hurt || healthDrop || target.hurtTime > 0
+                || (close && (pursuit > 0.02D || debuffed)));
         if (inCombat) {
             if (lastCombatActivityAge == Integer.MIN_VALUE || player.age - lastCombatActivityAge > 20)
                 combatWindowActionUsed = false;
@@ -273,27 +285,20 @@ public final class ServerItemsModule extends Module {
                     double dot = target.getVelocity().x * awayX + target.getVelocity().z * awayZ;
                     if (dot > 0.02D && ready(TRAPKA, player.age)) return TRAPKA;
                 }
-                if (player.getHealth() <= hpThresholds[PLAST].get() && ready(PLAST, player.age)) return PLAST;
-                if (hurt && healthDrop && nearest <= Math.min(20.25D,
-                        enemyDistances[DISORIENT].get() * enemyDistances[DISORIENT].get())
+                if (close && player.getHealth() <= hpThresholds[PLAST].get()
+                        && ready(PLAST, player.age)) return PLAST;
+                if (hurt && healthDrop && close
+                        && nearest <= Math.min(20.25D, enemyDistances[DISORIENT].get() * enemyDistances[DISORIENT].get())
                         && player.getHealth() <= hpThresholds[DISORIENT].get()
                         && ready(DISORIENT, player.age)) return DISORIENT;
-                if (hurt && healthDrop && nearest <= Math.min(20.25D,
-                        enemyDistances[FIRE].get() * enemyDistances[FIRE].get())
+                if (hurt && healthDrop && close
+                        && nearest <= Math.min(20.25D, enemyDistances[FIRE].get() * enemyDistances[FIRE].get())
                         && player.getHealth() <= hpThresholds[FIRE].get()
                         && ready(FIRE, player.age)) return FIRE;
-                boolean debuffed = player.hasStatusEffect(StatusEffects.SLOWNESS)
-                        || player.hasStatusEffect(StatusEffects.WEAKNESS)
-                        || player.hasStatusEffect(StatusEffects.POISON)
-                        || player.hasStatusEffect(StatusEffects.WITHER)
-                        || player.hasStatusEffect(StatusEffects.BLINDNESS);
-                double towardX = target.getX() - player.getX();
-                double towardZ = target.getZ() - player.getZ();
-                double pursuit = player.getVelocity().x * towardX + player.getVelocity().z * towardZ;
-                if ((debuffed || pursuit > 0.02D) && player.getHealth() <= hpThresholds[AURA].get()
-                        && ready(AURA, player.age)) return AURA;
-                if ((debuffed || pursuit > 0.02D) && player.getHealth() <= hpThresholds[FREEZE].get()
-                        && ready(FREEZE, player.age)) return FREEZE;
+                if (close && (debuffed || pursuit > 0.02D)
+                        && player.getHealth() <= hpThresholds[AURA].get() && ready(AURA, player.age)) return AURA;
+                if (close && (debuffed || pursuit > 0.02D)
+                        && player.getHealth() <= hpThresholds[FREEZE].get() && ready(FREEZE, player.age)) return FREEZE;
             }
         } else if (lastCombatActivityAge != Integer.MIN_VALUE && player.age - lastCombatActivityAge > 20) {
             combatWindowActionUsed = false;
