@@ -23,6 +23,8 @@ public final class ConfigPresetManager {
         set("anti_bot", true);
         set("auto_sprint", true);
         set("auto_totem", true);
+        set("safe_walk", true);
+        set("elytra_boost", "legit".equals(name));
         set("hitboxes", false);
         set("aim_assist", false);
         set("trigger_bot", false);
