@@ -4,6 +4,7 @@ import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -76,6 +77,7 @@ public final class ChestStealerModule extends Module {
             if (onlyValuables.get() && !isValuable(stack)) {
                 continue;
             }
+            if (!InventoryActionGuard.tryAcquire(client)) return;
             client.interactionManager.clickSlot(container.syncId, slot.id, 0,
                     SlotActionType.QUICK_MOVE, player);
             lastClickTick = player.age;
