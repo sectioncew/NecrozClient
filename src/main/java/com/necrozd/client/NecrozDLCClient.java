@@ -222,11 +222,19 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
     private static void handleInternalUiKeys(MinecraftClient client) {
         if (client == null || client.getWindow() == null) return;
+        long window = client.getWindow().getHandle();
+        boolean panicPressed = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_F12) == GLFW.GLFW_PRESS;
         if (PanicModule.isPanicking()) {
             PanicModule.pollRecoveryKey(client);
+            uiKeyState.put(GLFW.GLFW_KEY_F12, panicPressed);
             return;
         }
-        long window = client.getWindow().getHandle();
+        boolean panicWasPressed = uiKeyState.getOrDefault(GLFW.GLFW_KEY_F12, false);
+        uiKeyState.put(GLFW.GLFW_KEY_F12, panicPressed);
+        if (panicPressed && !panicWasPressed) {
+            PanicModule.activate();
+            return;
+        }
         boolean screenOpen = client.currentScreen != null;
 
         handleUiToggle(window, () -> {
@@ -242,6 +250,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         previousKeyState.replaceAll((key, pressed) -> false);
         uiKeyState.clear();
         uiKeyState.put(GLFW.GLFW_KEY_RIGHT_SHIFT, true);
+        uiKeyState.put(GLFW.GLFW_KEY_F12, true);
         suppressKeybindPollOnce = true;
     }
 
