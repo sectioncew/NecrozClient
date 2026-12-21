@@ -11,6 +11,7 @@ public abstract class Setting {
     private final String descEn;
     private final String descRu;
     private Runnable changeListener;
+    private BooleanSetting visibilityCondition;
 
     protected Setting(String id, String nameEn, String nameRu, String descEn, String descRu) {
         this.id = normalizeId(id);
@@ -40,6 +41,17 @@ public abstract class Setting {
     public final String getName() { return Lang.get(nameEn, nameRu); }
     public final String getEnglishName() { return nameEn; }
     public final String getDescription() { return Lang.get(descEn, descRu); }
+
+    /** Optional dependency used by compact ClickGUI setting groups. */
+    @SuppressWarnings("unchecked")
+    public final <T extends Setting> T visibleWhen(BooleanSetting condition) {
+        this.visibilityCondition = condition;
+        return (T) this;
+    }
+
+    public final boolean isVisible() {
+        return visibilityCondition == null || visibilityCondition.get();
+    }
 
     public final void setChangeListener(Runnable listener) {
         this.changeListener = listener;

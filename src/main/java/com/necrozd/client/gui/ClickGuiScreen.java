@@ -7,6 +7,7 @@ import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.core.RangeSetting;
 import com.necrozd.client.core.Setting;
 import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
@@ -45,6 +46,8 @@ public final class ClickGuiScreen extends Screen {
     private boolean binding;
     private Module bindModule;
     private NumberSetting draggingSlider;
+    private RangeSetting draggingRange;
+    private boolean draggingRangeMax;
     private int panelX, panelY, panelW, panelH;
     private int sideX, sideY, sideW, sideH;
     private int searchX, searchY, searchW, searchH;
@@ -140,7 +143,7 @@ public final class ClickGuiScreen extends Screen {
 
     private static int settingHeight(Setting setting, int cardWidth) {
         if (setting instanceof BooleanSetting || setting instanceof KeySetting) return 22;
-        if (setting instanceof NumberSetting) return 34;
+        if (setting instanceof NumberSetting || setting instanceof RangeSetting) return 34;
         if (setting instanceof ModeSetting mode) return 22 + modeRows(mode, Math.max(1, cardWidth - 24)) * 17;
         return 0;
     }
@@ -150,7 +153,7 @@ public final class ClickGuiScreen extends Screen {
         if (!state.expanded && state.expansion <= 0.002F) return base;
         int settingsHeight = 8;
         for (Setting setting : module.getSettings()) {
-            if (!(setting instanceof KeySetting)) settingsHeight += settingHeight(setting, cardWidth);
+            if (!(setting instanceof KeySetting) && setting.isVisible()) settingsHeight += settingHeight(setting, cardWidth);
         }
         return base + Math.round(settingsHeight * Easing.easeOutCubic(state.expansion));
     }
@@ -356,12 +359,15 @@ public final class ClickGuiScreen extends Screen {
 
         int sy = state.y + 64;
         for (Setting setting : module.getSettings()) {
-            if (setting instanceof KeySetting) continue;
+            if (setting instanceof KeySetting || !setting.isVisible()) continue;
             if (setting instanceof BooleanSetting bool) {
                 drawBoolean(ctx, state, bool, sy, alpha * state.expansion);
                 sy += 22;
             } else if (setting instanceof NumberSetting number) {
                 drawNumber(ctx, state, number, sy, alpha * state.expansion);
+                sy += 34;
+            } else if (setting instanceof RangeSetting pair) {
+                drawRange(ctx, state, pair, sy, alpha * state.expansion);
                 sy += 34;
             } else if (setting instanceof ModeSetting mode) {
                 sy += drawMode(ctx, state, mode, sy, alpha * state.expansion);
@@ -392,6 +398,21 @@ public final class ClickGuiScreen extends Screen {
         int fill = Math.round((float) setting.getFraction() * tw);
         if (fill > 0) RenderUtil.roundRect(ctx, tx, ty, fill, 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
         RenderUtil.roundRect(ctx, tx + fill - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
+    }
+
+    private void drawRange(DrawContext ctx, CardState state, RangeSetting setting, int y, float alpha) {
+        String value = String.format(Locale.ROOT, "%.0f — %.0f", setting.getMinValue(), setting.getMaxValue());
+        RenderUtil.text(ctx, RenderUtil.truncate(setting.getName(), state.w - RenderUtil.width(value) - 30),
+                state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
+        RenderUtil.text(ctx, value, state.x + state.w - RenderUtil.width(value) - 12, y + 2,
+                ClickGuiScreen.alpha(TEXT, alpha));
+        int tx = state.x + 12, tw = state.w - 24, ty = y + 20;
+        RenderUtil.roundRect(ctx, tx, ty, tw, 4, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
+        int left = (int) Math.round(setting.getMinFraction() * tw);
+        int right = (int) Math.round(setting.getMaxFraction() * tw);
+        RenderUtil.roundRect(ctx, tx + left, ty, Math.max(1, right - left), 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
+        RenderUtil.roundRect(ctx, tx + left - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
+        RenderUtil.roundRect(ctx, tx + right - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
     }
 
     private int drawMode(DrawContext ctx, CardState state, ModeSetting setting, int y, float alpha) {
@@ -468,7 +489,7 @@ public final class ClickGuiScreen extends Screen {
             }
             int sy = state.y + 64;
             for (Setting setting : module.getSettings()) {
-                if (setting instanceof KeySetting) continue;
+                if (setting instanceof KeySetting || !setting.isVisible()) continue;
                 if (setting instanceof BooleanSetting bool) {
                     if (RenderUtil.inside(mx, my, state.x, sy, state.w, 22)) bool.toggle();
                     sy += 22;
@@ -478,16 +499,28 @@ public final class ClickGuiScreen extends Screen {
                         applySlider(number, state, mx);
                     }
                     sy += 34;
-                } else if (setting instanceof ModeSetting mode) {
-                    if (RenderUtil.inside(mx, my, state.x, sy, state.w, settingHeight(mode, state.w))) {
-                        mode.cycle(button == 1 ? -1 : 1);
+                } else if (setting instanceof RangeSetting pair) {
+                    if (RenderUtil.inside(mx, my, state.x + 10, sy + 15, state.w - 20, 13)) {
+                        draggingRange = pair;
+                        double fraction = Math.max(0.0D, Math.min(1.0D, (mx - (state.x + 12)) / Math.max(1.0D, state.w - 24.0D)));
+                        draggingRangeMax = Math.abs(fraction - pair.getMaxFraction()) < Math.abs(fraction - pair.getMinFraction());
+                        applyRange(pair, state, mx);
                     }
+                    sy += 34;
+                } else if (setting instanceof ModeSetting mode) {
+                    if (RenderUtil.inside(mx, my, state.x, sy, state.w, settingHeight(mode, state.w))) mode.cycle(button == 1 ? -1 : 1);
                     sy += settingHeight(mode, state.w);
                 }
             }
             return true;
         }
         return true;
+    }
+
+    private void applyRange(RangeSetting setting, CardState state, double mouseX) {
+        double fraction = Math.max(0.0D, Math.min(1.0D, (mouseX - (state.x + 12)) / Math.max(1.0D, state.w - 24.0D)));
+        double value = setting.getMinBound() + fraction * (setting.getMaxBound() - setting.getMinBound());
+        if (draggingRangeMax) setting.setMaxValue(value); else setting.setMinValue(value);
     }
 
     private void applySlider(NumberSetting setting, CardState state, double mouseX) {
@@ -502,6 +535,16 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (draggingRange != null) {
+            for (Module module : visible) {
+                CardState state = states.get(module);
+                for (Setting setting : module.getSettings()) if (setting == draggingRange) {
+                    applyRange(draggingRange, state, mx);
+                    return true;
+                }
+            }
+            return true;
+        }
         if (draggingSlider != null) {
             for (Module module : visible) {
                 CardState state = states.get(module);
@@ -520,6 +563,7 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         draggingSlider = null;
+        draggingRange = null;
         return true;
     }
 
@@ -589,6 +633,7 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public void removed() {
         draggingSlider = null;
+        draggingRange = null;
         binding = false;
         super.removed();
     }

@@ -5,6 +5,7 @@ import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.core.RangeSetting;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.TargetTracker;
 import com.necrozd.client.util.RotationManager;
@@ -37,85 +38,84 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class KillAuraModule extends Module {
 
     private final NumberSetting range = add(NumberSetting.ofDouble(
-            "attack_range", "Attack Range", "Дистанция атаки",
-            "Maximum attack distance (server limit is 3.0).",
-            "Максимальная дистанция удара (лимит сервера 3.0).",
-            2.9, 2.0, 3.0, 0.05, "m"));
+            "attack_range", "Range", "Дистанция удара", "Maximum distance to the nearest target hitbox point.",
+            "Максимальная дистанция до ближайшей точки хитбокса.", 3.0, 2.5, 6.0, 0.05, "m"));
     private final NumberSetting fov = add(NumberSetting.ofDouble(
-            "fov", "FOV", "Угол обзора",
-            "Acquisition cone from crosshair.", "Конус поиска цели от прицела.",
-            70.0, 15.0, 180.0, 5.0, "°"));
-    private final NumberSetting cps = add(NumberSetting.ofDouble(
-            "cps", "Clicks per second", "Клики в секунду",
-            "Average attack rate; interval randomized per click.",
-            "Средняя частота; интервал рандомизируется каждый клик.",
-            6.0, 2.0, 12.0, 0.5, "cps"));
+            "fov", "FOV", "Угол захвата", "Target acquisition angle, up to a full circle.",
+            "Угол захвата цели, вплоть до полного круга.", 360.0, 10.0, 360.0, 5.0, "°"));
+    private final RangeSetting cpsRange = add(new RangeSetting(
+            "cps_range", "CPS", "Клики в секунду", "Built-in click rate range.", "Встроенный диапазон частоты кликов.",
+            9.0, 14.0, 1.0, 25.0, 1.0));
+    private final RangeSetting delayRange = add(new RangeSetting(
+            "delay_range", "Delay", "Задержка", "Built-in additional delay range.", "Встроенный диапазон дополнительной задержки.",
+            15.0, 45.0, 0.0, 250.0, 1.0));
+    private final ModeSetting timingMode = add(new ModeSetting(
+            "attack_timing_mode", "Attack Timing", "Тайминг атаки", "Built-in 1.9 cooldown and CPS profile.",
+            "Встроенный профиль кулдауна 1.9 и CPS.", 0, "Smart 1.9 + CPS", "Pure 1.9 Cooldown", "Classic CPS"));
+    private final NumberSetting cooldownThreshold = add(NumberSetting.ofDouble(
+            "cooldown_threshold", "Cooldown Threshold", "Порог перезарядки",
+            "Minimum 1.9 attack cooldown progress.", "Минимальный заряд атаки 1.9+.", 0.92, 0.50, 1.00, 0.01, ""));
     private final NumberSetting aimSpeed = add(NumberSetting.ofDouble(
-            "aim_speed", "Aim Speed", "Скорость наведения",
-            "Max rotation change per tick.", "Максимальное изменение поворота за тик.",
-            22.0, 5.0, 45.0, 1.0, "°"));
-    private final NumberSetting reactionMs = add(NumberSetting.ofInt(
-            "reaction_ms", "Reaction Time", "Время реакции",
-            "Delay before the first attack on a new target.",
-            "Задержка перед первой атакой по новой цели.",
-            200, 100, 400, "ms"));
+            "aim_speed", "Rotation Speed", "Скорость ротации", "Maximum rotation change per tick.",
+            "Максимальное изменение ротации за тик.", 90.0, 15.0, 180.0, 1.0, "°"));
     private final BooleanSetting players = add(new BooleanSetting(
             "players", "Target Players", "Игроки", "Attack players.", "Атаковать игроков.", true));
     private final BooleanSetting invisibles = add(new BooleanSetting(
             "invisibles", "Invisibles", "Невидимые", "Include invisible players after network and friend checks.",
             "Учитывать невидимых игроков после сетевой проверки и проверки друзей.", true));
     private final ModeSetting movementFix = add(new ModeSetting(
-            "movement_fix", "Movement Fix", "Коррекция движения", "Preserve world movement during silent rotations.",
-            "Сохранять направление движения при тихой ротации.", 0, "Silent", "Focused", "Off"));
+            "movement_fix", "MoveFix", "Коррекция движения", "Synchronize keyboard movement with server yaw.",
+            "Синхронизация WASD с серверным yaw.", 0, "Strict", "Silent", "Off"));
     private final BooleanSetting monsters = add(new BooleanSetting(
-            "monsters", "Target Monsters", "Монстры", "Attack hostile mobs.", "Атаковать мобов.", true));
-    private final BooleanSetting requireLos = add(new BooleanSetting(
-            "require_los", "Require Line of Sight", "Требовать видимость",
-            "Never attack or track through blocks.", "Не работать сквозь блоки.", true));
-    private final BooleanSetting respectCooldown = add(new BooleanSetting(
-            "respect_cooldown", "Respect Attack Cooldown", "Учитывать кулдаун",
-            "Attack only at full weapon charge.", "Атаковать при полном заряде оружия.", true));
-    private final BooleanSetting humanMisses = add(new BooleanSetting(
-            "human_misses", "Human Misses", "Человеческие промахи",
-            "Sometimes swing without attacking.", "Иногда бить вхолостую.", true));
+            "monsters", "HostileMobs", "Враждебные мобы", "Attack hostile mobs.", "Атаковать враждебных мобов.", true));
+    private final BooleanSetting onlyCrits = add(new BooleanSetting(
+            "only_crits", "Only Crits", "Только криты", "Attack only during a falling critical window.",
+            "Атаковать исключительно в фазе падения.", false));
+    private final BooleanSetting breakShield = add(new BooleanSetting(
+            "break_shield", "Break Shield", "Сбив щита", "Swap to a hotbar axe against a blocking target.",
+            "Переключаться на топор против блокирующей цели.", true));
+    private final BooleanSetting unpressShield = add(new BooleanSetting(
+            "unpress_shield", "Unpress Shield", "Отжатие щита", "Temporarily release your active shield before attacking.",
+            "Временно отпускать собственный щит перед атакой.", true));
+    private final BooleanSetting resetSprint = add(new BooleanSetting(
+            "reset_sprint", "Reset Sprint", "Сброс спринта", "Stop sprinting before an attack and restore it afterwards.",
+            "Останавливать спринт перед ударом и восстанавливать после.", true));
     private final ModeSetting rotationMode = add(new ModeSetting(
-            "rotation_mode", "Rotation Mode", "Режим ротации",
-            "Select the combat rotation profile.", "Выбор профиля боевой ротации.",
-            0, "Neural", "Smooth", "Snap", "TriggerOnly"));
-    private final NumberSetting aimSpeedMin = add(NumberSetting.ofDouble(
-            "aim_speed_min", "Aim Speed Min", "Мин. скорость наведения",
-            "Minimum rotation speed.", "Минимальная скорость поворота.", 8.0, 1.0, 45.0, 1.0, "°"));
-    private final NumberSetting aimSpeedMax = add(NumberSetting.ofDouble(
-            "aim_speed_max", "Aim Speed Max", "Макс. скорость наведения",
-            "Maximum rotation speed.", "Максимальная скорость поворота.", 22.0, 1.0, 90.0, 1.0, "°"));
-    private final NumberSetting overshoot = add(NumberSetting.ofDouble(
-            "overshoot", "Overshoot", "Перелёт",
-            "Rotation overshoot factor.", "Коэффициент перелёта.", 0.0, 0.0, 2.0, 0.05, ""));
-    private final NumberSetting microJitter = add(NumberSetting.ofDouble(
-            "micro_jitter", "Micro-Jitter", "Микро-джиттер",
-            "Small rotation noise amplitude.", "Амплитуда микровариаций.", 0.0, 0.0, 2.0, 0.05, "°"));
+            "rotation_mode", "Rotation Mode", "Режим ротации", "Silent, visible smooth, snap, or disabled rotation.",
+            "Тихая, видимая плавная, резкая или отключённая ротация.", 0, "Silent", "Smooth", "Snap", "None"));
     private final NumberSetting rotateRange = add(NumberSetting.ofDouble(
-            "rotate_range", "Rotate Range", "Дистанция наведения",
-            "Maximum distance for target acquisition.", "Максимальная дистанция поиска цели.", 5.0, 1.0, 8.0, 0.1, "m"));
+            "aim_range", "AimRange", "Дистанция наводки", "Additional acquisition distance beyond Range.",
+            "Дополнительная дистанция захвата сверх Range.", 1.2, 0.0, 3.0, 0.1, "m"));
     private final BooleanSetting smartFallCrits = add(new BooleanSetting(
-            "smart_fall_crits", "Smart Fall Crits", "Умные криты",
-            "Only attack during valid falling critical windows.", "Атаковать только в подходящее окно критического удара.", false));
-    private final ModeSetting sprintReset = add(new ModeSetting(
-            "sprint_reset", "Sprint Reset", "Сброс спринта",
-            "Sprint reset strategy before attacks.", "Режим сброса спринта перед атакой.",
-            0, "Legit", "Fast", "Rage", "Off"));
+            "smart_fall_crits", "Smart Crits", "Умные криты",
+            "Wait for a falling window only while airborne; grounded and special environments do not block attacks.",
+            "Ждать фазу падения только в воздухе; земля и особые условия не блокируют обычные удары.", true));
     private final BooleanSetting mobs = add(new BooleanSetting(
-            "mobs", "Target Mobs", "Мобы", "Include hostile and passive mobs.", "Учитывать враждебных и мирных мобов.", true));
+            "mobs", "Animals", "Животные", "Include passive animals.", "Учитывать мирных животных.", false));
     private final BooleanSetting throughWalls = add(new BooleanSetting(
-            "through_walls", "Through Walls", "Сквозь стены",
-            "Allow target selection through blocks.", "Разрешить выбор целей сквозь блоки.", false));
-    private int sprintResetStage;
-    private boolean restoreSprintAfterAttack;
-
+            "through_walls", "ThroughWalls", "Сквозь стены", "Allow limited attacks through blocks.",
+            "Разрешить ограниченные удары сквозь блоки.", false));
+    private final NumberSetting wallRange = add(NumberSetting.ofDouble(
+            "wall_range", "WallRange", "Дистанция сквозь стены", "Maximum attack distance without line of sight.",
+            "Максимальная дистанция удара без прямой видимости.", 2.50, 2.50, 6.00, 0.05, "m")).visibleWhen(throughWalls);
+    private final ModeSetting aimPoint = add(new ModeSetting(
+            "aim_point", "AimPoint", "Точка прицеливания", "Select the hitbox aim point.",
+            "Выбор точки на хитбоксе.", 0, "Smart", "Head", "Chest", "Nearest"));
+    private final ModeSetting sortMode = add(new ModeSetting(
+            "sort_mode", "SortMode", "Приоритет цели", "Target priority.", "Приоритет выбора цели.",
+            0, "Distance", "Health", "FOV", "Armor"));
+    private final BooleanSetting naked = add(new BooleanSetting(
+            "naked", "Naked", "Без брони", "Include unarmored players.", "Учитывать игроков без брони.", true));
+    private final BooleanSetting ignoreFriends = add(new BooleanSetting(
+            "ignore_friends", "Ignore Friends", "Игнорировать друзей", "Never target friends.", "Не выбирать друзей.", true));
+    private final BooleanSetting antiBot = add(new BooleanSetting(
+            "anti_bot", "AntiBot", "Антибот", "Ignore tab-list absent and marked bot players.",
+            "Игнорировать игроков без записи в табе и отмеченных как боты.", true));
 
     private LivingEntity target;
     private int targetAge;
-    private int nextClickTick;
+    private long nextClickNanos;
+    private int pendingRestoreSlot = -1;
     private int aimPointRefresh;
     private int bigTurnCooldown;
     private double velYaw;
@@ -152,11 +152,6 @@ public final class KillAuraModule extends Module {
             return;
         }
 
-        if (sprintResetStage == 2) {
-            if (restoreSprintAfterAttack && canRestoreSprint(client)) client.player.setSprinting(true);
-            restoreSprintAfterAttack = false;
-            sprintResetStage = 0;
-        }
         RotationManager.setMovementFixMode(movementFix.get());
         LivingEntity found = findTarget(client);
         if (found != target) {
@@ -164,7 +159,7 @@ public final class KillAuraModule extends Module {
             targetAge = 0;
             aimPointRefresh = 0;
             if (target != null) {
-                nextClickTick = nowTicks(client) + msToTicks(reactionMs.getInt() + rand(0, 90));
+                nextClickNanos = System.nanoTime() + 180_000_000L;
             }
         }
         if (target == null || !target.isAlive()) {
@@ -188,7 +183,10 @@ public final class KillAuraModule extends Module {
     // ---------- aiming (R3, R5, R6) ----------
 
     private void aimStep(MinecraftClient client) {
-        if (rotationMode.is("TriggerOnly")) return;
+        if (rotationMode.is("None")) {
+            RotationManager.clearTarget();
+            return;
+        }
         Vec3d delta = currentAimPoint().subtract(client.player.getEyePos());
         double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
         float dstYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0D);
@@ -232,15 +230,11 @@ public final class KillAuraModule extends Module {
         float stepYaw = quantize((float) velYaw, gcd);
         float stepPitch = quantize((float) velPitch, gcd);
         if (rotationMode.is("Snap")) { stepYaw = errYaw; stepPitch = errPitch; }
-        if (microJitter.get() > 0.0D) {
-            float jitter = (float) microJitter.get();
-            stepYaw += (ThreadLocalRandom.current().nextFloat() - 0.5F) * jitter;
-            stepPitch += (ThreadLocalRandom.current().nextFloat() - 0.5F) * jitter;
-        }
-        if (rotationMode.is("TriggerOnly")) return;
+        boolean silentRotation = rotationMode.is("Silent") || rotationMode.is("Snap");
+        String profile = rotationMode.is("Snap") ? "Snap" : "Smooth";
         RotationManager.request(curYaw + stepYaw,
                 MathHelper.clamp(curPitch + stepPitch, -90.0F, 90.0F),
-                (float) step, true, "Smooth");
+                (float) step, silentRotation, profile);
 
         // R5: settle gate — no attack tick right after a large turn
         if (Math.abs(stepYaw) > 8.0F) {
@@ -250,10 +244,9 @@ public final class KillAuraModule extends Module {
 
     /** Physical mouse quantum at current sensitivity (vanilla Mouse math). */
     private static float mouseStepDegrees(MinecraftClient client) {
-        double s = client.options.getMouseSensitivity().getValue();
-        double f = (s * 0.6D + 0.2D);
-        f = f * f * f * 8.0D;
-        return (float) Math.max(f * 0.15D, 1.0E-4D);
+        float sensitivity = client.options.getMouseSensitivity().getValue().floatValue();
+        float f = sensitivity * 0.6F + 0.2F;
+        return f * f * f * 1.2F;
     }
 
     private static float quantize(float value, float step) {
@@ -262,88 +255,111 @@ public final class KillAuraModule extends Module {
 
     private Vec3d currentAimPoint() {
         Box box = target.getBoundingBox();
-        double shrink = box.getLengthX() * 0.15D;
-        double shrinkY = box.getLengthY() * 0.12D;
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        return new Vec3d(
-                r.nextDouble(box.minX + shrink, box.maxX - shrink),
-                r.nextDouble(box.minY + shrinkY, box.maxY - shrinkY * 0.5D),
-                r.nextDouble(box.minZ + shrink, box.maxZ - shrink));
+        Vec3d eye = MinecraftClient.getInstance().player.getEyePos();
+        double x = MathHelper.clamp(eye.x, box.minX, box.maxX);
+        double z = MathHelper.clamp(eye.z, box.minZ, box.maxZ);
+        double y = aimPoint.is("Head") ? box.maxY - 0.12D
+                : aimPoint.is("Chest") ? box.minY + box.getLengthY() * 0.68D
+                : MathHelper.clamp(eye.y, box.minY + 0.05D, box.maxY - 0.05D);
+        if (aimPoint.is("Smart")) {
+            Vec3d point = new Vec3d(x, y, z);
+            if (clientWorldBlocked(eye, point)) {
+                double chestY = box.minY + box.getLengthY() * 0.62D;
+                Vec3d chest = new Vec3d(x, chestY, z);
+                if (!clientWorldBlocked(eye, chest)) return chest;
+                Vec3d head = new Vec3d(x, box.maxY - 0.10D, z);
+                if (!clientWorldBlocked(eye, head)) return head;
+            }
+        }
+        return new Vec3d(x, y, z);
+    }
+
+    private boolean clientWorldBlocked(Vec3d from, Vec3d to) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.world.raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, client.player)).getType() != HitResult.Type.MISS;
     }
 
     // ---------- attacking (R1, R4, R5, R7) ----------
 
     private void maybeAttack(MinecraftClient client) {
-        if (nowTicks(client) < nextClickTick || bigTurnCooldown > 0) {
-            return;
-        }
-        scheduleNextClick();
-        if (respectCooldown.get() && client.player.getAttackCooldownProgress(0.5F) < 0.98F) {
-            return;
-        }
-        // validate with the rotation the server already has (pre-aimStep value)
-        EntityHitResult serverHit = raycastServerHit(client, serverYaw, serverPitch);
-        if (serverHit != null) {
-            double dist = client.player.getEyePos().distanceTo(serverHit.getPos());
-            double cap = range.get() * (0.97D + ThreadLocalRandom.current().nextDouble() * 0.03D);
-            if (dist <= cap) {
-                if (smartFallCrits.get() && !canCritical(client)) return;
-                if (!prepareSprintReset(client)) return;
-                if (!attackWithSprintMode(client)) return;
-                client.player.swingHand(Hand.MAIN_HAND);
-                return;
-            }
-        }
-        // miss: swing only, at a human rate
-        if (humanMisses.get() && ThreadLocalRandom.current().nextInt(100) < 18) {
-            client.player.swingHand(Hand.MAIN_HAND);
-        }
-    }
+        long now = System.nanoTime();
+        if (!timingMode.is("Pure 1.9 Cooldown") && now < nextClickNanos) return;
+        float cooldown = client.player.getAttackCooldownProgress(0.5F);
+        if (!timingMode.is("Classic CPS") && cooldown < cooldownThreshold.get()) return;
+        if (onlyCrits.get() && !canCritical(client)) return;
+        if (smartFallCrits.get() && shouldWaitForSmartCrit(client)) return;
 
-    private boolean prepareSprintReset(MinecraftClient client) {
-        if (sprintReset.is("Off") || !client.player.isSprinting()) return true;
-        if (sprintReset.is("Rage")) return true;
-        if (sprintResetStage == 0) {
-            restoreSprintAfterAttack = true;
-            if (sprintReset.is("Fast")) {
-                client.player.setSprinting(false);
-                client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
-                        client.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
-            } else {
-                client.player.setSprinting(false);
-            }
-            sprintResetStage = 1;
-            nextClickTick = nowTicks(client) + 1;
-            return false;
-        }
-        return sprintResetStage == 1;
-    }
+        EntityHitResult hit = raycastServerHit(client, serverYaw, serverPitch);
+        if (hit == null || hit.getEntity() != target) { scheduleNextClick(); return; }
+        Vec3d eye = client.player.getEyePos();
+        double distance = eye.distanceTo(hit.getPos());
+        boolean visible = canSee(client, eye, target);
+        double allowed = visible ? range.get() : (throughWalls.get() ? wallRange.get() : 0.0D);
+        if (distance > allowed) { scheduleNextClick(); return; }
 
-    private boolean attackWithSprintMode(MinecraftClient client) {
-        if (smartFallCrits.get() && !canCritical(client)) return false;
-        if (sprintReset.is("Rage") && client.player.isSprinting()) {
+        Hand shieldHand = null;
+        if (unpressShield.get() && client.player.isUsingItem()
+                && client.player.getActiveItem().isOf(net.minecraft.item.Items.SHIELD)) {
+            shieldHand = client.player.getActiveHand();
+            client.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket(
+                    net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action.RELEASE_USE_ITEM,
+                    net.minecraft.util.math.BlockPos.ORIGIN, net.minecraft.util.math.Direction.DOWN));
+            client.player.stopUsingItem();
+        }
+
+        int originalSlot = client.player.getInventory().selectedSlot;
+        int axeSlot = breakShield.get() && target instanceof PlayerEntity blocking
+                && blocking.isBlocking() && shieldFacesAttacker(blocking, client) ? findAxeSlot(client) : -1;
+        if (axeSlot >= 0 && axeSlot != originalSlot) {
+            client.player.getInventory().selectedSlot = axeSlot;
+            client.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket(axeSlot));
+            pendingRestoreSlot = originalSlot;
+        }
+
+        boolean sprinting = client.player.isSprinting();
+        if (resetSprint.get() && sprinting) {
             client.player.setSprinting(false);
             client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
                     client.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
-            client.interactionManager.attackEntity(client.player, target);
-            if (canRestoreSprint(client)) {
-                client.player.setSprinting(true);
-                client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
-                        client.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
-            }
-            return true;
         }
         client.interactionManager.attackEntity(client.player, target);
-        if (sprintReset.is("Fast") && restoreSprintAfterAttack && canRestoreSprint(client)) {
+        client.player.swingHand(Hand.MAIN_HAND);
+
+        if (pendingRestoreSlot >= 0) {
+            int restore = pendingRestoreSlot;
+            pendingRestoreSlot = -1;
+            client.player.getInventory().selectedSlot = restore;
+            client.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket(restore));
+        }
+        if (sprinting && resetSprint.get() && canRestoreSprint(client)) {
             client.player.setSprinting(true);
             client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
                     client.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
-            sprintResetStage = 0;
-            restoreSprintAfterAttack = false;
-        } else if (sprintReset.is("Legit") && sprintResetStage == 1) {
-            sprintResetStage = 2;
         }
-        return true;
+        if (shieldHand != null && client.options.useKey.isPressed()) {
+            client.interactionManager.interactItem(client.player, shieldHand);
+        }
+        if (rotationMode.is("Snap")) RotationManager.clearTarget();
+        scheduleNextClick();
+    }
+
+    private boolean shouldWaitForSmartCrit(MinecraftClient client) {
+        if (client.player.isOnGround() || client.player.isTouchingWater() || client.player.isInLava()
+                || client.player.isClimbing() || client.player.hasVehicle()) return false;
+        return !canCritical(client);
+    }
+
+    private static boolean shieldFacesAttacker(PlayerEntity target, MinecraftClient client) {
+        Vec3d towardAttacker = client.player.getEyePos().subtract(target.getEyePos()).normalize();
+        return target.getRotationVec(1.0F).dotProduct(towardAttacker) > 0.15D;
+    }
+
+    private static int findAxeSlot(MinecraftClient client) {
+        for (int slot = 0; slot < 9; slot++) {
+            if (client.player.getInventory().getStack(slot).getItem() instanceof net.minecraft.item.AxeItem) return slot;
+        }
+        return -1;
     }
 
     private boolean canRestoreSprint(MinecraftClient client) {
@@ -353,18 +369,24 @@ public final class KillAuraModule extends Module {
 
     private boolean canCritical(MinecraftClient client) {
         return client != null && client.player != null && !client.player.isOnGround()
-                && client.player.fallDistance > 0.0F && !client.player.isTouchingWater()
+                && client.player.fallDistance > 0.08F && !client.player.isTouchingWater()
                 && !client.player.isInLava() && !client.player.isClimbing()
                 && !client.player.hasVehicle() && !client.player.isGliding();
     }
 
+    private double gaussianRange(RangeSetting setting) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double low = setting.getMinValue(), high = setting.getMaxValue();
+        double sample = (low + high) * 0.5D + random.nextGaussian() * Math.max(0.25D, (high - low) / 6.0D);
+        return Math.max(low, Math.min(high, sample));
+    }
+
     private void scheduleNextClick() {
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        double base = 1000.0D / Math.max(cps.get(), 0.1D);
-        double jitter = 0.75D + r.nextDouble() * 0.6D;
-        if (r.nextInt(100) < 4) jitter *= 0.45D;                  // rare double click
-        if (r.nextInt(100) < 3) jitter *= 2.5D + r.nextDouble();  // rare pause
-        nextClickTick = nowTicks(MinecraftClient.getInstance()) + msToTicks((int) (base * jitter));
+        if (timingMode.is("Pure 1.9 Cooldown")) { nextClickNanos = System.nanoTime(); return; }
+        double cps = Math.max(1.0D, gaussianRange(cpsRange));
+        double delay = gaussianRange(delayRange);
+        double microShift = ThreadLocalRandom.current().nextInt(-7, 8);
+        nextClickNanos = System.nanoTime() + (long) (Math.max(1.0D, 1000.0D / cps + delay + microShift) * 1_000_000.0D);
     }
 
     /** Server-side view: ray from the eye along the SENT rotation vs the target box (+0.1). */
@@ -377,7 +399,12 @@ public final class KillAuraModule extends Module {
                 -Math.sin(pitchRad),
                 Math.cos(yawRad) * Math.cos(pitchRad));
         Vec3d end = eye.add(dir.multiply(6.0D));
-        Box box = target.getBoundingBox().expand(0.1D);
+        int ping = 0;
+        if (target instanceof PlayerEntity playerTarget && client.getNetworkHandler() != null) {
+            var entry = client.getNetworkHandler().getPlayerListEntry(playerTarget.getUuid());
+            if (entry != null) ping = Math.max(0, entry.getLatency());
+        }
+        Box box = target.getBoundingBox().expand(0.10D + Math.min(0.12D, ping * 0.0005D));
         return box.raycast(eye, end).map(v -> new EntityHitResult(target, v)).orElse(null);
     }
 
@@ -392,22 +419,29 @@ public final class KillAuraModule extends Module {
             if (!(entity instanceof LivingEntity living) || entity == client.player) continue;
             if (living instanceof ArmorStandEntity) continue;
             if (!living.isAlive()) continue;
-            if (living instanceof PlayerEntity) {
+            if (living instanceof PlayerEntity playerEntity) {
                 if (!players.get() || (living.isInvisible() && !invisibles.get())) continue;
+                if (!naked.get() && playerEntity.getArmor() <= 0) continue;
                 String name = living.getName().getString();
-                if (SocialManager.isFriend(name) || SocialManager.isStaff(name)) continue;
-                if (AntiBotModule.isBot(living)) continue;
+                if (ignoreFriends.get() && (SocialManager.isFriend(name) || SocialManager.isStaff(name))) continue;
+                if (antiBot.get() && (AntiBotModule.isBot(living)
+                        || client.getNetworkHandler().getPlayerListEntry(playerEntity.getUuid()) == null)) continue;
             } else if (living instanceof HostileEntity) {
                 if (!monsters.get()) continue;
-            } else {
-                continue;
-            }
-            if (living.distanceTo(client.player) > range.get() + 0.4D) continue;
-            if (requireLos.get() && !canSee(client, eye, living)) continue;
+            } else if (living instanceof net.minecraft.entity.passive.AnimalEntity) {
+                if (!mobs.get()) continue;
+            } else continue;
+            if (living.distanceTo(client.player) > range.get() + rotateRange.get()) continue;
+            boolean visible = canSee(client, eye, living);
+            if (!visible && !throughWalls.get()) continue;
             float angle = Math.abs(angleFromCrosshair(client, living));
-            if (angle > fovLimit && target != living) continue; // hysteresis for current target
-
-            double score = living.squaredDistanceTo(client.player) + angle * angle * 0.02D;
+            if (angle > fovLimit && target != living) continue;
+            double score = switch (sortMode.get()) {
+                case "Health" -> living.getHealth();
+                case "FOV" -> angle;
+                case "Armor" -> -living.getArmor();
+                default -> living.squaredDistanceTo(client.player);
+            };
             if (score < bestScore) {
                 bestScore = score;
                 best = living;
@@ -442,12 +476,10 @@ public final class KillAuraModule extends Module {
 
     private void resetState() {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (restoreSprintAfterAttack && canRestoreSprint(client)) client.player.setSprinting(true);
-        sprintResetStage = 0;
-        restoreSprintAfterAttack = false;
         target = null;
         targetAge = 0;
-        nextClickTick = 0;
+        nextClickNanos = 0L;
+        pendingRestoreSlot = -1;
         aimPointRefresh = 0;
         bigTurnCooldown = 0;
         velYaw = 0.0D;
@@ -458,14 +490,14 @@ public final class KillAuraModule extends Module {
         serverPitch = 0.0F;
         TargetTracker.clearAura();
         RotationManager.clearTarget();
+        RotationManager.setMovementFixMode("Off");
     }
 
-    private static int nowTicks(MinecraftClient client) {
-        return (int) (client.world.getTime() & 0x7FFFFFFFL);
-    }
-
-    private static int msToTicks(int ms) {
-        return Math.max(1, Math.round(ms / 50.0F));
+    /** Panic path clears target, timers and pending hotbar restoration immediately. */
+    public void panicReset() {
+        pendingRestoreSlot = -1;
+        resetState();
+        RotationManager.reset();
     }
 
     private static int rand(int min, int max) {

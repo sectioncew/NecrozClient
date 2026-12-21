@@ -90,6 +90,7 @@ public final class RotationManager {
         targetPitch = 0.0F;
         speedDegPerTick = 35.0F;
         mode = "Smooth";
+        movementFixMode = "Off";
         lastNanos = 0L;
     }
 
@@ -107,8 +108,17 @@ public final class RotationManager {
         float cos = (float) Math.cos(radians);
         float forward = input.movementForward;
         float sideways = input.movementSideways;
-        input.movementForward = forward * cos + sideways * sin;
-        input.movementSideways = sideways * cos - forward * sin;
+        float correctedForward = forward * cos + sideways * sin;
+        float correctedSideways = sideways * cos - forward * sin;
+        if ("Strict".equalsIgnoreCase(movementFixMode)) {
+            // Strict MoveFix keeps the eight discrete WASD directions expected by
+            // vanilla input while rotating them into the server-facing yaw basis.
+            input.movementForward = Math.max(-1.0F, Math.min(1.0F, Math.round(correctedForward)));
+            input.movementSideways = Math.max(-1.0F, Math.min(1.0F, Math.round(correctedSideways)));
+        } else {
+            input.movementForward = correctedForward;
+            input.movementSideways = correctedSideways;
+        }
     }
 
     public static boolean isActive() {
@@ -229,9 +239,9 @@ public final class RotationManager {
     private static float quantizeMouseGrid(float angle) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.options == null) return angle;
-        double sensitivity = client.options.getMouseSensitivity().getValue();
-        double scaled = sensitivity * 0.6D + 0.2D;
-        float quantum = (float) (scaled * scaled * scaled * 8.0D * 0.15D);
+        float sensitivity = client.options.getMouseSensitivity().getValue().floatValue();
+        float f = sensitivity * 0.6F + 0.2F;
+        float quantum = f * f * f * 1.2F;
         if (!(quantum > 0.0F) || !Float.isFinite(quantum)) return angle;
         return Math.round(angle / quantum) * quantum;
     }
