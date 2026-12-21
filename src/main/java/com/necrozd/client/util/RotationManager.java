@@ -220,10 +220,9 @@ public final class RotationManager {
         float yawLimit = Math.max(maxStep,
                 MathHelper.clamp(Math.abs(yawDelta) * 8.0F * deltaSeconds, 0.0F, maxStep));
         float pitchLimit = Math.max(maxStep * 0.85F, Math.abs(pitchDelta) * 8.0F * deltaSeconds);
-        packetYaw = quantizeMouseGrid(packetYaw
-                + MathHelper.clamp(yawDelta, -yawLimit, yawLimit));
-        packetPitch = MathHelper.clamp(quantizeMouseGrid(packetPitch
-                + MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit)), -90.0F, 90.0F);
+        packetYaw += quantizeMouseGrid(MathHelper.clamp(yawDelta, -yawLimit, yawLimit));
+        packetPitch = MathHelper.clamp(packetPitch
+                + quantizeMouseGrid(MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit)), -90.0F, 90.0F);
     }
 
     /** Quantizes packet rotations to the same angular quantum as vanilla mouse input. */
