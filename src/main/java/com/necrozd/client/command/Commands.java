@@ -132,6 +132,9 @@ public final class Commands {
             }
         });
 
+        // ===== .search =====
+        CommandManager.register(new SearchCommand());
+
         // ===== .help =====
         CommandManager.register(new Command("help", "help [command]",
                 "Show available commands", "Показать доступные команды", "h", "?") {
@@ -146,6 +149,10 @@ public final class Commands {
                     CommandManager.info("." + command.usage());
                     CommandManager.info(command.description());
                     switch (command.name()) {
+                        case "search" -> {
+                            CommandManager.info(".search add <namespace:block> — добавить блок в поиск.");
+                            CommandManager.info(".search remove <namespace:block> | list | clear | reset");
+                        }
                         case "cfg" -> {
                             CommandManager.info(".cfg save <name> — save modules, settings, binds, HUD and theme.");
                             CommandManager.info(".cfg load <name> — validate and apply a profile.");

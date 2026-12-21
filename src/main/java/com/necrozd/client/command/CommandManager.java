@@ -144,6 +144,10 @@ public final class CommandManager {
                 } else if ("bind".equals(normalized) && argumentIndex == 2) {
                     candidates.addAll(keyNames());
                 }
+            } else if ("search".equals(normalized)) {
+                if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "list", "clear", "reset"));
+                else if (argumentIndex == 2 && tokens.length > 1 && "remove".equalsIgnoreCase(tokens[1]))
+                    candidates.addAll(java.util.Arrays.asList(com.necrozd.client.modules.render.SearchBlockList.snapshot()));
             } else if ("help".equals(normalized) && argumentIndex <= 1) {
                 for (Command command : all()) candidates.add(command.name());
             }

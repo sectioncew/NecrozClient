@@ -53,6 +53,12 @@ Dot commands are available through the in-game command interface, with Tab compl
 - **ServerItems** provides server-specific item actions with keyboard/mouse binds; inventory actions are paced and synchronized through normal client interaction packets.
 - **NeuralCombatEngine** is an adaptive, RAM-first controller used by KillAura. It updates bounded model parameters during runtime; loading and saving the profile are explicit operations.
 
+### Stage 8B — Recon and quality of life
+- **Storage ESP** scans loaded chunks only, highlights storage block entities and configured blocks, supports a 16–96 block range and Anti-Fake filtering.
+- **.search** manages block identifiers with add/remove/list/clear/reset, Tab completion and atomic persistence at `gameDir/necrozd/data/search_blocks.json`.
+- **Trajectories** renders predicted paths for active projectile entities and marks block impact positions; Wind Charge impact radius is configurable.
+- **Auto Reconnect** adds a configurable 1–30 second reconnect countdown with Reconnect Now and Cancel controls; ban/invalid-name disconnects are excluded.
+
 ### ServerItems mode controls (Stage 8 foundation)
 - ServerItems now exposes Normal / Smart / Maximum mode selection, per-item automation toggles and per-item HP, enemy-distance and cooldown settings.
 - Existing manual key/mouse actions remain paced through InventoryActionGuard in Normal and Maximum; Smart suppresses manual action polling and retains the opt-in nearby-invisible-player Explicit Dust trigger.
