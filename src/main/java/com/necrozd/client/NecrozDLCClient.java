@@ -274,6 +274,8 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         // Movement
         MODULES.register(new com.necrozd.client.modules.movement.AutoSprintModule());
+        MODULES.register(new com.necrozd.client.modules.movement.SafeWalkModule());
+        MODULES.register(new com.necrozd.client.modules.movement.ElytraBoostModule());
         MODULES.register(new com.necrozd.client.modules.movement.GuiMoveModule());
         MODULES.register(new com.necrozd.client.modules.movement.AutoJumpModule());
         MODULES.register(new com.necrozd.client.modules.movement.NoJumpDelayModule());
@@ -287,6 +289,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         // Player
         MODULES.register(new com.necrozd.client.modules.player.FovChangerModule());
         MODULES.register(new com.necrozd.client.modules.player.AutoTotemModule());
+        MODULES.register(new com.necrozd.client.modules.player.AutoPotionModule());
         MODULES.register(new com.necrozd.client.modules.player.AutoArmorModule());
         MODULES.register(new com.necrozd.client.modules.player.AutoToolModule());
         MODULES.register(new com.necrozd.client.modules.player.ChestStealerModule());

@@ -103,10 +103,13 @@ public final class CommandManager {
         } else {
             String normalized = commandName.toLowerCase(java.util.Locale.ROOT);
             if ("cfg".equals(normalized) || "config".equals(normalized)) {
-                if (argumentIndex <= 1) candidates.addAll(List.of("save", "load", "delete", "list", "dir", "reset"));
+                if (argumentIndex <= 1) candidates.addAll(List.of("save", "load", "delete", "list", "info", "preset", "dir", "reset"));
                 else if (argumentIndex == 2 && tokens.length > 1
-                        && ("load".equalsIgnoreCase(tokens[1]) || "delete".equalsIgnoreCase(tokens[1]))) {
+                        && ("load".equalsIgnoreCase(tokens[1]) || "delete".equalsIgnoreCase(tokens[1])
+                        || "info".equalsIgnoreCase(tokens[1]))) {
                     candidates.addAll(com.necrozd.client.core.ConfigProfilesManager.list());
+                } else if (argumentIndex == 2 && tokens.length > 1 && "preset".equalsIgnoreCase(tokens[1])) {
+                    candidates.addAll(List.of("legit", "pvp", "blatant", "default"));
                 }
             } else if ("friend".equals(normalized) || "staff".equals(normalized)) {
                 if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "list", "clear"));

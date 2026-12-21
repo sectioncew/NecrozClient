@@ -1,0 +1,69 @@
+package com.necrozd.client.core;
+
+import com.necrozd.client.NecrozDLCClient;
+import com.necrozd.client.neural.NeuralCombatEngine;
+
+/** Applies curated module presets without disk I/O or a client restart. */
+public final class ConfigPresetManager {
+    private ConfigPresetManager() {}
+
+    public static boolean apply(String rawName) {
+        if (rawName == null) return false;
+        String name = rawName.toLowerCase(java.util.Locale.ROOT);
+        if (!name.equals("legit") && !name.equals("pvp")
+                && !name.equals("blatant") && !name.equals("default")) return false;
+
+        if ("default".equals(name)) {
+            for (Module module : NecrozDLCClient.MODULES.all()) module.resetToDefaultState();
+            NeuralCombatEngine.applyPreset("default");
+            ConfigManager.markDirty();
+            return true;
+        }
+
+        set("anti_bot", true);
+        set("auto_sprint", true);
+        set("auto_totem", true);
+        set("auto_potion", true);
+        set("safe_walk", true);
+        set("elytra_boost", "legit".equals(name));
+        set("hitboxes", false);
+        set("aim_assist", false);
+        set("trigger_bot", false);
+        set("neuro_aura", false);
+        set("speed", false);
+        set("fly", false);
+
+        if ("legit".equals(name)) {
+            number("hitboxes", "size", 0.02D);
+            NeuralCombatEngine.applyPreset("legit");
+        } else if ("pvp".equals(name)) {
+            set("hitboxes", true);
+            set("aim_assist", true);
+            set("trigger_bot", true);
+            number("hitboxes", "size", 0.05D);
+            NeuralCombatEngine.applyPreset("pvp");
+        } else {
+            set("hitboxes", true);
+            set("aim_assist", true);
+            set("trigger_bot", true);
+            set("neuro_aura", true);
+            set("speed", true);
+            number("hitboxes", "size", 0.15D);
+            NeuralCombatEngine.applyPreset("blatant");
+        }
+        ConfigManager.markDirty();
+        return true;
+    }
+
+    private static void set(String id, boolean enabled) {
+        Module module = NecrozDLCClient.MODULES.byId(id);
+        if (module != null) module.setEnabled(enabled);
+    }
+
+    private static void number(String moduleId, String settingId, double value) {
+        Module module = NecrozDLCClient.MODULES.byId(moduleId);
+        if (module == null) return;
+        Setting setting = module.getSetting(settingId);
+        if (setting instanceof NumberSetting number) number.set(value);
+    }
+}

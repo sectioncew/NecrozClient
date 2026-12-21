@@ -41,12 +41,12 @@ public final class Commands {
         });
 
         // ===== .cfg =====
-        CommandManager.register(new Command("cfg", "cfg <save|load|delete|list|dir|reset> [name]",
+        CommandManager.register(new Command("cfg", "cfg <save|load|delete|list|info|preset|dir|reset> [name]",
                 "Manage complete client profiles", "Управление полными профилями клиента", "config") {
             @Override
             public void execute(String[] args) {
                 if (args == null || args.length == 0) {
-                    CommandManager.warn("Usage: .cfg <save|load|delete|list|dir|reset> [name]");
+                    CommandManager.warn("Usage: .cfg <save|load|delete|list|info|preset|dir|reset> [name]");
                     return;
                 }
                 String action = args[0].toLowerCase(Locale.ROOT);
@@ -99,6 +99,27 @@ public final class Commands {
                                     .map(name -> name.equals(active) ? "[" + name + "]" : name).toList()));
                         }
                     }
+                    case "info" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .cfg info <name>");
+                            return;
+                        }
+                        String summary = com.necrozd.client.core.ConfigProfilesManager.info(args[1],
+                                NecrozDLCClient.MODULES);
+                        if (summary == null) CommandManager.error("Profile not found or invalid: " + args[1]);
+                        else CommandManager.info(summary);
+                    }
+                    case "preset" -> {
+                        if (args.length < 2) {
+                            CommandManager.warn("Usage: .cfg preset <legit|pvp|blatant|default>");
+                            return;
+                        }
+                        if (com.necrozd.client.core.ConfigPresetManager.apply(args[1])) {
+                            CommandManager.ok("Preset applied: " + args[1].toLowerCase(Locale.ROOT));
+                        } else {
+                            CommandManager.warn("Unknown preset. Use legit, pvp, blatant or default.");
+                        }
+                    }
                     case "dir" -> openConfigDirectory();
                     case "reset" -> {
                         for (Module module : NecrozDLCClient.MODULES.all()) module.resetToDefaultState();
@@ -128,7 +149,7 @@ public final class Commands {
                         case "cfg" -> {
                             CommandManager.info(".cfg save <name> — save modules, settings, binds, HUD and theme.");
                             CommandManager.info(".cfg load <name> — validate and apply a profile.");
-                            CommandManager.info(".cfg delete <name> | list | dir | reset");
+                            CommandManager.info(".cfg delete <name> | info <name> | preset <legit|pvp|blatant|default> | list | dir | reset");
                             CommandManager.info("Example: .cfg save pvp");
                         }
                         case "friend", "staff" -> {

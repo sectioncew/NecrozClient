@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.time.Instant;
 import java.util.Map;
 
 /**
@@ -116,6 +117,8 @@ public final class ConfigProfilesManager {
             JsonObject root = new JsonObject();
             root.addProperty("schema", SCHEMA);
             root.addProperty("modVersion", NecrozDLCClient.getVersion());
+            root.addProperty("createdAt", Instant.now().toString());
+            root.addProperty("description", "NecrozClient module, settings, HUD and neural profile");
             root.add("preferences", ClientPreferences.get().toProfileJson());
             NeuralCombatEngine.save();
             root.add("neural", ClientStorage.neural());
@@ -238,6 +241,52 @@ public final class ConfigProfilesManager {
             NecrozDLCClient.LOGGER.error("[necrozd] profile '{}' unreadable", name, e);
             SafeFiles.quarantine(path);
             return -1;
+        }
+    }
+
+
+    /** Human-readable profile summary; disk access occurs only on explicit .cfg info. */
+    public static String info(String name, ModuleManager manager) {
+        if (!exists(name) || manager == null) return null;
+        try {
+            JsonElement parsed = JsonParser.parseString(SafeFiles.readLimited(file(name), MAX_BYTES));
+            if (!parsed.isJsonObject()) return null;
+            JsonObject root = parsed.getAsJsonObject();
+            String created = root.has("createdAt") ? root.get("createdAt").getAsString() : "unknown";
+            String version = root.has("modVersion") ? root.get("modVersion").getAsString() : "unknown";
+            String description = root.has("description") ? root.get("description").getAsString() : "Legacy profile";
+            JsonElement moduleElement = root.get("modules");
+            StringBuilder enabled = new StringBuilder();
+            int enabledCount = 0;
+            int parameterCount = 0;
+            int shownParameters = 0;
+            StringBuilder parameters = new StringBuilder();
+            if (moduleElement != null && moduleElement.isJsonObject()) {
+                for (Map.Entry<String, JsonElement> entry : moduleElement.getAsJsonObject().entrySet()) {
+                    if (!entry.getValue().isJsonObject()) continue;
+                    JsonElement state = entry.getValue().getAsJsonObject().get("enabled");
+                    if (state != null && state.isJsonPrimitive() && state.getAsBoolean()) {
+                        if (enabledCount++ > 0) enabled.append(", ");
+                        enabled.append(entry.getKey());
+                    }
+                    JsonElement settings = entry.getValue().getAsJsonObject().get("settings");
+                    if (settings != null && settings.isJsonObject()) {
+                        parameterCount += settings.getAsJsonObject().size();
+                        for (Map.Entry<String, JsonElement> setting : settings.getAsJsonObject().entrySet()) {
+                            if (shownParameters >= 10) break;
+                            if (shownParameters++ > 0) parameters.append(", ");
+                            parameters.append(entry.getKey()).append('.').append(setting.getKey())
+                                    .append('=').append(setting.getValue());
+                        }
+                    }
+                }
+            }
+            return "Profile " + normalize(name) + " | created=" + created + " | client=" + version
+                    + " | enabled=" + enabledCount + " [" + enabled + "] | parameters=" + parameterCount
+                    + " [" + parameters + "] | " + description;
+        } catch (Exception e) {
+            NecrozDLCClient.LOGGER.warn("[necrozd] could not inspect profile '{}'", name, e);
+            return null;
         }
     }
 

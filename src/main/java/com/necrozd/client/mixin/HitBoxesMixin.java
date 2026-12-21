@@ -1,6 +1,8 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.combat.HitBoxesModule;
+import com.necrozd.client.modules.combat.AntiBotModule;
+import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.MixinHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
@@ -22,6 +24,10 @@ public abstract class HitBoxesMixin {
         if (client == null || client.player == null || client.world == null
                 || entity == null || entity == client.player) return;
         if (HitBoxesModule.playersOnly && !(entity instanceof PlayerEntity)) return;
+        if (entity instanceof PlayerEntity target) {
+            if (SocialManager.isFriend(target.getGameProfile().getName()) || AntiBotModule.isBot(target)) return;
+            if (client.player.isTeammate(target)) return;
+        }
         double amount = HitBoxesModule.expansion;
         if (amount > 0.0D) cir.setReturnValue(cir.getReturnValue().expand(amount));
     }
