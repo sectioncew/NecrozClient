@@ -40,7 +40,9 @@ public final class WallhackRenderer {
 
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         VertexConsumerProvider.Immediate consumers = client.getBufferBuilders().getEntityVertexConsumers();
-        Vec3d camPos = camera.getPos();\n        double maxDistance = module.maxDistance();\n        double maxDistanceSquared = maxDistance * maxDistance;
+        Vec3d camPos = camera.getPos();
+        double maxDistance = module.maxDistance();
+        double maxDistanceSquared = maxDistance * maxDistance;
 
         RenderSystem.disableDepthTest();
         try {

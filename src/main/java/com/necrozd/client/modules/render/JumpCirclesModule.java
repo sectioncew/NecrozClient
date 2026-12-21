@@ -20,7 +20,11 @@ public final class JumpCirclesModule extends Module {
     private static final double[] CIRCLE_X = new double[CIRCLE_CAPACITY];
     private static final double[] CIRCLE_Y = new double[CIRCLE_CAPACITY];
     private static final double[] CIRCLE_Z = new double[CIRCLE_CAPACITY];
-    private static final long[] CIRCLE_TIME = new long[CIRCLE_CAPACITY];\n    private static final int SEGMENTS = 48;\n    private static final double[] SEGMENT_COS = new double[SEGMENTS];\n    private static final double[] SEGMENT_SIN = new double[SEGMENTS];\n    static { for (int i = 0; i < SEGMENTS; i++) { double angle = i * Math.PI * 2.0D / SEGMENTS; SEGMENT_COS[i] = Math.cos(angle); SEGMENT_SIN[i] = Math.sin(angle); } }
+    private static final long[] CIRCLE_TIME = new long[CIRCLE_CAPACITY];
+    private static final int SEGMENTS = 48;
+    private static final double[] SEGMENT_COS = new double[SEGMENTS];
+    private static final double[] SEGMENT_SIN = new double[SEGMENTS];
+    static { for (int i = 0; i < SEGMENTS; i++) { double angle = i * Math.PI * 2.0D / SEGMENTS; SEGMENT_COS[i] = Math.cos(angle); SEGMENT_SIN[i] = Math.sin(angle); } }
     private static int firstCircle;
     private static int circleCount;
 

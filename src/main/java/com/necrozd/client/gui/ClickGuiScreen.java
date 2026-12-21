@@ -176,7 +176,7 @@ public final class ClickGuiScreen extends Screen {
         int h = Math.max(1, panelH - scale * 2);
         ctx.fill(0, 0, width, height, alpha(0xB8000000, eased));
         RenderUtil.shadow(ctx, x + 2, y + 4, w, h, 14, 12, alpha(0xFF000000, eased * 0.55F));
-        RenderUtil.roundRect(ctx, x, y, w, h, 14, alpha(PANEL_BG, eased));
+        RenderUtil.roundRect(ctx, x, y, w, h, 14, alpha(theme.panelBg, eased));
         RenderUtil.roundBorder(ctx, x, y, w, h, 14, alpha(BORDER, eased));
         ctx.fill(x + 16, y + 1, x + w - 16, y + 2, alpha(0x28FFFFFF, eased));
 
@@ -193,7 +193,7 @@ public final class ClickGuiScreen extends Screen {
         RenderUtil.roundBorder(ctx, x, y, sideW, sideH, 10, ClickGuiScreen.alpha(BORDER, alpha));
         HudDraw.logo(ctx, x + 14, y + 12, 24);
         RenderUtil.text(ctx, "NECROZCLIENT", x + 44, y + 13, ClickGuiScreen.alpha(TEXT, alpha));
-        RenderUtil.text(ctx, "CRIMSON SPIDER LILY", x + 44, y + 26, ClickGuiScreen.alpha(MUTED, alpha * 0.9F));
+        RenderUtil.text(ctx, theme.name.toUpperCase(Locale.ROOT), x + 44, y + 26, ClickGuiScreen.alpha(MUTED, alpha * 0.9F));
 
         int rowY = y + 52;
         int rowH = 30;
@@ -227,7 +227,7 @@ public final class ClickGuiScreen extends Screen {
         }
         indicatorY = RenderUtil.approach(indicatorY, selectedY, dt, 16.0F);
         RenderUtil.roundRect(ctx, x + 3, Math.round(indicatorY) + 6, 2, 18, 1,
-                ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
+                ClickGuiScreen.alpha(theme.accentTo, alpha));
         int footerY = y + sideH - 34;
         RenderUtil.text(ctx, "BUILD 0.8.1", x + 12, footerY,
                 ClickGuiScreen.alpha(MUTED, alpha * 0.8F));
@@ -318,7 +318,7 @@ public final class ClickGuiScreen extends Screen {
                 ClickGuiScreen.alpha(state.hover > 0.1F ? 0x30FFFFFF : BORDER, alpha));
         if (module.isEnabled()) {
             RenderUtil.roundRect(ctx, state.x + 1, state.y + 9, 3, 42, 1,
-                    ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
+                    ClickGuiScreen.alpha(theme.accentTo, alpha));
         }
         String name = RenderUtil.truncate(module.getEnglishName(), state.w - 88);
         RenderUtil.text(ctx, name, state.x + 12, state.y + 10,

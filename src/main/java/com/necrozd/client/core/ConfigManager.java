@@ -199,7 +199,7 @@ public final class ConfigManager {
             dirty = needsRewrite;
         } catch (Exception e) {
             NecrozDLCClient.LOGGER.error("[necrozd] config could not be read, keeping defaults", e);
-            SafeFiles.quarantine(path);
+            if (path != null) SafeFiles.quarantine(path);
             dirty = true;
         } finally {
             loading = false;
@@ -243,7 +243,8 @@ public final class ConfigManager {
             }
             root.add("modules", modules);
 
-            SafeFiles.atomicWrite(file(), GSON.toJson(root));
+            memorySnapshot = GSON.toJson(root);
+            if (!memoryOnly) SafeFiles.atomicWrite(file(), memorySnapshot);
             dirty = false;
         } catch (Exception e) {
             NecrozDLCClient.LOGGER.error("[necrozd] config save failed", e);
