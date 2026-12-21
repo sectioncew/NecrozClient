@@ -1,11 +1,15 @@
 package com.necrozd.client.modules.player;
 
+import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.KeySetting;
+import com.necrozd.client.core.ModeSetting;
+import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.util.Notifications;
 import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
@@ -22,6 +26,23 @@ public final class ServerItemsModule extends Module {
             FIRE = 4, AURA = 5, FREEZE = 6;
     private final KeySetting[] binds = new KeySetting[7];
     private final boolean[] wasPressed = new boolean[7];
+    private final BooleanSetting smartPitch = add(new BooleanSetting(
+            "smart_pitch", "Smart Pitch", "Умный наклон",
+            "Adjust view pitch while using Plast.", "Менять наклон взгляда при использовании Пласта.", false));
+    private final ModeSetting pitchMode = add(new ModeSetting(
+            "pitch_mode", "Pitch Mode", "Режим наклона",
+            "Aim down at the ground or straight ahead.", "Направление наклона: вниз или прямо.",
+            0, "Ground", "Forward"));
+    private final BooleanSetting autoDust = add(new BooleanSetting(
+            "auto_dust", "Auto Dust", "Авто-пыль",
+            "Use Explicit Dust when an invisible player is nearby.", "Использовать Явную пыль рядом с невидимым игроком.", false));
+    private final NumberSetting dustRange = add(NumberSetting.ofDouble(
+            "dust_range", "Dust Range", "Радиус пыли",
+            "Maximum distance for invisible-player detection.", "Дистанция обнаружения невидимого игрока.",
+            8.0, 3.0, 16.0, 1.0, "m"));
+    private int lastDustAttemptAge = Integer.MIN_VALUE;
+    private float restorePitch;
+    private boolean pitchChanged;
     private int pendingSlot = -1;
     private int restoreSlot = -1;
     private int useAtAge = -1;
@@ -61,12 +82,23 @@ public final class ServerItemsModule extends Module {
                 if (client.player.getInventory().selectedSlot == pendingSlot) {
                     client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
                 }
+                if (pitchChanged) {
+                    client.player.setPitch(restorePitch);
+                    pitchChanged = false;
+                }
                 client.player.getInventory().selectedSlot = restoreSlot;
                 pendingSlot = -1;
                 restoreSlot = -1;
                 useAtAge = -1;
             }
             return;
+        }
+
+        if (autoDust.get() && client.player.age - lastDustAttemptAge >= 20
+                && hasInvisiblePlayerNearby(client)) {
+            lastDustAttemptAge = client.player.age;
+            queueUse(client, DUST);
+            if (pendingSlot >= 0) return;
         }
 
         long window = client.getWindow().getHandle();
@@ -86,9 +118,24 @@ public final class ServerItemsModule extends Module {
         }
         if (!InventoryActionGuard.tryAcquire(client)) return;
         restoreSlot = client.player.getInventory().selectedSlot;
+        if (kind == PLAST && smartPitch.get()) {
+            restorePitch = client.player.getPitch();
+            client.player.setPitch(pitchMode.is("Ground") ? 85.0F : 0.0F);
+            pitchChanged = true;
+        }
         pendingSlot = slot;
         client.player.getInventory().selectedSlot = slot;
         useAtAge = client.player.age + 1;
+    }
+
+    private boolean hasInvisiblePlayerNearby(MinecraftClient client) {
+        double range = dustRange.get();
+        double rangeSquared = range * range;
+        for (PlayerEntity entity : client.world.getPlayers()) {
+            if (entity != client.player && entity.isInvisible()
+                    && client.player.squaredDistanceTo(entity) <= rangeSquared) return true;
+        }
+        return false;
     }
 
     private static int findItem(MinecraftClient client, int kind) {
@@ -140,6 +187,10 @@ public final class ServerItemsModule extends Module {
         if (pendingSlot >= 0 && client != null && client.player != null) {
             client.player.getInventory().selectedSlot = restoreSlot;
         }
+        if (pitchChanged && client != null && client.player != null) {
+            client.player.setPitch(restorePitch);
+        }
+        pitchChanged = false;
         pendingSlot = -1;
         restoreSlot = -1;
         useAtAge = -1;
