@@ -364,7 +364,7 @@ public final class HudEditorScreen extends Screen {
             return true;
         }
         if (RenderUtil.inside(mouseX, mouseY, resetX, resetY, resetW, resetH)) {
-            ClientPreferences.get().resetHudPosition(selected);
+            ClientPreferences.get().resetHudPositions();
             return true;
         }
         if (RenderUtil.inside(mouseX, mouseY, scaleX, scaleY - 4, scaleW, 20)) {
