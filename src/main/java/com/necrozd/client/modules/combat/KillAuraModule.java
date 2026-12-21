@@ -321,10 +321,12 @@ public final class KillAuraModule extends Module {
     private boolean attackWithSprintMode(MinecraftClient client) {
         if (smartFallCrits.get() && !canCritical(client)) return false;
         if (sprintReset.is("Rage") && client.player.isSprinting()) {
+            client.player.setSprinting(false);
             client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
                     client.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
             client.interactionManager.attackEntity(client.player, target);
             if (canRestoreSprint(client)) {
+                client.player.setSprinting(true);
                 client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
                         client.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
             }
@@ -438,6 +440,10 @@ public final class KillAuraModule extends Module {
     }
 
     private void resetState() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (restoreSprintAfterAttack && canRestoreSprint(client)) client.player.setSprinting(true);
+        sprintResetStage = 0;
+        restoreSprintAfterAttack = false;
         target = null;
         targetAge = 0;
         nextClickTick = 0;
