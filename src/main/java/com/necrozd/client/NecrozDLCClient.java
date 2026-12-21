@@ -155,6 +155,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     private void necrozd$resetWorldState() {
         MODULES.onWorldChange();
         RotationManager.reset();
+        com.necrozd.client.util.InventoryActionGuard.reset();
         TargetTracker.clear();
         SpectateManager.stop();
         StaffTracker.clear();
