@@ -18,6 +18,9 @@ import org.lwjgl.glfw.GLFW;
 
 /** Tick-driven Wind Charge -> Mace fall combo. */
 public final class WindMaceComboModule extends Module {
+    private final KeySetting moduleBind = add(new KeySetting(
+            "bind", "Module Bind", "Бинд модуля",
+            "Toggle WindMaceCombo.", "Включить или выключить комбо.", -1));
     private final ModeSetting triggerMode = add(new ModeSetting(
             "trigger_mode", "Trigger Mode", "Режим запуска",
             "Start from a keybind or automatically in combat.", "Запуск клавишей или автоматически в бою.",
@@ -53,8 +56,6 @@ public final class WindMaceComboModule extends Module {
         super("wind_mace_combo", "WindMaceCombo", "Комбо Заряд ветра + Булава",
                 "Chains a wind charge launch into a mace fall attack.",
                 "Связывает подброс зарядом ветра с ударом булавой.", ModuleCategory.COMBAT, false);
-        add(new KeySetting("bind", "Module Bind", "Бинд модуля",
-                "Toggle WindMaceCombo.", "Включить или выключить комбо.", -1));
     }
 
     @Override
@@ -87,7 +88,10 @@ public final class WindMaceComboModule extends Module {
         if (stage == 1 && client.player.age > stageAge) {
             if (!InventoryActionGuard.tryAcquire(client)) return;
             if (client.player.getInventory().selectedSlot == windSlot) {
+                float cameraPitch = client.player.getPitch();
+                client.player.setPitch((float) silentPitch.get());
                 client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
+                client.player.setPitch(cameraPitch);
                 client.player.swingHand(Hand.MAIN_HAND);
             }
             select(client, maceSlot);
