@@ -212,8 +212,8 @@ public final class RotationManager {
         float yawDelta = MathHelper.wrapDegrees(destinationYaw - packetYaw);
         float pitchDelta = MathHelper.clamp(destinationPitch, -90.0F, 90.0F) - packetPitch;
         if ("Snap".equals(modeName)) {
-            packetYaw = destinationYaw;
-            packetPitch = MathHelper.clamp(destinationPitch, -90.0F, 90.0F);
+            packetYaw += quantizeMouseGrid(yawDelta);
+            packetPitch = MathHelper.clamp(packetPitch + quantizeMouseGrid(pitchDelta), -90.0F, 90.0F);
             return;
         }
         float maxStep = speed * 20.0F * deltaSeconds;
