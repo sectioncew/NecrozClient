@@ -141,9 +141,14 @@ public final class MacroManager {
             return GLFW.GLFW_KEY_F1 + number - 1;
         }
         return switch (key) {
-            case "MOUSE3" -> -2;
+            case "LMB", "MOUSE1" -> -8;
+            case "RMB", "MOUSE2" -> -9;
+            case "MMB", "MOUSE3" -> -2;
             case "MOUSE4" -> -3;
             case "MOUSE5" -> -4;
+            case "MOUSE6" -> -5;
+            case "MOUSE7" -> -6;
+            case "MOUSE8" -> -7;
             case "SPACE" -> GLFW.GLFW_KEY_SPACE;
             case "ENTER", "RETURN" -> GLFW.GLFW_KEY_ENTER;
             case "RSHIFT" -> GLFW.GLFW_KEY_RIGHT_SHIFT;
@@ -167,9 +172,13 @@ public final class MacroManager {
     }
 
     public static String keyName(int key) {
-        if (key == -2) return "MOUSE3";
-        if (key == -3) return "MOUSE4";
-        if (key == -4) return "MOUSE5";
+        int mouseButton = com.necrozd.client.core.KeySetting.mouseButtonForKey(key);
+        if (mouseButton >= 0) return switch (mouseButton) {
+            case GLFW.GLFW_MOUSE_BUTTON_1 -> "LMB";
+            case GLFW.GLFW_MOUSE_BUTTON_2 -> "RMB";
+            case GLFW.GLFW_MOUSE_BUTTON_3 -> "MMB";
+            default -> "MOUSE" + (mouseButton + 1);
+        };
         if (key >= GLFW.GLFW_KEY_F1 && key <= GLFW.GLFW_KEY_F12) return "F" + (key - GLFW.GLFW_KEY_F1 + 1);
         String name = GLFW.glfwGetKeyName(key, 0);
         if (name != null && !name.isBlank()) return name.toUpperCase(Locale.ROOT);
@@ -203,12 +212,13 @@ public final class MacroManager {
     }
 
     private static boolean validKey(int key) {
-        return key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST || key >= -4 && key <= -2;
+        return com.necrozd.client.core.KeySetting.isValidKeyCode(key) && key != -1;
     }
 
     private static boolean isPressed(long window, int key) {
-        return key <= -2
-                ? GLFW.glfwGetMouseButton(window, -key) == GLFW.GLFW_PRESS
+        int button = com.necrozd.client.core.KeySetting.mouseButtonForKey(key);
+        return button >= 0
+                ? GLFW.glfwGetMouseButton(window, button) == GLFW.GLFW_PRESS
                 : GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
     }
 
