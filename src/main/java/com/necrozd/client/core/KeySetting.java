@@ -66,14 +66,39 @@ public final class KeySetting extends Setting {
 
     @Override public String type() { return "key"; }
     @Override public void reset() { setKeyCode(defaultKey); }
-    @Override public JsonElement write() { return new JsonPrimitive(keyCode); }
+    @Override
+    public JsonElement write() {
+        return new JsonPrimitive(isMouseKey(keyCode) ? getKeyName() : keyCode);
+    }
 
     @Override
     public boolean read(JsonElement json) {
-        if (json == null || !json.isJsonPrimitive() || !json.getAsJsonPrimitive().isNumber()) return false;
-        int value = json.getAsInt();
+        if (json == null || !json.isJsonPrimitive()) return false;
+        int value;
+        if (json.getAsJsonPrimitive().isNumber()) {
+            value = json.getAsInt();
+        } else if (json.getAsJsonPrimitive().isString()) {
+            value = parseMouseKey(json.getAsString());
+        } else {
+            return false;
+        }
         if (!isValidKeyCode(value)) return false;
         setKeyCode(value);
         return true;
+    }
+
+    private static int parseMouseKey(String raw) {
+        if (raw == null) return KEY_NONE;
+        return switch (raw.trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "LMB", "MOUSE1" -> -8;
+            case "RMB", "MOUSE2" -> -9;
+            case "MMB", "MOUSE3" -> -2;
+            case "MOUSE4" -> -3;
+            case "MOUSE5" -> -4;
+            case "MOUSE6" -> -5;
+            case "MOUSE7" -> -6;
+            case "MOUSE8" -> -7;
+            default -> KEY_NONE;
+        };
     }
 }
