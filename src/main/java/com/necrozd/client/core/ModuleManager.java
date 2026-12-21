@@ -131,6 +131,7 @@ public final class ModuleManager {
         ensureSnapshots();
         for (Module module : tickView) {
             if (!module.isEnabled()) continue;
+            if (com.necrozd.client.modules.misc.FlagDetectorModule.shouldPause(module.getId())) continue;
             try {
                 module.onTick(client);
             } catch (Exception e) {

@@ -19,6 +19,7 @@ public class PacketLoggerMixin {
     private void necrozd$logPacket(Packet<?> packet, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null) return;
+        com.necrozd.client.util.InventoryActionGuard.recordPacket(packet);
         PacketLoggerModule.log(packet);
     }
 }

@@ -28,6 +28,9 @@ public final class ConfigPresetManager {
         set("auto_totem", true);
         set("auto_potion", true);
         set("server_items", true);
+        boolSetting("server_items", "inventory_refill", true);
+        set("flag_detector", true);
+        boolSetting("flag_detector", "auto_pause", true);
         set("disabler", false);
         boolSetting("disabler", "grim", false);
         boolSetting("disabler", "matrix", false);

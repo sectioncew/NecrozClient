@@ -6,152 +6,171 @@ import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
-import com.necrozd.client.util.Notifications;
+import com.necrozd.client.modules.misc.PanicModule;
 import com.necrozd.client.util.InventoryActionGuard;
+import com.necrozd.client.util.Notifications;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.LoreComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.util.Hand;
+import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.Locale;
+import java.util.List;
 
-/**
- * Key-driven helper for named server items. It only uses matching hotbar stacks;
- * it never scans or moves inventory slots and never performs disk I/O in a tick.
- */
 public final class ServerItemsModule extends Module {
-    private static final int TRAPKA = 0, PLAST = 1, DISORIENT = 2, DUST = 3,
-            FIRE = 4, AURA = 5, FREEZE = 6;
+    private static final int TRAPKA=0, PLAST=1, DISORIENT=2, DUST=3, FIRE=4, AURA=5, FREEZE=6;
+    private static final String[][] TOKENS = {
+            {"трапка","trapka"}, {"пласт"}, {"дезориентация","disorientation"},
+            {"явная пыль","explicit dust"}, {"огненный смерч","смерч","огненный шар","fireball"},
+            {"божья аура","god aura"}, {"заморозка","freeze"}
+    };
     private final KeySetting[] binds = new KeySetting[7];
     private final boolean[] wasPressed = new boolean[7];
+    private final BooleanSetting inventoryRefill = add(new BooleanSetting(
+            "inventory_refill","Inventory Refill","Брать из инвентаря",
+            "Move a matching item from slots 9–35 into the hotbar before use.",
+            "Переносить найденный спецпредмет из слотов 9–35 в хотбар.",true));
     private final BooleanSetting smartPitch = add(new BooleanSetting(
-            "smart_pitch", "Smart Pitch", "Умный наклон",
-            "Adjust view pitch while using Plast.", "Менять наклон взгляда при использовании Пласта.", false));
+            "smart_pitch","Smart Pitch","Умный наклон",
+            "Adjust view pitch while using Plast.","Менять наклон взгляда при использовании Пласта.",false));
     private final ModeSetting pitchMode = add(new ModeSetting(
-            "pitch_mode", "Pitch Mode", "Режим наклона",
-            "Aim down at the ground or straight ahead.", "Направление наклона: вниз или прямо.",
-            0, "Ground", "Forward"));
+            "pitch_mode","Pitch Mode","Режим наклона",
+            "Aim down at the ground or straight ahead.","Направление наклона: вниз или прямо.",0,"Ground","Forward"));
     private final BooleanSetting autoDust = add(new BooleanSetting(
-            "auto_dust", "Auto Dust", "Авто-пыль",
-            "Use Explicit Dust when an invisible player is nearby.", "Использовать Явную пыль рядом с невидимым игроком.", false));
+            "auto_dust","Auto Dust","Авто-пыль",
+            "Use Explicit Dust when an invisible player is nearby.","Использовать Явную пыль рядом с невидимым игроком.",false));
     private final NumberSetting dustRange = add(NumberSetting.ofDouble(
-            "dust_range", "Dust Range", "Радиус пыли",
-            "Maximum distance for invisible-player detection.", "Дистанция обнаружения невидимого игрока.",
-            8.0, 3.0, 16.0, 1.0, "m"));
-    private int lastDustAttemptAge = Integer.MIN_VALUE;
+            "dust_range","Dust Range","Радиус пыли",
+            "Maximum distance for invisible-player detection.","Дистанция обнаружения невидимого игрока.",8.0,3.0,16.0,1.0,"m"));
+    private int lastDustAttemptAge=Integer.MIN_VALUE;
     private float restorePitch;
     private boolean pitchChanged;
-    private int pendingSlot = -1;
-    private int restoreSlot = -1;
-    private int useAtAge = -1;
+    private int phase; // 0 idle, 1 refill wait, 2 select, 3 activate, 4 restore
+    private int targetSlot=-1, restoreSlot=-1, pendingKind=-1, phaseAge=-1;
+    private Object lastWorld;
 
     public ServerItemsModule() {
-        super("server_items", "Server Items", "Серверные предметы",
-                "Use named FunTime, SpookyTime and HolyWorld items from the hotbar.",
-                "Использование именных серверных предметов из хотбара.",
-                ModuleCategory.PLAYER, false);
-        add(new KeySetting("bind", "Module Bind", "Бинд модуля",
-                "Toggle Server Items module.", "Переключить модуль серверных предметов.", -1));
-        binds[TRAPKA] = add(new KeySetting("trapka", "Trapka", "Трапка", "Use Trapka.", "Использовать Трапку.", -3));
-        binds[PLAST] = add(new KeySetting("plast", "Plast", "Пласт", "Use Plast.", "Использовать Пласт.", -4));
-        binds[DISORIENT] = add(new KeySetting("disorient", "Disorientation", "Дезориентация", "Use Disorientation.", "Использовать Дезориентацию.", -1));
-        binds[DUST] = add(new KeySetting("dust", "Explicit Dust", "Явная пыль", "Use Explicit Dust.", "Использовать Явную пыль.", -1));
-        binds[FIRE] = add(new KeySetting("fireball", "Fireball", "Огненный шар", "Use Fireball.", "Использовать Огненный шар.", -1));
-        binds[AURA] = add(new KeySetting("aura", "God Aura", "Божья аура", "Use God Aura.", "Использовать Божью ауру.", -1));
-        binds[FREEZE] = add(new KeySetting("freeze", "Freeze", "Заморозка", "Use Freeze Snowball.", "Использовать снежок Заморозки.", -1));
+        super("server_items","Server Items","Серверные предметы",
+                "Use named FunTime, SpookyTime and HolyWorld items safely.",
+                "Безопасное использование именных серверных предметов.",ModuleCategory.PLAYER,false);
+        add(new KeySetting("bind","Module Bind","Бинд модуля","Toggle Server Items module.","Переключить модуль серверных предметов.",-1));
+        binds[TRAPKA]=add(new KeySetting("trapka","Trapka","Трапка","Use Trapka.","Использовать Трапку.",-3));
+        binds[PLAST]=add(new KeySetting("plast","Plast","Пласт","Use Plast.","Использовать Пласт.",-4));
+        binds[DISORIENT]=add(new KeySetting("disorient","Disorientation","Дезориентация","Use Disorientation.","Использовать Дезориентацию.",-1));
+        binds[DUST]=add(new KeySetting("dust","Explicit Dust","Явная пыль","Use Explicit Dust.","Использовать Явную пыль.",-1));
+        binds[FIRE]=add(new KeySetting("fireball","Fireball","Огненный смерч","Use Fireball.","Использовать Огненный смерч.",-1));
+        binds[AURA]=add(new KeySetting("aura","God Aura","Божья аура","Use God Aura.","Использовать Божью ауру.",-1));
+        binds[FREEZE]=add(new KeySetting("freeze","Freeze","Заморозка","Use Freeze Snowball.","Использовать Заморозку.",-1));
     }
 
-    @Override
-    public void onTick(MinecraftClient client) {
-        if (client == null || client.player == null || client.world == null
-                || client.interactionManager == null || client.getWindow() == null
-                || client.currentScreen != null) {
-            if (pendingSlot >= 0) clearPending(client);
-            resetEdges();
-            return;
+    @Override public void onTick(MinecraftClient client) {
+        if (client==null || client.player==null || client.world==null || client.interactionManager==null
+                || client.getWindow()==null || client.currentScreen!=null || !client.player.isAlive()
+                || PanicModule.isPanicking()) {
+            clearPending(client); resetEdges(); return;
         }
-
-        if (pendingSlot >= 0) {
-            if (client.player.age >= useAtAge) {
-                if (!InventoryActionGuard.tryAcquire(client)) {
-                    useAtAge = client.player.age + 1;
-                    return;
+        if (lastWorld!=client.world) { lastWorld=client.world; clearPending(client); }
+        ClientPlayerEntity player=client.player;
+        if (phase!=0) {
+            if (phase==1) {
+                if (player.age<=phaseAge) return;
+                targetSlot=findHotbar(client,pendingKind);
+                if (targetSlot<0) { clearPending(client); return; }
+                phase=2;
+            }
+            if (phase==2) {
+                if (!InventoryActionGuard.tryAcquire(client)) return;
+                restoreSlot=player.getInventory().selectedSlot;
+                if (targetSlot!=restoreSlot) {
+                    player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(targetSlot));
+                    player.getInventory().selectedSlot=targetSlot;
                 }
-                if (client.player.getInventory().selectedSlot == pendingSlot) {
-                    client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
+                phase=3; phaseAge=player.age; return;
+            }
+            if (phase==3 && player.age>phaseAge) {
+                if (!InventoryActionGuard.tryAcquire(client)) return;
+                if (player.getInventory().selectedSlot==targetSlot) {
+                    client.interactionManager.interactItem(player,Hand.MAIN_HAND);
+                    player.swingHand(Hand.MAIN_HAND);
                 }
-                if (pitchChanged) {
-                    client.player.setPitch(restorePitch);
-                    pitchChanged = false;
+                if (pendingKind==PLAST && pitchChanged) { player.setPitch(restorePitch); pitchChanged=false; }
+                phase=4; phaseAge=player.age; return;
+            }
+            if (phase==4 && player.age>phaseAge) {
+                if (!InventoryActionGuard.tryAcquire(client)) return;
+                if (restoreSlot>=0 && restoreSlot!=player.getInventory().selectedSlot) {
+                    player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(restoreSlot));
+                    player.getInventory().selectedSlot=restoreSlot;
                 }
-                client.player.getInventory().selectedSlot = restoreSlot;
-                pendingSlot = -1;
-                restoreSlot = -1;
-                useAtAge = -1;
+                clearPending(client);
             }
             return;
         }
-
-        if (autoDust.get() && (lastDustAttemptAge == Integer.MIN_VALUE
-                || client.player.age - lastDustAttemptAge >= 20)
+        if (autoDust.get() && (lastDustAttemptAge==Integer.MIN_VALUE || player.age-lastDustAttemptAge>=20)
                 && hasInvisiblePlayerNearby(client)) {
-            lastDustAttemptAge = client.player.age;
-            queueUse(client, DUST);
-            if (pendingSlot >= 0) return;
+            lastDustAttemptAge=player.age; queueUse(client,DUST); if (phase!=0) return;
         }
-
-        long window = client.getWindow().getHandle();
-        for (int i = 0; i < binds.length; i++) {
-            boolean pressed = isPressed(window, binds[i].getKeyCode());
-            if (pressed && !wasPressed[i]) queueUse(client, i);
-            wasPressed[i] = pressed;
-            if (pendingSlot >= 0) return;
+        long window=client.getWindow().getHandle();
+        for (int i=0;i<binds.length;i++) {
+            boolean pressed=isPressed(window,binds[i].getKeyCode());
+            if (pressed && !wasPressed[i]) queueUse(client,i);
+            wasPressed[i]=pressed;
+            if (phase!=0) return;
         }
     }
 
-    private void queueUse(MinecraftClient client, int kind) {
-        int slot = findItem(client, kind);
-        if (slot < 0) {
-            Notifications.show("Server Items", "Matching item not found in hotbar", Notifications.Kind.WARN);
-            return;
+    private void queueUse(MinecraftClient client,int kind) {
+        int slot=findHotbar(client,kind);
+        if (slot<0 && inventoryRefill.get()) {
+            int source=findInventory(client,kind);
+            if (source>=0 && InventoryActionGuard.tryAcquire(client)) {
+                int hotbar=emptyHotbar(client);
+                if (hotbar<0) hotbar=client.player.getInventory().selectedSlot;
+                client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId,source,hotbar,
+                        SlotActionType.SWAP,client.player);
+                pendingKind=kind; targetSlot=hotbar; phase=1; phaseAge=client.player.age;
+                return;
+            }
         }
-        if (!InventoryActionGuard.tryAcquire(client)) return;
-        restoreSlot = client.player.getInventory().selectedSlot;
-        if (kind == PLAST && smartPitch.get()) {
-            restorePitch = client.player.getPitch();
-            client.player.setPitch(pitchMode.is("Ground") ? 85.0F : 0.0F);
-            pitchChanged = true;
+        if (slot<0) { Notifications.show("Server Items","Matching item not found",Notifications.Kind.WARN); return; }
+        pendingKind=kind; targetSlot=slot; phase=2;
+        if (kind==PLAST && smartPitch.get()) {
+            restorePitch=client.player.getPitch();
+            client.player.setPitch(pitchMode.is("Ground")?85.0F:0.0F); pitchChanged=true;
         }
-        pendingSlot = slot;
-        client.player.getInventory().selectedSlot = slot;
-        useAtAge = client.player.age + 1;
     }
 
     private boolean hasInvisiblePlayerNearby(MinecraftClient client) {
-        double range = dustRange.get();
-        double rangeSquared = range * range;
-        var players = client.world.getPlayers();
-        for (int i = 0; i < players.size(); i++) {
-            PlayerEntity entity = players.get(i);
-            if (entity != client.player && entity.isInvisible()
-                    && client.player.squaredDistanceTo(entity) <= rangeSquared) return true;
+        double r=dustRange.get(), r2=r*r;
+        List<PlayerEntity> players=client.world.getPlayers();
+        for (int i=0;i<players.size();i++) {
+            PlayerEntity p=players.get(i);
+            if (p!=client.player && p.isInvisible() && client.player.squaredDistanceTo(p)<=r2) return true;
         }
         return false;
     }
-
-    private static int findItem(MinecraftClient client, int kind) {
-        for (int slot = 0; slot < 9; slot++) {
-            ItemStack stack = client.player.getInventory().getStack(slot);
-            if (matches(stack, kind)) return slot;
-        }
+    private static int findHotbar(MinecraftClient c,int kind) {
+        for(int i=0;i<9;i++) if(matches(c.player.getInventory().getStack(i),kind)) return i;
         return -1;
     }
-
-    private static boolean matches(ItemStack stack, int kind) {
-        if (stack == null || stack.isEmpty()) return false;
-        boolean base = switch (kind) {
+    private static int findInventory(MinecraftClient c,int kind) {
+        for(int i=9;i<=35;i++) if(matches(c.player.getInventory().getStack(i),kind)) return i;
+        return -1;
+    }
+    private static int emptyHotbar(MinecraftClient c) {
+        for(int i=0;i<9;i++) if(c.player.getInventory().getStack(i).isEmpty()) return i;
+        return -1;
+    }
+    private static boolean matches(ItemStack stack,int kind) {
+        if(stack==null || stack.isEmpty()) return false;
+        boolean base=switch(kind) {
             case TRAPKA -> stack.isOf(Items.NETHERITE_SCRAP);
             case PLAST -> stack.isOf(Items.DRIED_KELP);
             case DISORIENT -> stack.isOf(Items.ENDER_EYE);
@@ -161,46 +180,41 @@ public final class ServerItemsModule extends Module {
             case FREEZE -> stack.isOf(Items.SNOWBALL);
             default -> false;
         };
-        if (!base) return false;
-        String name = stack.getName().getString().toLowerCase(Locale.ROOT);
-        return switch (kind) {
-            case TRAPKA -> name.contains("трапка") || name.contains("trapka");
-            case PLAST -> name.contains("пласт");
-            case DISORIENT -> name.contains("дезориентация") || name.contains("disorientation");
-            case DUST -> name.contains("явная пыль") || name.contains("explicit dust");
-            case FIRE -> name.contains("смерч") || name.contains("огненный шар")
-                    || name.contains("fireball");
-            case AURA -> name.contains("божья аура") || name.contains("god aura");
-            case FREEZE -> name.contains("заморозка") || name.contains("freeze");
-            default -> false;
-        };
+        if(!base) return false;
+        if(matchesText(stack.getName(),kind)) return true;
+        LoreComponent lore=stack.get(DataComponentTypes.LORE);
+        if(lore==null) return false;
+        for(Text line:lore.lines()) if(matchesText(line,kind)) return true;
+        return false;
     }
-
-    private static boolean isPressed(long window, int key) {
-        int button = KeySetting.mouseButtonForKey(key);
-        return button >= 0 ? GLFW.glfwGetMouseButton(window, button) == GLFW.GLFW_PRESS
-                : key >= GLFW.GLFW_KEY_SPACE && GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+    private static boolean matchesText(Text text,int kind) {
+        String value=text.getString();
+        String[] tokens=TOKENS[kind];
+        for(String token:tokens) if(containsIgnoringFormatting(value,token)) return true;
+        return false;
     }
-
-    private void resetEdges() {
-        for (int i = 0; i < wasPressed.length; i++) wasPressed[i] = false;
+    private static boolean containsIgnoringFormatting(String value,String token) {
+        int vi=0, ti=0;
+        while(vi<value.length()) {
+            char c=value.charAt(vi++);
+            if(c=='§' && vi<value.length()) { vi++; continue; }
+            if(Character.toLowerCase(c)!=token.charAt(ti)) { ti=0; if(Character.toLowerCase(c)==token.charAt(0)) ti=1; }
+            else ti++;
+            if(ti==token.length()) return true;
+        }
+        return false;
     }
-
+    private static boolean isPressed(long w,int key) {
+        int button=KeySetting.mouseButtonForKey(key);
+        return button>=0?GLFW.glfwGetMouseButton(w,button)==GLFW.GLFW_PRESS
+                :key>=GLFW.GLFW_KEY_SPACE && GLFW.glfwGetKey(w,key)==GLFW.GLFW_PRESS;
+    }
+    private void resetEdges(){ for(int i=0;i<wasPressed.length;i++) wasPressed[i]=false; }
     private void clearPending(MinecraftClient client) {
-        if (pendingSlot >= 0 && client != null && client.player != null) {
-            client.player.getInventory().selectedSlot = restoreSlot;
-        }
-        if (pitchChanged && client != null && client.player != null) {
-            client.player.setPitch(restorePitch);
-        }
-        pitchChanged = false;
-        pendingSlot = -1;
-        restoreSlot = -1;
-        useAtAge = -1;
-        resetEdges();
+        if(pitchChanged && client!=null && client.player!=null) client.player.setPitch(restorePitch);
+        pitchChanged=false; phase=0; targetSlot=-1; restoreSlot=-1; pendingKind=-1; phaseAge=-1;
     }
-
-    @Override public void onDisable() { clearPending(MinecraftClient.getInstance()); }
-    @Override public void onWorldChange() { clearPending(MinecraftClient.getInstance()); }
-    @Override public void onShutdown() { clearPending(MinecraftClient.getInstance()); }
+    @Override public void onDisable(){ clearPending(MinecraftClient.getInstance()); }
+    @Override public void onWorldChange(){ clearPending(MinecraftClient.getInstance()); lastWorld=null; }
+    @Override public void onShutdown(){ clearPending(MinecraftClient.getInstance()); }
 }
