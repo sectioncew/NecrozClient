@@ -274,6 +274,8 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         // Movement
         MODULES.register(new com.necrozd.client.modules.movement.AutoSprintModule());
+        MODULES.register(new com.necrozd.client.modules.movement.SafeWalkModule());
+        MODULES.register(new com.necrozd.client.modules.movement.ElytraBoostModule());
         MODULES.register(new com.necrozd.client.modules.movement.GuiMoveModule());
         MODULES.register(new com.necrozd.client.modules.movement.AutoJumpModule());
         MODULES.register(new com.necrozd.client.modules.movement.NoJumpDelayModule());
