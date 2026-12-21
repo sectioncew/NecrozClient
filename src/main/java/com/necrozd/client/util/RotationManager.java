@@ -107,8 +107,17 @@ public final class RotationManager {
         float cos = (float) Math.cos(radians);
         float forward = input.movementForward;
         float sideways = input.movementSideways;
-        input.movementForward = forward * cos + sideways * sin;
-        input.movementSideways = sideways * cos - forward * sin;
+        float correctedForward = forward * cos + sideways * sin;
+        float correctedSideways = sideways * cos - forward * sin;
+        if ("Strict".equalsIgnoreCase(movementFixMode)) {
+            // Strict MoveFix keeps the eight discrete WASD directions expected by
+            // vanilla input while rotating them into the server-facing yaw basis.
+            input.movementForward = Math.max(-1.0F, Math.min(1.0F, Math.round(correctedForward)));
+            input.movementSideways = Math.max(-1.0F, Math.min(1.0F, Math.round(correctedSideways)));
+        } else {
+            input.movementForward = correctedForward;
+            input.movementSideways = correctedSideways;
+        }
     }
 
     public static boolean isActive() {
