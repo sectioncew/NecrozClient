@@ -39,8 +39,8 @@ public final class SafeWalkModule extends Module {
             double yaw = Math.toRadians(player.getYaw());
             double dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * strafe) * 0.8D;
             double dz = (Math.cos(yaw) * forward + Math.sin(yaw) * strafe) * 0.8D;
-            probe.set(BlockPos.ofFloored(player.getX() + dx, player.getY() - 0.1D,
-                    player.getZ() + dz));
+            probe.set((int) Math.floor(player.getX() + dx), (int) Math.floor(player.getY() - 0.1D),
+                    (int) Math.floor(player.getZ() + dz));
             edge = client.world.getBlockState(probe).getCollisionShape(client.world, probe).isEmpty();
         }
         if (edge && !applied) {
