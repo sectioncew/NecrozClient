@@ -52,4 +52,5 @@ public final class TrajectoriesModule extends com.necrozd.client.core.Module{
    }
   }
  }
+ public static void clearCache(){active=false;registryWorld=null;multishotEntry=null;}
 }

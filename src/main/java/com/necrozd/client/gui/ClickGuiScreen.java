@@ -240,7 +240,7 @@ public final class ClickGuiScreen extends Screen {
         RenderUtil.roundRect(ctx, searchX, searchY, searchW, searchH, 7,
                 ClickGuiScreen.alpha(0xFF171A22, alpha));
         RenderUtil.roundBorder(ctx, searchX, searchY, searchW, searchH, 7,
-                ClickGuiScreen.alpha(searchFocused ? ACCENT_BRIGHT : BORDER, alpha));
+                ClickGuiScreen.alpha(searchFocused ? theme.accentTo : BORDER, alpha));
         String shown = search.isEmpty() ? "Search modules..." : search;
         RenderUtil.text(ctx, RenderUtil.truncate(shown, searchW - 18), searchX + 9, searchY + 9,
                 ClickGuiScreen.alpha(search.isEmpty() ? MUTED : TEXT, alpha));

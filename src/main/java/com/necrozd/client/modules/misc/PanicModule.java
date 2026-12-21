@@ -71,9 +71,15 @@ public final class PanicModule extends Module {
                 && recoveryCode >= GLFW.GLFW_KEY_SPACE
                 && GLFW.glfwGetKey(client.getWindow().getHandle(), recoveryCode) == GLFW.GLFW_PRESS;
 
+        boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();
+        boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();
         for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module != this && module.isEnabled()) module.setEnabled(false);
         }
+
+        if (keepMemoryOnly) com.necrozd.client.core.ConfigManager.setMemoryOnly(true);
+
+        if (keepMemoryOnly) com.necrozd.client.core.ConfigManager.setMemoryOnly(true);
 
         if (folderMode.is("Hide")) {
             ClientStorage.hideRoot();
@@ -82,6 +88,8 @@ public final class PanicModule extends Module {
         }
         ClientStorage.clearSensitive();
         com.necrozd.client.modules.render.SearchBlockList.clearMemory();
+        com.necrozd.client.modules.render.StorageEspModule.clearCache();
+        com.necrozd.client.modules.render.TrajectoriesModule.clearCache();
         AutoReconnectModule.cancel();
         NeuralCombatEngine.reset();
         SocialManager.clearInMemory();

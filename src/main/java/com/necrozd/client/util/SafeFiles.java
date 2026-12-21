@@ -15,10 +15,15 @@ import java.nio.file.StandardOpenOption;
 /** Bounded reads, atomic replacement, quarantine of corrupt files. No network, no external code. */
 public final class SafeFiles {
 
+    private static volatile boolean memoryOnly;
+    public static void setMemoryOnly(boolean value) { memoryOnly = value; }
+    public static boolean isMemoryOnly() { return memoryOnly; }
+
     private SafeFiles() {
     }
 
     public static String readLimited(Path path, long maxBytes) throws IOException {
+        if (memoryOnly) throw new IOException("disk reads disabled in MemoryOnly mode");
         long size = Files.size(path);
         if (size > maxBytes) {
             throw new IOException("config file too large: " + size + " bytes (limit " + maxBytes + ")");
@@ -27,6 +32,7 @@ public final class SafeFiles {
     }
 
     public static void atomicWrite(Path target, String content) throws IOException {
+        if (memoryOnly) throw new IOException("disk writes disabled in MemoryOnly mode");
         Path parent = target.getParent();
         if (parent != null) {
             Files.createDirectories(parent);
@@ -52,6 +58,7 @@ public final class SafeFiles {
 
     /** Never silently overwrite a file we could not understand. */
     public static void quarantine(Path path) {
+        if (memoryOnly) return;
         try {
             Path destination = path.resolveSibling(
                     path.getFileName() + ".corrupt-" + System.currentTimeMillis());

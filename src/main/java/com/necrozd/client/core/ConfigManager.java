@@ -28,6 +28,18 @@ public final class ConfigManager {
     private static Path file;
     private static volatile boolean dirty;
     private static boolean foreignSchema;
+    private static volatile boolean memoryOnly;
+    private static String memorySnapshot;
+
+    public static boolean isMemoryOnly() { return memoryOnly; }
+
+    public static synchronized void setMemoryOnly(boolean enabled) {
+        if (memoryOnly == enabled) return;
+        memoryOnly = enabled;
+        SafeFiles.setMemoryOnly(enabled);
+        dirty = true;
+        if (!enabled) save();
+    }
 
     private ConfigManager() {
     }
@@ -76,15 +88,19 @@ public final class ConfigManager {
         }
         foreignSchema = false;
 
-        Path path = file();
-        if (!Files.exists(path)) {
-            dirty = true; // write defaults on first flush
+        Path path = memoryOnly ? null : file();
+        String text = memoryOnly ? memorySnapshot : null;
+        if (!memoryOnly && path != null && Files.exists(path)) {
+            try { text = SafeFiles.readLimited(path, MAX_FILE_BYTES); }
+            catch (Exception readFailure) { text = null; }
+        }
+        if (text == null) {
+            dirty = true;
             return;
         }
 
         loading = true;
         try {
-            String text = SafeFiles.readLimited(path, MAX_FILE_BYTES);
             JsonElement root = JsonParser.parseString(text);
             if (!root.isJsonObject()) {
                 throw new IllegalStateException("config root is not an object");

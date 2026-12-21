@@ -259,7 +259,7 @@ public final class HudEditorScreen extends Screen {
         RenderUtil.text(ctx, enabled ? "ENABLED" : "DISABLED", toggleX + 13, toggleY + 8, 0xFFF4F1F3);
         RenderUtil.roundRect(ctx, resetX, resetY, resetW, resetH, 6, 0xFF242832);
         RenderUtil.roundBorder(ctx, resetX, resetY, resetW, resetH, 6, 0x33FFFFFF);
-        RenderUtil.text(ctx, "RESET", resetX + 28, resetY + 8, 0xFFD8D1D6);
+        RenderUtil.text(ctx, "RESET ALL", resetX + 15, resetY + 8, 0xFFD8D1D6);
     }
 
     private static int alpha(int color, int value) {

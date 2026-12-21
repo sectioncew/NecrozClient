@@ -1,17 +1,28 @@
-# Stage 9 — release notes
+# Stage 9 — implementation status
 
-## Added modules
+## Implemented on `feat/stage-9-release`
 
+### Modules and input hooks
 - `MaceSwapModule`: switches to a hotbar mace during a falling attack and can restore the prior slot.
-- `CriticalsModule`: configurable `Packet` / `MiniJump` mode; `MiniJump` performs a client jump only while grounded. `Packet` deliberately does not forge movement packets.
-- `TargetStrafeModule`: target-relative orbit movement with a basic edge guard.
-- `AutoExpModule`: uses hotbar experience bottles while use is held or armor durability falls below a configurable threshold.
-- `ItemScrollerModule`: registered module shell. Scroll interception is not implemented yet; vanilla wheel behavior is preserved.
+- `CriticalsModule`: `Packet` mode sends a short position/on-ground sequence before a grounded attack, checks headroom and restores sprint state; `MiniJump` checks collision space and water state.
+- `ItemScrollerModule`: intercepts handled-screen mouse-wheel input and `Shift + left click`, quick-moving the hovered stack with a configurable delay.
+- `TargetStrafeModule` and `AutoExpModule`: registered implementations from the initial Stage 9 pass.
+- Existing `ChestStealerModule`, `JumpCirclesModule`, and `ViewModelModule` are reused, not duplicated.
 
-## Reused existing modules
+### GUI and HUD
+- ClickGUI retains module search, animated card expansion, and visible keybind labels; Tokyo Ghoul is available as a dark graphite/scarlet theme.
+- HUD Editor retains center/grid snapping and now has a reset-all action in addition to right-click reset for an individual widget.
 
-`ChestStealerModule`, `JumpCirclesModule`, and `ViewModelModule` already existed and were not duplicated. Their existing implementations remain in place.
+### Persistence and Panic
+- `MemoryOnly` is a toggle module. While active, module configuration and named profiles are kept in RAM; SafeFiles rejects disk reads/writes and profile operations use an in-memory map.
+- Panic disables active modules, clears StorageESP and Trajectories caches, resets RotationManager/GpsManager and related client state, closes ClickGUI/HUD Editor, and blocks module binds until recovery.
 
-## Known remaining Stage 9 work
+### Render hot path
+- JumpCircles precomputes its 48-segment sine/cosine ring table once at class initialization.
+- WallhackRenderer computes the maximum distance threshold once per render pass rather than once per entity.
+- EspRenderer's dispatch path remains allocation-free at the call site; no per-frame texture creation was introduced.
 
-Tokyo Ghoul GUI polish, HUD editor snap/reset, complete MemoryOnly integration, expanded Panic cache cleanup, full ItemScroller input interception, and render allocation profiling remain outstanding.
+## Verification notes
+- GitHub Actions is the authoritative build environment for this branch. The current head still requires a successful full workflow before merge.
+- No custom NecrozClient lines are currently added to the vanilla F3 debug text, so Panic has no client-owned F3 line to filter. Vanilla debug information is left intact.
+- In-game interaction and multiplayer server behavior still require runtime validation beyond compilation.
