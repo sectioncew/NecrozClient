@@ -168,12 +168,11 @@ public final class JumpCirclesModule extends Module {
                 double cy = CIRCLE_Y[index] - cameraY;
                 double cz = CIRCLE_Z[index] - cameraZ;
                 for (int segment = 0; segment < segments; segment++) {
-                    double a1 = segment * Math.PI * 2.0D / segments;
-                    double a2 = (segment + 1) * Math.PI * 2.0D / segments;
-                    double x1 = cx + Math.cos(a1) * ringRadius;
-                    double z1 = cz + Math.sin(a1) * ringRadius;
-                    double x2 = cx + Math.cos(a2) * ringRadius;
-                    double z2 = cz + Math.sin(a2) * ringRadius;
+                    int nextSegment = (segment + 1) % SEGMENTS;
+                    double x1 = cx + SEGMENT_COS[segment] * ringRadius;
+                    double z1 = cz + SEGMENT_SIN[segment] * ringRadius;
+                    double x2 = cx + SEGMENT_COS[nextSegment] * ringRadius;
+                    double z2 = cz + SEGMENT_SIN[nextSegment] * ringRadius;
                     float hue1 = (segment / (float) segments + t * 0.18F) % 1.0F;
                     float hue2 = ((segment + 1) / (float) segments + t * 0.18F) % 1.0F;
                     int color1 = useThemeColors ? WorldRenderUtil.themeColor(hue1) : gradient(hue1);
