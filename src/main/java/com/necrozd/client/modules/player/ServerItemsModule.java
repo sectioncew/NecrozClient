@@ -31,6 +31,8 @@ public final class ServerItemsModule extends Module {
                 "Use named FunTime, SpookyTime and HolyWorld items from the hotbar.",
                 "Использование именных серверных предметов из хотбара.",
                 ModuleCategory.PLAYER, false);
+        add(new KeySetting("bind", "Module Bind", "Бинд модуля",
+                "Toggle Server Items module.", "Переключить модуль серверных предметов.", -1));
         binds[TRAPKA] = add(new KeySetting("trapka", "Trapka", "Трапка", "Use Trapka.", "Использовать Трапку.", -3));
         binds[PLAST] = add(new KeySetting("plast", "Plast", "Пласт", "Use Plast.", "Использовать Пласт.", -4));
         binds[DISORIENT] = add(new KeySetting("disorient", "Disorientation", "Дезориентация", "Use Disorientation.", "Использовать Дезориентацию.", -1));
