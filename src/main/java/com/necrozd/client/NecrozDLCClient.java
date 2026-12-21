@@ -298,6 +298,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.player.FastPlaceModule());
         MODULES.register(new com.necrozd.client.modules.player.MiddleClickPearlModule());
         MODULES.register(new com.necrozd.client.modules.player.MiddleClickFriendModule());
+        MODULES.register(new com.necrozd.client.modules.player.ServerItemsModule());
         MODULES.register(new com.necrozd.client.modules.player.FreecamModule());
 
         // Render
