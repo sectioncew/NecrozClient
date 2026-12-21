@@ -126,7 +126,7 @@ public final class KillAuraModule extends Module {
     private float serverYaw;
     private float serverPitch;
 
-    public NeuroAuraModule() {
+    public KillAuraModule() {
         super("kill_aura", "KillAura", "KillAura",
                 "Human-model combat aura for protected servers.",
                 "Боевая аура с человеческой моделью для серверов с античитом.",
