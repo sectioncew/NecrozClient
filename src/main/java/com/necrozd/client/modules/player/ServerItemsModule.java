@@ -132,7 +132,9 @@ public final class ServerItemsModule extends Module {
     private boolean hasInvisiblePlayerNearby(MinecraftClient client) {
         double range = dustRange.get();
         double rangeSquared = range * range;
-        for (PlayerEntity entity : client.world.getPlayers()) {
+        var players = client.world.getPlayers();
+        for (int i = 0; i < players.size(); i++) {
+            PlayerEntity entity = players.get(i);
             if (entity != client.player && entity.isInvisible()
                     && client.player.squaredDistanceTo(entity) <= rangeSquared) return true;
         }
