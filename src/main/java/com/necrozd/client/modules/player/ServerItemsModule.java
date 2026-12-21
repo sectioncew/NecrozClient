@@ -98,7 +98,7 @@ public final class ServerItemsModule extends Module {
         for (int i = 0; i < 7; i++) {
             autoItems[i] = add(new BooleanSetting("auto_" + itemIds[i], "Auto " + itemNames[i],
                     "Авто: " + itemNamesRu[i], "Allow Smart mode to use this item automatically.",
-                    "Разрешить автоматическое применение предмета в Smart-режиме.", i == DUST));
+                    "Разрешить автоматическое применение предмета в Smart-режиме.", false));
             hpThresholds[i] = add(NumberSetting.ofDouble("hp_" + itemIds[i], itemNames[i] + " HP Threshold",
                     itemNamesRu[i] + ": порог HP", "Health threshold for defensive use.",
                     "Порог здоровья для защитного применения.", 8.0, 1.0, 20.0, 0.5, " HP"));
@@ -217,7 +217,7 @@ public final class ServerItemsModule extends Module {
                 return;
             }
         }
-        if (slot < 0 && !smart && bundleExtract.get()) {
+        if (slot < 0 && (!smart || mode.is("Maximum")) && bundleExtract.get()) {
             int foundBundle = findBundle(client, kind);
             int empty = emptyHotbar(client);
             if (foundBundle >= 0 && empty >= 0 && client.player.currentScreenHandler.syncId == 0) {
@@ -270,6 +270,9 @@ public final class ServerItemsModule extends Module {
         double pursuit = target == null ? 0.0D
                 : player.getVelocity().x * towardX + player.getVelocity().z * towardZ;
         boolean close = nearest <= 20.25D;
+        boolean closePlast = nearest <= Math.min(20.25D, enemyDistances[PLAST].get() * enemyDistances[PLAST].get());
+        boolean closeAura = nearest <= Math.min(20.25D, enemyDistances[AURA].get() * enemyDistances[AURA].get());
+        boolean closeFreeze = nearest <= Math.min(20.25D, enemyDistances[FREEZE].get() * enemyDistances[FREEZE].get());
         boolean inCombat = target != null && nearest <= 100.0D
                 && (hurt || healthDrop || target.hurtTime > 0
                 || (close && (pursuit > 0.02D || debuffed)));
@@ -285,7 +288,7 @@ public final class ServerItemsModule extends Module {
                     double dot = target.getVelocity().x * awayX + target.getVelocity().z * awayZ;
                     if (dot > 0.02D && ready(TRAPKA, player.age)) return TRAPKA;
                 }
-                if (close && player.getHealth() <= hpThresholds[PLAST].get()
+                if (closePlast && player.getHealth() <= hpThresholds[PLAST].get()
                         && ready(PLAST, player.age)) return PLAST;
                 if (hurt && healthDrop && close
                         && nearest <= Math.min(20.25D, enemyDistances[DISORIENT].get() * enemyDistances[DISORIENT].get())
@@ -295,10 +298,8 @@ public final class ServerItemsModule extends Module {
                         && nearest <= Math.min(20.25D, enemyDistances[FIRE].get() * enemyDistances[FIRE].get())
                         && player.getHealth() <= hpThresholds[FIRE].get()
                         && ready(FIRE, player.age)) return FIRE;
-                if (close && (debuffed || pursuit > 0.02D)
-                        && player.getHealth() <= hpThresholds[AURA].get() && ready(AURA, player.age)) return AURA;
-                if (close && (debuffed || pursuit > 0.02D)
-                        && player.getHealth() <= hpThresholds[FREEZE].get() && ready(FREEZE, player.age)) return FREEZE;
+                if (closeAura && (debuffed || pursuit > 0.02D) && ready(AURA, player.age)) return AURA;
+                if (closeFreeze && (debuffed || pursuit > 0.02D) && ready(FREEZE, player.age)) return FREEZE;
             }
         } else if (lastCombatActivityAge != Integer.MIN_VALUE && player.age - lastCombatActivityAge > 20) {
             combatWindowActionUsed = false;
