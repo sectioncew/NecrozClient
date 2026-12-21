@@ -34,6 +34,7 @@ public final class TrajectoriesModule extends com.necrozd.client.core.Module{
    drawPreview(c,camera,e,out,0.0D,3.15D,0xFF75D6FF);
    if(multi>0){drawPreview(c,camera,e,out,-10.0D,3.15D,0xFF75D6FF);drawPreview(c,camera,e,out,10.0D,3.15D,0xFF75D6FF);}
   }
+ }
 
  private static void drawPreview(MinecraftClient c,Vec3d camera,MatrixStack.Entry entry,VertexConsumer out,double yawOffset,double speed,int color){
   double yaw=Math.toRadians(c.player.getYaw()+yawOffset),pitch=Math.toRadians(c.player.getPitch()),cp=Math.cos(pitch);
@@ -50,7 +51,5 @@ public final class TrajectoriesModule extends com.necrozd.client.core.Module{
     WorldRenderUtil.line(entry,out,a-0.16D,b,d+0.16D,a+0.16D,b,d-0.16D,0xFFFF6B6B,1.0F);break;
    }
   }
- }
-
  }
 }
