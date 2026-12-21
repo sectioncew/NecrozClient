@@ -4,6 +4,7 @@ import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.decoration.EndCrystalEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -76,6 +77,7 @@ public final class AutoTotemModule extends Module {
 
         int hotbarSlot = findHotbarTotem(player);
         if (hotbarSlot < 0) return;
+        if (!InventoryActionGuard.tryAcquire(client)) return;
         sourceHotbarSlot = hotbarSlot;
         previousOffhand = offhand.copy();
         client.interactionManager.clickSlot(handler.syncId, OFFHAND_CONTAINER_SLOT,
@@ -125,7 +127,8 @@ public final class AutoTotemModule extends Module {
             boolean offhandAvailable = offhand.isEmpty() || offhand.isOf(Items.TOTEM_OF_UNDYING);
             boolean sourceMatches = previousOffhand.isEmpty()
                     ? source.isEmpty() : source.getItem() == previousOffhand.getItem();
-            if (offhandAvailable && sourceMatches && !offhand.equals(source)) {
+            if (offhandAvailable && sourceMatches && !offhand.equals(source)
+                    && InventoryActionGuard.tryAcquire(client)) {
                 client.interactionManager.clickSlot(handler.syncId, OFFHAND_CONTAINER_SLOT,
                         sourceHotbarSlot, SlotActionType.SWAP, player);
             }
