@@ -117,7 +117,15 @@ public final class ServerItemsModule extends Module {
                 || PanicModule.isPanicking()) {
             clearPending(client); resetEdges(); return;
         }
-        if (lastWorld!=client.world) { lastWorld=client.world; clearPending(client); }
+        if (lastWorld!=client.world) {
+            lastWorld=client.world;
+            clearPending(client);
+            java.util.Arrays.fill(lastAutoUseAge, -100000);
+            lastCombatActivityAge=Integer.MIN_VALUE;
+            lastHealthSampleAge=Integer.MIN_VALUE;
+            lastHealthSample=client.player.getHealth();
+            combatWindowActionUsed=false;
+        }
         ClientPlayerEntity player=client.player;
         if (phase!=0) {
             if (phase==5) {
@@ -217,7 +225,8 @@ public final class ServerItemsModule extends Module {
                 return;
             }
         }
-        if (slot < 0 && (!smart || mode.is("Maximum")) && bundleExtract.get()) {
+        if (slot < 0 && (!smart || mode.is("Maximum")) && bundleExtract.get()
+                && client.player.currentScreenHandler.getCursorStack().isEmpty()) {
             int foundBundle = findBundle(client, kind);
             int empty = emptyHotbar(client);
             if (foundBundle >= 0 && empty >= 0 && client.player.currentScreenHandler.syncId == 0) {
@@ -391,7 +400,7 @@ public final class ServerItemsModule extends Module {
     private void clearPending(MinecraftClient client) {
         if(client!=null && client.player!=null && restoreSlot>=0
                 && client.player.getInventory().selectedSlot!=restoreSlot) {
-            if(client.world==lastWorld && client.player.isAlive()) {
+            if(client.world==lastWorld && client.player.isAlive() && !PanicModule.isPanicking()) {
                 client.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(restoreSlot));
             }
             client.player.getInventory().selectedSlot=restoreSlot;
