@@ -43,6 +43,8 @@ public final class AutoArmorModule extends Module {
             "Приостанавливать работу, если другой игрок ближе 8 блоков.", true));
 
     private int lastActionTick = Integer.MIN_VALUE;
+    // Reused scratch storage: armorScore runs in the client tick hot path.
+    private final double[] armorValues = new double[2];
 
     public AutoArmorModule() {
         super("auto_armor", "Auto Armor", "Авто-броня",
@@ -122,7 +124,9 @@ public final class AutoArmorModule extends Module {
     }
 
     private double armorScore(ItemStack stack, EquipmentSlot slot) {
-        double[] values = new double[2];
+        double[] values = armorValues;
+        values[0] = 0.0D;
+        values[1] = 0.0D;
         stack.applyAttributeModifiers(slot, (attribute, modifier) -> {
             if (attribute.equals(EntityAttributes.ARMOR)) {
                 values[0] += modifier.value();
