@@ -72,12 +72,9 @@ public final class PanicModule extends Module {
                 && GLFW.glfwGetKey(client.getWindow().getHandle(), recoveryCode) == GLFW.GLFW_PRESS;
 
         boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();
-        boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();
         for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module != this && module.isEnabled()) module.setEnabled(false);
         }
-
-        if (keepMemoryOnly) com.necrozd.client.core.ConfigManager.setMemoryOnly(true);
 
         if (keepMemoryOnly) com.necrozd.client.core.ConfigManager.setMemoryOnly(true);
 
