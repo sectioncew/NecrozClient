@@ -26,4 +26,21 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   quad(e,fill,x1,y1,z1,x2,y1,z1,x2,y2,z1,x1,y2,z1,color,fa);
   if(tracers)WorldRenderUtil.lineGradient(e,out,0,0,0,x+0.5-v.x,y+0.5-v.y,z+0.5-v.z,color,color,0.12F,a);
   WorldRenderUtil.line(e,out,x1,y1,z1,x2,y1,z1,color,a);WorldRenderUtil.line(e,out,x2,y1,z1,x2,y1,z2,color,a);WorldRenderUtil.line(e,out,x2,y1,z2,x1,y1,z2,color,a);WorldRenderUtil.line(e,out,x1,y1,z2,x1,y1,z1,color,a);WorldRenderUtil.line(e,out,x1,y2,z1,x2,y2,z1,color,a);WorldRenderUtil.line(e,out,x2,y2,z1,x2,y2,z2,color,a);WorldRenderUtil.line(e,out,x2,y2,z2,x1,y2,z2,color,a);WorldRenderUtil.line(e,out,x1,y2,z2,x1,y2,z1,color,a);WorldRenderUtil.line(e,out,x1,y1,z1,x1,y2,z1,color,a);WorldRenderUtil.line(e,out,x2,y1,z1,x2,y2,z1,color,a);WorldRenderUtil.line(e,out,x2,y1,z2,x2,y2,z2,color,a);WorldRenderUtil.line(e,out,x1,y1,z2,x1,y2,z2,color,a);}}
+
+ /** Packet-triggered invalidation for nearby custom blocks (32 block radius). */
+ public static void onBlockUpdate(BlockPos pos,net.minecraft.block.BlockState state){
+  if(!active||PanicModule.isPanicking()||pos==null||state==null)return;
+  MinecraftClient c=MinecraftClient.getInstance();if(c==null||c.player==null||c.world==null)return;
+  double dx=pos.getX()-c.player.getX(),dy=pos.getY()-c.player.getY(),dz=pos.getZ()-c.player.getZ();
+  if(dx*dx+dy*dy+dz*dz>1024.0D)return;
+  if(SearchBlockList.contains(state.getBlock()))age=10;
+ }
+ private static void quad(MatrixStack.Entry e,VertexConsumer out,double ax,double ay,double az,double bx,double by,double bz,double cx,double cy,double cz,double dx,double dy,double dz,int color,float alpha){
+  float red=((color>>16)&255)/255.0F,green=((color>>8)&255)/255.0F,blue=(color&255)/255.0F;
+  out.vertex(e,(float)ax,(float)ay,(float)az).color(red,green,blue,alpha);
+  out.vertex(e,(float)bx,(float)by,(float)bz).color(red,green,blue,alpha);
+  out.vertex(e,(float)cx,(float)cy,(float)cz).color(red,green,blue,alpha);
+  out.vertex(e,(float)dx,(float)dy,(float)dz).color(red,green,blue,alpha);
+ }
+
 }
