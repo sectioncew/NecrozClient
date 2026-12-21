@@ -165,17 +165,14 @@ public final class NecrozDLCClient implements ClientModInitializer {
     public static void rebuildModuleKeyBindings() {
         Map<Integer, Module> next = new HashMap<>();
         for (Module module : MODULES.all()) {
-            for (Setting setting : module.getSettings()) {
-                if (setting instanceof KeySetting keySetting) {
-                    if ("unpanic_key".equals(setting.getId())) continue;
-                    int key = keySetting.getKeyCode();
-                    if (key != -1) {
-                        Module previous = next.putIfAbsent(key, module);
-                        if (previous != null) {
-                            LOGGER.warn("Duplicate keybind {} between {} and {}; keeping {}",
-                                    key, previous.getId(), module.getId(), previous.getId());
-                        }
-                    }
+            KeySetting keySetting = module.keybindSetting();
+            if (keySetting == null || "unpanic_key".equals(keySetting.getId())) continue;
+            int key = keySetting.getKeyCode();
+            if (key != -1) {
+                Module previous = next.putIfAbsent(key, module);
+                if (previous != null) {
+                    LOGGER.warn("Duplicate keybind {} between {} and {}; keeping {}",
+                            key, previous.getId(), module.getId(), previous.getId());
                 }
             }
         }
