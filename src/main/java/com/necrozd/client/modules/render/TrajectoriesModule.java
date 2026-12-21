@@ -1,5 +1,5 @@
 package com.necrozd.client.modules.render;
-import com.necrozd.client.core.BooleanSetting;import com.necrozd.client.core.NumberSetting;import com.necrozd.client.core.ModuleCategory;import com.necrozd.client.modules.misc.PanicModule;import net.minecraft.client.MinecraftClient;import net.minecraft.client.render.*;import net.minecraft.client.util.math.MatrixStack;import net.minecraft.entity.*;import net.minecraft.entity.projectile.ProjectileEntity;import net.minecraft.entity.projectile.PersistentProjectileEntity;import net.minecraft.item.BowItem;import net.minecraft.item.CrossbowItem;import net.minecraft.item.Items;import net.minecraft.item.ItemStack;import net.minecraft.enchantment.EnchantmentHelper;import net.minecraft.enchantment.Enchantments;import net.minecraft.registry.Registries;import net.minecraft.util.math.*;
+import com.necrozd.client.core.BooleanSetting;import com.necrozd.client.core.NumberSetting;import com.necrozd.client.core.ModuleCategory;import com.necrozd.client.modules.misc.PanicModule;import net.minecraft.client.MinecraftClient;import net.minecraft.client.render.*;import net.minecraft.client.util.math.MatrixStack;import net.minecraft.entity.*;import net.minecraft.entity.projectile.ProjectileEntity;import net.minecraft.entity.projectile.PersistentProjectileEntity;import net.minecraft.item.BowItem;import net.minecraft.item.CrossbowItem;import net.minecraft.item.Items;import net.minecraft.item.ItemStack;import net.minecraft.enchantment.EnchantmentHelper;import net.minecraft.enchantment.Enchantments;import net.minecraft.registry.RegistryKeys;import net.minecraft.util.math.*;
 /** Predicts active projectile paths and their first solid-block impact. */
 public final class TrajectoriesModule extends com.necrozd.client.core.Module{
  private static volatile boolean active,outline=true;private static volatile float windRadius=3;private static final int STEPS=80;private static final double STEP=.25;private static final BlockPos.Mutable POS=new BlockPos.Mutable();
@@ -30,7 +30,7 @@ public final class TrajectoriesModule extends com.necrozd.client.core.Module{
   }
   ItemStack crossbow=c.player.getMainHandStack().isOf(Items.CROSSBOW)?c.player.getMainHandStack():c.player.getOffHandStack();
   if(crossbow.isOf(Items.CROSSBOW)&&CrossbowItem.isCharged(crossbow)){
-   int multi=EnchantmentHelper.getLevel(Registries.ENCHANTMENT.getEntry(Enchantments.MULTISHOT),crossbow);
+   int multi=EnchantmentHelper.getLevel(c.world.getRegistryManager().get(RegistryKeys.ENCHANTMENT).getEntry(Enchantments.MULTISHOT),crossbow);
    drawPreview(c,camera,e,out,0.0D,3.15D,0xFF75D6FF);
    if(multi>0){drawPreview(c,camera,e,out,-10.0D,3.15D,0xFF75D6FF);drawPreview(c,camera,e,out,10.0D,3.15D,0xFF75D6FF);}
   }
