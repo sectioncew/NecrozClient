@@ -94,7 +94,8 @@ public final class ServerItemsModule extends Module {
             return;
         }
 
-        if (autoDust.get() && client.player.age - lastDustAttemptAge >= 20
+        if (autoDust.get() && (lastDustAttemptAge == Integer.MIN_VALUE
+                || client.player.age - lastDustAttemptAge >= 20)
                 && hasInvisiblePlayerNearby(client)) {
             lastDustAttemptAge = client.player.age;
             queueUse(client, DUST);
