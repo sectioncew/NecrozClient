@@ -1,53 +1,81 @@
-# NECROZDLC — work-in-progress client for Minecraft
+# NecrozClient
 
-Version: **0.8.0**. Platform: Minecraft 1.21.4, Fabric, Java 21, Yarn mappings. Distributed as a single Fabric mod JAR; no separate launcher is required.
+**Necrozd** is a client-side Minecraft mod for **Minecraft 1.21.4**, built with **Fabric** and **Java 21**.
 
----
+| Property | Value |
+|---|---|
+| Minecraft | 1.21.4 |
+| Loader / API | Fabric Loader, Fabric API |
+| Java | 21 |
+| Gradle | 8.12 |
+| Mod ID | `necrozd` |
+| Main package | `com.necrozd.client` |
 
-## About
+The project is multiplayer-first. Runtime behavior uses the client and the server-synchronized game state; it does not depend on an integrated/single-player server.
 
-This is a work-in-progress client-side project with a modular architecture. The current build registers more than 30 modules grouped into categories: movement, player, rendering, HUD, and others. The project focuses on providing convenience features and in-game advantages through automation, visualization, and interface customization. Module configurations are saved and restored on launch.
+## Features
 
----
+### Interface and HUD
+- **Bento / Crimson Spider Lily ClickGUI**: compact modular interface with search, categories, module settings, theme support and configurable GUI scale.
+- **HUD Editor**: drag-and-drop widget layout, resizing, grid snapping, reset controls and normalized positions that survive resolution changes. Magnetic snapping helps align widgets cleanly.
+- HUD modules include target information, armor, effects, coordinates, key states, FPS and performance information.
 
-## Architecture
+### Storage and safety
+- **ClientStorage** keeps client data under `gameDir/necrozd/`, with validated configuration data and atomic file replacement through the safe-file layer.
+- The runtime is RAM-first: tick/render hot paths avoid disk access; persistent writes are performed outside those paths.
+- **Panic mode** can be activated with **F12**, `.panic`, or `.unload`. Its layered response isolates in-memory client state and hides the client data directory while active. Panic behavior is a local privacy/visibility measure, not a guarantee that files or process memory are forensically erased.
 
-- Central module registry with duplicate ID/name checks, an immutable cached tick snapshot, and isolated module execution.
-- Built-in modules are registered before configuration is restored.
-- Isolated tick and render paths: a failing module is logged and disabled without affecting the others.
-- Validated Boolean, Number and Mode settings, automatically persisted via the config manager.
-- Versioned JSON config with a size limit, per-setting validation, refusal to overwrite malformed or unsupported files, and atomic replacement where supported.
-- UI preferences are stored separately from module settings.
-- Lazy-initialized `ClientPreferences` singleton with thread-safe double-checked locking.
+### Commands
+Dot commands are available through the in-game command interface, with Tab completion:
 
----
+- `.cfg` — configuration management
+- `.friend` — friend list
+- `.staff` — staff list/tools
+- `.spec` — spectator utilities
+- `.macros` — macro management
+- `.bind` — key bindings
+- `.gps` — waypoint/navigation utilities
+- `.neural` — adaptive combat profile status and management
+- `.help` — command help
 
-## Modules (categories)
+### Combat and network synchronization
+- Target tracking and TargetHUD support invisible players, with an explicit visibility indicator.
+- TargetHUD can read server-published below-name **Scoreboard HP**, falling back to entity health when no usable score is available.
+- **360° Movement Fix** preserves the intended world-space movement direction while silent rotations are active.
+- Inventory actions are paced and synchronized through normal client interaction packets.
+- **NeuralCombatEngine** is an adaptive, RAM-first controller for NeuroAura. It updates bounded model parameters during runtime; loading and saving the profile are explicit operations.
 
-- **Movement.** Automation of local actions.
-- **Player.** Field of view, visual effects, and camera behavior.
-- **Rendering.** Visibility in dark areas and visual effect adjustments.
-- **HUD.** Coordinates, target health and armor, potion status, key states, FPS, and memory usage.
+## Build
 
-The full list of modules is available in the in-game browser.
+Requirements: **JDK 21** and the Gradle wrapper included in the repository.
 
----
-
-## Interface and HUD
-
-- Right Shift opens the module menu; Right Alt opens HUD Studio.
-- Search, category tabs, click-to-toggle, right-click to edit a module's settings, six themes, RU/EN language toggle, and adjustable GUI scale.
-- Per-module settings screen: drag slider with a visual track and keyboard input, Shift+Click (×10 step), Alt+Click (reset), and a "Reset all" button.
-- HUD widgets use a consistent dark panel style with theme-aware backgrounds.
-- HUD Studio: drag to move widgets, scroll to resize, right-click to reset size, grid snap (G), reset positions (R). Positions use normalized coordinates and survive resolution changes. Movement is held in memory during editing and saved on finish; size changes are saved immediately.
-
----
-
-## Build and test
-
-Requirements: JDK 21 and Gradle 8.12. In the project directory run:
+On a local machine:
 
 ```bash
-java -version
-gradle --version
-gradle --no-daemon clean build
+./gradlew --no-daemon clean build
+```
+
+On Windows:
+
+```powershell
+.gradlew.bat --no-daemon clean build
+```
+
+The same build is checked by GitHub Actions using `.github/workflows/build.yml`. Open a pull request or push a change to run the repository CI workflow. Download the generated JAR from the workflow artifact when the workflow publishes one.
+
+## Install
+
+1. Install Minecraft 1.21.4 with Fabric Loader.
+2. Launch the game once so the instance directories are created.
+3. Copy the built NecrozClient JAR into that instance's `mods` directory.
+4. Ensure a compatible Fabric API version is also present.
+5. Start the Fabric profile.
+
+## Project layout
+
+- Mod ID: `necrozd`
+- Java package: `com.necrozd.client`
+- Client data: `gameDir/necrozd/`
+- Build system: Gradle 8.12 with Fabric Loom 1.10.1
+
+See [CHANGELOG.md](CHANGELOG.md) for the Stage 1–5 development summary, [SCOPE.md](SCOPE.md) for project boundaries, and [SECURITY.md](SECURITY.md) for the security policy.
