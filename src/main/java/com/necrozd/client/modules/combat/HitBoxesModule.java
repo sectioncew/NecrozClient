@@ -15,7 +15,7 @@ public final class HitBoxesModule extends Module {
     private final NumberSetting size = add(NumberSetting.ofDouble(
             "size", "Expansion", "Размер расширения",
             "Amount added to each side of an entity bounding box.", "Насколько расширяется каждая сторона хитбокса.",
-            0.1, 0.0, 1.0, 0.05, "m"));
+            0.05, 0.0, 0.30, 0.01, "m"));
     private final BooleanSetting onlyPlayers = add(new BooleanSetting(
             "players_only", "Players Only", "Только игроки",
             "Expand player boxes only; otherwise expand all entity boxes.",
