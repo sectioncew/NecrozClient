@@ -99,6 +99,11 @@ public final class NeuroAuraModule extends Module {
     }
 
     @Override
+    public void onEnable() {
+        NeuralCombatEngine.load();
+    }
+
+    @Override
     public void onDisable() {
         resetState();
     }
