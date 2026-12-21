@@ -258,6 +258,7 @@ public final class ConfigProfilesManager {
             JsonElement moduleElement = root.get("modules");
             StringBuilder enabled = new StringBuilder();
             int enabledCount = 0;
+            int parameterCount = 0;
             if (moduleElement != null && moduleElement.isJsonObject()) {
                 for (Map.Entry<String, JsonElement> entry : moduleElement.getAsJsonObject().entrySet()) {
                     if (!entry.getValue().isJsonObject()) continue;
@@ -266,10 +267,13 @@ public final class ConfigProfilesManager {
                         if (enabledCount++ > 0) enabled.append(", ");
                         enabled.append(entry.getKey());
                     }
+                    JsonElement settings = entry.getValue().getAsJsonObject().get("settings");
+                    if (settings != null && settings.isJsonObject()) parameterCount += settings.getAsJsonObject().size();
                 }
             }
             return "Profile " + normalize(name) + " | created=" + created + " | client=" + version
-                    + " | enabled=" + enabledCount + " [" + enabled + "] | " + description;
+                    + " | enabled=" + enabledCount + " [" + enabled + "] | parameters=" + parameterCount
+                    + " | " + description;
         } catch (Exception e) {
             NecrozDLCClient.LOGGER.warn("[necrozd] could not inspect profile '{}'", name, e);
             return null;
