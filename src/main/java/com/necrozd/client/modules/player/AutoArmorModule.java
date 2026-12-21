@@ -4,6 +4,7 @@ import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.EquipmentSlot;
@@ -75,6 +76,7 @@ public final class AutoArmorModule extends Module {
             ItemStack equipped = player.getEquippedStack(equipmentSlot);
             int sourceSlot = findBestUpgrade(handler, equipmentSlot, equipped);
             if (sourceSlot < 0) continue;
+            if (!InventoryActionGuard.tryAcquire(client)) return;
 
             if (equipped.isEmpty()) {
                 client.interactionManager.clickSlot(handler.syncId, sourceSlot, 0,
