@@ -14,6 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class FlagDetectorPacketMixin {
     @Inject(method="onPlayerPositionLook", at=@At("HEAD"))
     private void necrozd$positionCorrection(PlayerPositionLookS2CPacket packet, CallbackInfo ci) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null) return;
         FlagDetectorModule.onServerCorrection();
     }
 
@@ -21,7 +23,8 @@ public abstract class FlagDetectorPacketMixin {
     private void necrozd$slotRevision(ScreenHandlerSlotUpdateS2CPacket packet, CallbackInfo ci) {
         MinecraftClient client=MinecraftClient.getInstance();
         if(client==null || client.player==null || client.world==null || client.currentScreen!=null) return;
-        if(packet.getSyncId()==0 && packet.getRevision()<client.player.currentScreenHandler.getRevision())
+        if(client.player.currentScreenHandler != null && packet.getSyncId()==0
+                && packet.getRevision()<client.player.currentScreenHandler.getRevision())
             FlagDetectorModule.onSlotDesync();
     }
 }
