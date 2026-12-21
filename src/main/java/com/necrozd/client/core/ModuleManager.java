@@ -75,7 +75,10 @@ public final class ModuleManager {
     }
 
     public Module byId(String id) {
-        return modules.get(Module.toId(id));
+        String normalized = Module.toId(id);
+        if ("neuro_aura".equals(normalized) || "aim_assist".equals(normalized)
+                || "trigger_bot".equals(normalized)) normalized = "kill_aura";
+        return modules.get(normalized);
     }
 
     public List<Module> all() { return allView; }
