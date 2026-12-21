@@ -39,20 +39,25 @@ public final class ConfigPresetManager {
             case "funtime" -> {
                 set("safe_walk", true);
                 set("elytra_boost", false);
-                set("flag_detector", true);
-                number("server_items", "delay", 1.0D);
+                set("disabler", true);
+                boolSetting("disabler", "grim", true);
+                boolSetting("disabler", "matrix", true);
                 NeuralCombatEngine.applyPreset("legit");
             }
             case "spookytime" -> {
                 set("safe_walk", false);
                 set("neuro_aura", true);
                 set("auto_totem", true);
+                set("disabler", true);
+                boolSetting("disabler", "sloth", true);
                 NeuralCombatEngine.applyPreset("legit");
             }
             case "holyworld" -> {
                 set("safe_walk", true);
                 set("elytra_boost", true);
                 set("auto_totem", true);
+                set("disabler", true);
+                boolSetting("disabler", "polar", true);
                 NeuralCombatEngine.applyPreset("pvp");
             }
             case "legit" -> {
@@ -86,6 +91,13 @@ public final class ConfigPresetManager {
     private static void set(String id, boolean enabled) {
         Module module = NecrozDLCClient.MODULES.byId(id);
         if (module != null) module.setEnabled(enabled);
+    }
+
+    private static void boolSetting(String moduleId, String settingId, boolean value) {
+        Module module = NecrozDLCClient.MODULES.byId(moduleId);
+        if (module == null) return;
+        Setting setting = module.getSetting(settingId);
+        if (setting instanceof BooleanSetting bool) bool.set(value);
     }
 
     private static void number(String moduleId, String settingId, double value) {
