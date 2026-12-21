@@ -29,7 +29,7 @@ public abstract class DisconnectedScreenMixin extends Screen {
  private void necrozd$init(CallbackInfo ci){
   if(!AutoReconnectModule.enabled()||PanicModule.isPanicking()||blocked()){AutoReconnectModule.cancel();return;}
   AutoReconnectModule.begin();necrozd$added=true;int y=height-52;
-  addDrawableChild(ButtonWidget.builder(Text.literal("Reconnect now"),b->reconnect()).dimensions(width/2-204,y,100,20).build());
+  ButtonWidget reconnect=ButtonWidget.builder(Text.literal("Reconnect now"),b->reconnect()).dimensions(width/2-204,y,100,20).build();addDrawableChild(reconnect);AutoReconnectModule.attachButton(reconnect);
   addDrawableChild(ButtonWidget.builder(Text.literal("Cancel"),b->{AutoReconnectModule.cancel();var m=NecrozDLCClient.MODULES.byId("auto_reconnect");if(m!=null)m.setEnabled(false);}).dimensions(width/2+104,y,100,20).build());
  }
  @Unique private boolean blocked(){String s=necrozd$reason.toLowerCase(java.util.Locale.ROOT);return s.contains("ban")||s.contains("invalid username")||s.contains("invalid nickname")||s.contains("заблокир")||s.contains("недопустим");}

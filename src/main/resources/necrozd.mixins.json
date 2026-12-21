@@ -28,7 +28,8 @@
     "PacketLoggerMixin",
     "FlagDetectorPacketMixin",
     "GrimKeepAliveMixin",
-    "DisconnectedScreenMixin"
+    "DisconnectedScreenMixin",
+    "StorageBlockPacketMixin"
   ],
   "injectors": {
     "defaultRequire": 1
