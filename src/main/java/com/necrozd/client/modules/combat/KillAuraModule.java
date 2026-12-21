@@ -287,6 +287,7 @@ public final class KillAuraModule extends Module {
             double dist = client.player.getEyePos().distanceTo(serverHit.getPos());
             double cap = range.get() * (0.97D + ThreadLocalRandom.current().nextDouble() * 0.03D);
             if (dist <= cap) {
+                if (smartFallCrits.get() && !canCritical(client)) return;
                 if (!prepareSprintReset(client)) return;
                 if (!attackWithSprintMode(client)) return;
                 client.player.swingHand(Hand.MAIN_HAND);
