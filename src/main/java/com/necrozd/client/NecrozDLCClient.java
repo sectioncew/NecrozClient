@@ -214,8 +214,9 @@ public final class NecrozDLCClient implements ClientModInitializer {
     }
 
     private static boolean necrozd$isBindingPressed(long window, int key) {
-        return key <= -2
-                ? GLFW.glfwGetMouseButton(window, -key) == GLFW.GLFW_PRESS
+        int button = KeySetting.mouseButtonForKey(key);
+        return button >= 0
+                ? GLFW.glfwGetMouseButton(window, button) == GLFW.GLFW_PRESS
                 : GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
     }
 
