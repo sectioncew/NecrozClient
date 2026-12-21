@@ -19,6 +19,7 @@ public final class DisablerModule extends Module {
     public static volatile boolean mlsBypass = false;
     public static volatile boolean shardBypass = false;
     public static volatile boolean neuroBypass = false;
+    public static volatile boolean slothBypass = false;
 
     private final BooleanSetting grim = add(new BooleanSetting("grim", "Grim", "Grim",
             "GrimAC disabler", "Дисейблер Grim", false));
@@ -32,6 +33,8 @@ public final class DisablerModule extends Module {
             "Shard disabler", "Дисейблер Shard", false));
     private final BooleanSetting neuro = add(new BooleanSetting("neuro", "Neuro", "Neuro",
             "Neuro disabler", "Дисейблер Neuro", false));
+    private final BooleanSetting sloth = add(new BooleanSetting("sloth", "SlothAC", "SlothAC",
+            "SlothAC profile", "Профиль SlothAC", false));
 
     public DisablerModule() {
         super("disabler", "Disabler", "Дисейблер",
@@ -52,6 +55,7 @@ public final class DisablerModule extends Module {
         mlsBypass = mls.get();
         shardBypass = shard.get();
         neuroBypass = neuro.get();
+        slothBypass = sloth.get();
     }
 
     @Override
@@ -71,6 +75,7 @@ public final class DisablerModule extends Module {
         mlsBypass = false;
         shardBypass = false;
         neuroBypass = false;
+        slothBypass = false;
     }
 
     /** Включает профиль под конкретный сервер. */
@@ -86,7 +91,7 @@ public final class DisablerModule extends Module {
                 polar.set(true);
             }
             case "spookytime" -> {
-                grim.set(true);
+                sloth.set(true);
             }
             default -> {}
         }
@@ -103,6 +108,7 @@ public final class DisablerModule extends Module {
             case "mlsac" -> mls.set(true);
             case "shard" -> shard.set(true);
             case "neuro" -> neuro.set(true);
+            case "sloth", "slothac" -> sloth.set(true);
             default -> {}
         }
         NecrozDLCClient.LOGGER.info("[necrozd] Disabler profile for anticheat: {}", ac);
