@@ -49,6 +49,7 @@ public final class ConfigPresetManager {
                 set("disabler", true);
                 boolSetting("disabler", "grim", true);
                 boolSetting("disabler", "matrix", true);
+                mode("kill_aura", "sprint_reset", "Legit");
                 NeuralCombatEngine.applyPreset("legit");
             }
             case "spookytime" -> {
@@ -58,7 +59,6 @@ public final class ConfigPresetManager {
                 set("auto_totem", true);
                 set("disabler", true);
                 boolSetting("disabler", "sloth", true);
-                mode("kill_aura", "sprint_reset", "Legit");
                 NeuralCombatEngine.applyPreset("legit");
             }
             case "holyworld" -> {
@@ -86,8 +86,6 @@ public final class ConfigPresetManager {
             }
             case "blatant" -> {
                 set("hitboxes", true);
-                set("aim_assist", true);
-                set("trigger_bot", true);
                 set("kill_aura", true);
                 mode("kill_aura", "sprint_reset", "Rage");
                 set("speed", true);
