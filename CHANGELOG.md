@@ -1,5 +1,12 @@
 # Changelog
 
+## Stage 8B — Recon and quality of life
+- Added Storage ESP for loaded storage block entities and configured blocks, with 16–96 block range and Anti-Fake filtering.
+- Added `.search add/remove/list/clear/reset`, Tab completion and atomic JSON persistence in `gameDir/necrozd/data/search_blocks.json`.
+- Added trajectory prediction and impact markers for active projectile entities, with configurable Wind Charge radius.
+- Added Auto Reconnect countdown controls and exclusions for ban / invalid nickname disconnects.
+
+
 ## Stage 8 — ServerItems mode controls (foundation increment)
 
 - Added Normal / Smart / Maximum mode selection to ServerItems.
