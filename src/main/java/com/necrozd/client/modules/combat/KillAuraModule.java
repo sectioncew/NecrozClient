@@ -11,6 +11,7 @@ import com.necrozd.client.util.TargetTracker;
 import com.necrozd.client.util.RotationManager;
 import com.necrozd.client.neural.NeuralCombatEngine;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.block.Blocks;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -345,9 +346,21 @@ public final class KillAuraModule extends Module {
     }
 
     private boolean shouldWaitForSmartCrit(MinecraftClient client) {
-        if (client.player.isOnGround() || client.player.isTouchingWater() || client.player.isInLava()
-                || client.player.isClimbing() || client.player.hasVehicle()) return false;
+        if (isCritExemptEnvironment(client)) return false;
         return !canCritical(client);
+    }
+
+    /** Environments where jumping is unavailable or a normal hit is the sensible fallback. */
+    private static boolean isCritExemptEnvironment(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return true;
+        var player = client.player;
+        if (player.isOnGround() || player.isTouchingWater() || player.isInLava()
+                || player.isClimbing() || player.hasVehicle()) return true;
+        var feet = player.getBlockPos();
+        if (client.world.getBlockState(feet).isOf(Blocks.COBWEB)
+                || client.world.getBlockState(feet.up()).isOf(Blocks.COBWEB)) return true;
+        // A solid block two blocks above the feet leaves no room to jump.
+        return !client.world.getBlockState(feet.up(2)).isAir();
     }
 
     private static boolean shieldFacesAttacker(PlayerEntity target, MinecraftClient client) {
