@@ -28,6 +28,11 @@ public final class ConfigPresetManager {
         set("auto_totem", true);
         set("auto_potion", true);
         set("server_items", true);
+        set("disabler", false);
+        boolSetting("disabler", "grim", false);
+        boolSetting("disabler", "matrix", false);
+        boolSetting("disabler", "polar", false);
+        boolSetting("disabler", "sloth", false);
         set("hitboxes", false);
         set("aim_assist", false);
         set("trigger_bot", false);
