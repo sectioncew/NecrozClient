@@ -418,7 +418,15 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (closing) return true;
-        if (binding) return true;
+        if (binding) {
+            if (bindModule != null && bindModule.keybindSetting() != null
+                    && button >= GLFW.GLFW_MOUSE_BUTTON_1 && button <= GLFW.GLFW_MOUSE_BUTTON_8) {
+                bindModule.keybindSetting().setKeyCode(KeySetting.encodeMouseButton(button));
+                NecrozDLCClient.rebuildModuleKeyBindings();
+            }
+            finishBinding();
+            return true;
+        }
         if (RenderUtil.inside(mx, my, searchX, searchY, searchW, searchH)) {
             searchFocused = true;
             return true;

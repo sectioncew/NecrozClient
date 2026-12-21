@@ -109,7 +109,7 @@ public final class CommandManager {
                         || "info".equalsIgnoreCase(tokens[1]))) {
                     candidates.addAll(com.necrozd.client.core.ConfigProfilesManager.list());
                 } else if (argumentIndex == 2 && tokens.length > 1 && "preset".equalsIgnoreCase(tokens[1])) {
-                    candidates.addAll(List.of("legit", "pvp", "blatant", "default"));
+                    candidates.addAll(List.of("funtime", "spookytime", "holyworld", "legit", "pvp", "blatant", "default"));
                 }
             } else if ("friend".equals(normalized) || "staff".equals(normalized)) {
                 if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "list", "clear"));
@@ -119,6 +119,10 @@ public final class CommandManager {
                 candidates.add("off");
             } else if ("macros".equals(normalized)) {
                 if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "list", "clear"));
+                else if (argumentIndex == 3) candidates.addAll(keyNames());
+            } else if ("itembind".equals(normalized)) {
+                if (argumentIndex <= 1) candidates.addAll(List.of("trapka", "plast", "disorient", "dust", "fireball", "aura", "freeze"));
+                else if (argumentIndex == 2) candidates.addAll(keyNames());
             } else if ("gps".equals(normalized)) {
                 if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "set", "off", "list"));
                 else if (argumentIndex == 2 && tokens.length > 1
@@ -167,7 +171,7 @@ public final class CommandManager {
         for (char key = 'A'; key <= 'Z'; key++) keys.add(String.valueOf(key));
         for (char key = '0'; key <= '9'; key++) keys.add(String.valueOf(key));
         for (int key = 1; key <= 12; key++) keys.add("F" + key);
-        keys.addAll(List.of("MOUSE3", "MOUSE4", "MOUSE5", "RSHIFT", "LSHIFT", "RCTRL", "LCTRL", "SPACE"));
+        keys.addAll(List.of("LMB", "RMB", "MMB", "MOUSE1", "MOUSE2", "MOUSE3", "MOUSE4", "MOUSE5", "MOUSE6", "MOUSE7", "MOUSE8", "RSHIFT", "LSHIFT", "RCTRL", "LCTRL", "SPACE"));
         return keys;
     }
 

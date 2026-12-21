@@ -165,17 +165,14 @@ public final class NecrozDLCClient implements ClientModInitializer {
     public static void rebuildModuleKeyBindings() {
         Map<Integer, Module> next = new HashMap<>();
         for (Module module : MODULES.all()) {
-            for (Setting setting : module.getSettings()) {
-                if (setting instanceof KeySetting keySetting) {
-                    if ("unpanic_key".equals(setting.getId())) continue;
-                    int key = keySetting.getKeyCode();
-                    if (key != -1) {
-                        Module previous = next.putIfAbsent(key, module);
-                        if (previous != null) {
-                            LOGGER.warn("Duplicate keybind {} between {} and {}; keeping {}",
-                                    key, previous.getId(), module.getId(), previous.getId());
-                        }
-                    }
+            KeySetting keySetting = module.keybindSetting();
+            if (keySetting == null || "unpanic_key".equals(keySetting.getId())) continue;
+            int key = keySetting.getKeyCode();
+            if (key != -1) {
+                Module previous = next.putIfAbsent(key, module);
+                if (previous != null) {
+                    LOGGER.warn("Duplicate keybind {} between {} and {}; keeping {}",
+                            key, previous.getId(), module.getId(), previous.getId());
                 }
             }
         }
@@ -214,8 +211,9 @@ public final class NecrozDLCClient implements ClientModInitializer {
     }
 
     private static boolean necrozd$isBindingPressed(long window, int key) {
-        return key <= -2
-                ? GLFW.glfwGetMouseButton(window, -key) == GLFW.GLFW_PRESS
+        int button = KeySetting.mouseButtonForKey(key);
+        return button >= 0
+                ? GLFW.glfwGetMouseButton(window, button) == GLFW.GLFW_PRESS
                 : GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
     }
 
@@ -297,6 +295,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.player.FastPlaceModule());
         MODULES.register(new com.necrozd.client.modules.player.MiddleClickPearlModule());
         MODULES.register(new com.necrozd.client.modules.player.MiddleClickFriendModule());
+        MODULES.register(new com.necrozd.client.modules.player.ServerItemsModule());
         MODULES.register(new com.necrozd.client.modules.player.FreecamModule());
 
         // Render

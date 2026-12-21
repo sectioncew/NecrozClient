@@ -111,13 +111,13 @@ public final class Commands {
                     }
                     case "preset" -> {
                         if (args.length < 2) {
-                            CommandManager.warn("Usage: .cfg preset <legit|pvp|blatant|default>");
+                            CommandManager.warn("Usage: .cfg preset <funtime|spookytime|holyworld|legit|pvp|default>");
                             return;
                         }
                         if (com.necrozd.client.core.ConfigPresetManager.apply(args[1])) {
                             CommandManager.ok("Preset applied: " + args[1].toLowerCase(Locale.ROOT));
                         } else {
-                            CommandManager.warn("Unknown preset. Use legit, pvp, blatant or default.");
+                            CommandManager.warn("Unknown preset. Use funtime, spookytime, holyworld, legit, pvp or default.");
                         }
                     }
                     case "dir" -> openConfigDirectory();
@@ -149,7 +149,7 @@ public final class Commands {
                         case "cfg" -> {
                             CommandManager.info(".cfg save <name> — save modules, settings, binds, HUD and theme.");
                             CommandManager.info(".cfg load <name> — validate and apply a profile.");
-                            CommandManager.info(".cfg delete <name> | info <name> | preset <legit|pvp|blatant|default> | list | dir | reset");
+                            CommandManager.info(".cfg delete <name> | info <name> | preset <funtime|spookytime|holyworld|legit|pvp|default> | list | dir | reset");
                             CommandManager.info("Example: .cfg save pvp");
                         }
                         case "friend", "staff" -> {
@@ -161,6 +161,10 @@ public final class Commands {
                             CommandManager.info(".macros remove <name> | list | clear");
                             CommandManager.info("Example: .macros add lobby F6 /lobby");
                         }
+                        case "itembind" -> {
+                            CommandManager.info(".itembind <trapka|plast|disorient|dust|fireball|aura|freeze> <key|none>");
+                            CommandManager.info("Mouse aliases: LMB, RMB, MMB, MOUSE4-MOUSE8.");
+                        }
                         case "gps" -> {
                             CommandManager.info(".gps add <name> [x y z] | remove <name> | set <name>");
                             CommandManager.info(".gps off | list");
@@ -169,7 +173,7 @@ public final class Commands {
                         case "spec" -> CommandManager.info(".spec <online player> | .spec off");
                         case "bind" -> {
                             CommandManager.info(".bind <module> <key|none> | .bind list | .bind clear");
-                            CommandManager.info("Keys: A-Z, 0-9, F1-F12, MOUSE3/4/5, RSHIFT.");
+                            CommandManager.info("Keys: A-Z, 0-9, F1-F12, LMB/RMB/MMB, MOUSE4-MOUSE8.");
                         }
                         default -> {
                         }
@@ -595,6 +599,36 @@ public final class Commands {
                 bind.setKeyCode(key);
                 NecrozDLCClient.rebuildModuleKeyBindings();
                 CommandManager.ok(module.getName() + " bind: " + bind.getKeyName());
+            }
+        });
+
+        // ===== .itembind =====
+        CommandManager.register(new Command("itembind", "itembind <trapka|plast|disorient|dust|fireball|aura|freeze> <key|none>",
+                "Bind a server item action to a keyboard or mouse button.",
+                "Назначить клавишу или кнопку мыши для серверного предмета.") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length < 2) {
+                    CommandManager.warn("Usage: .itembind <trapka|plast|disorient|dust|fireball|aura|freeze> <key|none>");
+                    return;
+                }
+                Module module = NecrozDLCClient.MODULES.byId("server_items");
+                if (module == null) {
+                    CommandManager.error("Server Items module is unavailable.");
+                    return;
+                }
+                Setting setting = module.getSetting(args[0]);
+                if (!(setting instanceof KeySetting bind)) {
+                    CommandManager.warn("Unknown item action: " + args[0]);
+                    return;
+                }
+                int key = "none".equalsIgnoreCase(args[1]) ? -1 : MacroManager.parseKey(args[1]);
+                if (!KeySetting.isValidKeyCode(key)) {
+                    CommandManager.warn("Unsupported key: " + args[1]);
+                    return;
+                }
+                bind.setKeyCode(key);
+                CommandManager.ok(args[0] + " bind: " + bind.getKeyName());
             }
         });
 
