@@ -620,6 +620,34 @@ public final class Commands {
                         + " (" + setting.type() + "): " + args[2]);
             }
         });
+
+        // ===== .neural =====
+        CommandManager.register(new Command("neural", "neural <status|load|save|reset>",
+                "Inspect and manage the adaptive NeuroAura profile.",
+                "Просмотр и управление адаптивным профилем NeuroAura") {
+            @Override
+            public void execute(String[] args) {
+                if (args == null || args.length == 0 || "status".equalsIgnoreCase(args[0])) {
+                    CommandManager.info(com.necrozd.client.neural.NeuralCombatEngine.status());
+                    return;
+                }
+                switch (args[0].toLowerCase(Locale.ROOT)) {
+                    case "load" -> {
+                        com.necrozd.client.neural.NeuralCombatEngine.load();
+                        CommandManager.ok("Neural profile loaded.");
+                    }
+                    case "save" -> {
+                        com.necrozd.client.neural.NeuralCombatEngine.save();
+                        CommandManager.ok("Neural profile saved atomically.");
+                    }
+                    case "reset" -> {
+                        com.necrozd.client.neural.NeuralCombatEngine.reset();
+                        CommandManager.ok("Neural profile reset in memory. Use .neural save to persist.");
+                    }
+                    default -> CommandManager.warn("Usage: .neural <status|load|save|reset>");
+                }
+            }
+        });
     }
 
     private static void openConfigDirectory() {

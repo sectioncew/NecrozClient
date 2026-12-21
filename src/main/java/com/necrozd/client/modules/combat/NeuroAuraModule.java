@@ -8,6 +8,7 @@ import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.TargetTracker;
 import com.necrozd.client.util.RotationManager;
+import com.necrozd.client.neural.NeuralCombatEngine;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -161,9 +162,11 @@ public final class NeuroAuraModule extends Module {
 
         double step = aimSpeed.get();
         // Fitts-like ramp: slow start on a fresh acquisition, full speed later
-        double stiffness = 0.28D * (targetAge < 6 ? 0.45D + 0.09D * targetAge : 1.0D);
-        velYaw += errYaw * stiffness - velYaw * 0.42D;
-        velPitch += errPitch * (stiffness + 0.02D) - velPitch * 0.45D;
+        double errorMagnitude = Math.hypot(errYaw, errPitch);
+        double stiffness = NeuralCombatEngine.stiffness(targetAge, errorMagnitude);
+        NeuralCombatEngine.observeError(errorMagnitude);
+        velYaw += errYaw * stiffness - velYaw * NeuralCombatEngine.damping();
+        velPitch += errPitch * (stiffness + 0.02D) - velPitch * (NeuralCombatEngine.damping() + 0.03D);
         velYaw = MathHelper.clamp(velYaw, -step, step);
         velPitch = MathHelper.clamp(velPitch, -step * 0.6D, step * 0.6D);
 
