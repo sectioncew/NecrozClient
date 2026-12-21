@@ -5,6 +5,7 @@ import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.core.RangeSetting;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.TargetTracker;
 import com.necrozd.client.util.RotationManager;

@@ -43,9 +43,10 @@ public abstract class Setting {
     public final String getDescription() { return Lang.get(descEn, descRu); }
 
     /** Optional dependency used by compact ClickGUI setting groups. */
-    public final Setting visibleWhen(BooleanSetting condition) {
+    @SuppressWarnings("unchecked")
+    public final <T extends Setting> T visibleWhen(BooleanSetting condition) {
         this.visibilityCondition = condition;
-        return this;
+        return (T) this;
     }
 
     public final boolean isVisible() {
