@@ -55,6 +55,7 @@ public final class ClientPreferences {
 
     private void initialize() {
         this.configFile = com.necrozd.client.storage.ClientStorage.configsDirectory().resolve("ui.json");
+        if (ConfigManager.isMemoryOnly()) return;
         Path legacy = FabricLoader.getInstance().getConfigDir().resolve("necrozd-ui.json");
         if (!Files.exists(configFile) && Files.isRegularFile(legacy)) {
             try {
@@ -303,7 +304,7 @@ public final class ClientPreferences {
 
     // ===== Load / Save =====
     public void load() {
-        if (configFile == null || !Files.isRegularFile(configFile)) return;
+        if (ConfigManager.isMemoryOnly() || configFile == null || !Files.isRegularFile(configFile)) return;
         try {
             if (Files.size(configFile) > 32_768L) throw new IOException("UI preferences file is too large.");
             JsonObject json = JsonParser.parseString(Files.readString(configFile, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -524,7 +525,7 @@ public final class ClientPreferences {
     }
 
     public void save() {
-        if (configFile == null) return;
+        if (ConfigManager.isMemoryOnly() || configFile == null) return;
         Path temporary = configFile.resolveSibling(configFile.getFileName() + ".tmp");
         try {
             Files.createDirectories(configFile.getParent());

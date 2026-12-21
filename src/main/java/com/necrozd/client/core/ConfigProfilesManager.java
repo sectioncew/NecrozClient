@@ -42,6 +42,34 @@ public final class ConfigProfilesManager {
 
     private static Path directory;
     private static volatile String activeProfile = "";
+    private static final Map<String, String> MEMORY_PROFILES = new LinkedHashMap<>();
+
+    /** Copies existing profiles into RAM before SafeFiles is locked to memory-only mode. */
+    public static void captureDiskProfiles() {
+        if (ConfigManager.isMemoryOnly()) return;
+        for (String name : list()) {
+            try {
+                MEMORY_PROFILES.put(normalize(name), SafeFiles.readLimited(file(name), MAX_BYTES));
+            } catch (Exception e) {
+                NecrozDLCClient.LOGGER.warn("[necrozd] could not cache profile '{}' for MemoryOnly", name, e);
+            }
+        }
+    }
+
+    /** Writes RAM-only profiles back atomically when MemoryOnly is disabled. */
+    public static void flushMemoryProfiles() {
+        if (ConfigManager.isMemoryOnly() || MEMORY_PROFILES.isEmpty()) return;
+        boolean complete = true;
+        for (Map.Entry<String, String> entry : MEMORY_PROFILES.entrySet()) {
+            try {
+                SafeFiles.atomicWrite(file(entry.getKey()), entry.getValue());
+            } catch (Exception e) {
+                complete = false;
+                NecrozDLCClient.LOGGER.error("[necrozd] could not persist RAM profile '{}'", entry.getKey(), e);
+            }
+        }
+        if (complete) MEMORY_PROFILES.clear();
+    }
 
     public static String activeName() {
         return activeProfile;
@@ -83,6 +111,11 @@ public final class ConfigProfilesManager {
     /** Returns all profile names on disk, sorted alphabetically. */
     public static List<String> list() {
         List<String> names = new ArrayList<>();
+        if (ConfigManager.isMemoryOnly()) {
+            names.addAll(MEMORY_PROFILES.keySet());
+            names.sort(String::compareTo);
+            return names;
+        }
         Path dir = directory();
         if (!Files.isDirectory(dir)) {
             return names;
@@ -105,7 +138,7 @@ public final class ConfigProfilesManager {
     }
 
     public static boolean exists(String name) {
-        return isValidName(name) && Files.isRegularFile(file(name));
+        return isValidName(name) && (ConfigManager.isMemoryOnly() ? MEMORY_PROFILES.containsKey(normalize(name)) : Files.isRegularFile(file(name)));
     }
 
     /** Saves the current state of all modules to a named profile. */
@@ -120,7 +153,7 @@ public final class ConfigProfilesManager {
             root.addProperty("createdAt", Instant.now().toString());
             root.addProperty("description", "NecrozClient module, settings, HUD and neural profile");
             root.add("preferences", ClientPreferences.get().toProfileJson());
-            NeuralCombatEngine.save();
+            if (!ConfigManager.isMemoryOnly()) NeuralCombatEngine.save();
             root.add("neural", ClientStorage.neural());
 
             JsonObject modules = new JsonObject();
@@ -136,8 +169,9 @@ public final class ConfigProfilesManager {
             }
             root.add("modules", modules);
 
-            Path path = file(name);
-            SafeFiles.atomicWrite(path, GSON.toJson(root));
+            String serialized = GSON.toJson(root);
+            if (ConfigManager.isMemoryOnly()) MEMORY_PROFILES.put(normalize(name), serialized);
+            else SafeFiles.atomicWrite(file(name), serialized);
             activeProfile = normalize(name);
             NecrozDLCClient.LOGGER.info("[necrozd] profile '{}' saved ({} modules)",
                     name, manager.size());
@@ -157,9 +191,11 @@ public final class ConfigProfilesManager {
         if (!exists(name) || manager == null) {
             return -1;
         }
-        Path path = file(name);
+        Path path = ConfigManager.isMemoryOnly() ? null : file(name);
         try {
-            JsonElement root = JsonParser.parseString(SafeFiles.readLimited(path, MAX_BYTES));
+            String serialized = ConfigManager.isMemoryOnly() ? MEMORY_PROFILES.get(normalize(name))
+                    : SafeFiles.readLimited(path, MAX_BYTES);
+            JsonElement root = JsonParser.parseString(serialized);
             if (!root.isJsonObject()) {
                 throw new IllegalStateException("profile root is not an object");
             }
@@ -223,7 +259,7 @@ public final class ConfigProfilesManager {
 
             JsonElement neural = object.get("neural");
             if (neural != null && neural.isJsonObject()) {
-                ClientStorage.replaceNeural(neural.getAsJsonObject(), true);
+                ClientStorage.replaceNeural(neural.getAsJsonObject(), !ConfigManager.isMemoryOnly());
                 NeuralCombatEngine.load();
             }
 
@@ -239,7 +275,7 @@ public final class ConfigProfilesManager {
             return applied;
         } catch (Exception e) {
             NecrozDLCClient.LOGGER.error("[necrozd] profile '{}' unreadable", name, e);
-            SafeFiles.quarantine(path);
+            if (path != null) SafeFiles.quarantine(path);
             return -1;
         }
     }
@@ -257,7 +293,9 @@ public final class ConfigProfilesManager {
     public static String info(String name, ModuleManager manager) {
         if (!exists(name) || manager == null) return null;
         try {
-            JsonElement parsed = JsonParser.parseString(SafeFiles.readLimited(file(name), MAX_BYTES));
+            String serialized = ConfigManager.isMemoryOnly() ? MEMORY_PROFILES.get(normalize(name))
+                    : SafeFiles.readLimited(file(name), MAX_BYTES);
+            JsonElement parsed = JsonParser.parseString(serialized);
             if (!parsed.isJsonObject()) return null;
             JsonObject root = parsed.getAsJsonObject();
             String created = root.has("createdAt") ? root.get("createdAt").getAsString() : "unknown";
@@ -303,6 +341,7 @@ public final class ConfigProfilesManager {
         if (!exists(name)) {
             return false;
         }
+        if (ConfigManager.isMemoryOnly()) return MEMORY_PROFILES.remove(normalize(name)) != null;
         try {
             Files.delete(file(name));
             NecrozDLCClient.LOGGER.info("[necrozd] profile '{}' deleted", name);
@@ -317,6 +356,13 @@ public final class ConfigProfilesManager {
     public static boolean rename(String from, String to) {
         if (!exists(from) || !isValidName(to) || exists(to)) {
             return false;
+        }
+        if (ConfigManager.isMemoryOnly()) {
+            String value = MEMORY_PROFILES.remove(normalize(from));
+            if (value == null) return false;
+            MEMORY_PROFILES.put(normalize(to), value);
+            if (activeProfile.equals(normalize(from))) activeProfile = normalize(to);
+            return true;
         }
         try {
             Path source = file(from);

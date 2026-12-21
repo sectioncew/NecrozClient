@@ -41,6 +41,8 @@ public final class WallhackRenderer {
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         VertexConsumerProvider.Immediate consumers = client.getBufferBuilders().getEntityVertexConsumers();
         Vec3d camPos = camera.getPos();
+        double maxDistance = module.maxDistance();
+        double maxDistanceSquared = maxDistance * maxDistance;
 
         RenderSystem.disableDepthTest();
         try {
@@ -50,8 +52,7 @@ public final class WallhackRenderer {
                 if (!entity.isAlive()) continue;
 
                 double distSq = entity.squaredDistanceTo(client.player);
-                double maxDist = module.maxDistance();
-                if (distSq > maxDist * maxDist) continue;
+                if (distSq > maxDistanceSquared) continue;
 
                 if (entity instanceof PlayerEntity) {
                     if (!module.wantPlayers()) continue;

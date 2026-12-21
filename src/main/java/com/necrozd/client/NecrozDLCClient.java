@@ -222,11 +222,19 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
     private static void handleInternalUiKeys(MinecraftClient client) {
         if (client == null || client.getWindow() == null) return;
+        long window = client.getWindow().getHandle();
+        boolean panicPressed = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_F12) == GLFW.GLFW_PRESS;
         if (PanicModule.isPanicking()) {
             PanicModule.pollRecoveryKey(client);
+            uiKeyState.put(GLFW.GLFW_KEY_F12, panicPressed);
             return;
         }
-        long window = client.getWindow().getHandle();
+        boolean panicWasPressed = uiKeyState.getOrDefault(GLFW.GLFW_KEY_F12, false);
+        uiKeyState.put(GLFW.GLFW_KEY_F12, panicPressed);
+        if (panicPressed && !panicWasPressed) {
+            PanicModule.activate();
+            return;
+        }
         boolean screenOpen = client.currentScreen != null;
 
         handleUiToggle(window, () -> {
@@ -242,6 +250,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         previousKeyState.replaceAll((key, pressed) -> false);
         uiKeyState.clear();
         uiKeyState.put(GLFW.GLFW_KEY_RIGHT_SHIFT, true);
+        uiKeyState.put(GLFW.GLFW_KEY_F12, true);
         suppressKeybindPollOnce = true;
     }
 
@@ -269,6 +278,9 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.combat.HitBoxesModule());
         MODULES.register(new com.necrozd.client.modules.combat.KillAuraModule());
         MODULES.register(new com.necrozd.client.modules.combat.WindMaceComboModule());
+        MODULES.register(new com.necrozd.client.modules.combat.MaceSwapModule());
+        MODULES.register(new com.necrozd.client.modules.combat.CriticalsModule());
+        MODULES.register(new com.necrozd.client.modules.combat.TargetStrafeModule());
 
         // Movement
         MODULES.register(new com.necrozd.client.modules.movement.AutoSprintModule());
@@ -291,6 +303,8 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.player.AutoArmorModule());
         MODULES.register(new com.necrozd.client.modules.player.AutoToolModule());
         MODULES.register(new com.necrozd.client.modules.player.ChestStealerModule());
+        MODULES.register(new com.necrozd.client.modules.player.AutoExpModule());
+        MODULES.register(new com.necrozd.client.modules.player.ItemScrollerModule());
         MODULES.register(new com.necrozd.client.modules.player.FastPlaceModule());
         MODULES.register(new com.necrozd.client.modules.player.MiddleClickPearlModule());
         MODULES.register(new com.necrozd.client.modules.player.MiddleClickFriendModule());
@@ -316,6 +330,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.misc.PacketLoggerModule());
         MODULES.register(new com.necrozd.client.modules.misc.FlagDetectorModule());
         MODULES.register(new com.necrozd.client.modules.misc.AutoReconnectModule());
+        MODULES.register(new com.necrozd.client.modules.misc.MemoryOnlyModule());
         MODULES.register(new PanicModule());
     }
 }

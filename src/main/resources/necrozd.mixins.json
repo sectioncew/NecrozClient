@@ -29,7 +29,9 @@
     "FlagDetectorPacketMixin",
     "GrimKeepAliveMixin",
     "DisconnectedScreenMixin",
-    "StorageBlockPacketMixin"
+    "StorageBlockPacketMixin",
+    "HandledScreenMixin",
+    "CriticalsAttackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

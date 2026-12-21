@@ -28,6 +28,27 @@ public final class ConfigManager {
     private static Path file;
     private static volatile boolean dirty;
     private static boolean foreignSchema;
+    private static volatile boolean memoryOnly;
+    private static String memorySnapshot;
+
+    public static boolean isMemoryOnly() { return memoryOnly; }
+
+    public static synchronized void setMemoryOnly(boolean enabled) {
+        if (memoryOnly == enabled) return;
+        if (enabled) {
+            ConfigProfilesManager.captureDiskProfiles();
+            memoryOnly = true;
+            SafeFiles.setMemoryOnly(true);
+            dirty = true;
+            if (!loading) save();
+        } else {
+            memoryOnly = false;
+            SafeFiles.setMemoryOnly(false);
+            ConfigProfilesManager.flushMemoryProfiles();
+            dirty = true;
+            save();
+        }
+    }
 
     private ConfigManager() {
     }
@@ -76,15 +97,19 @@ public final class ConfigManager {
         }
         foreignSchema = false;
 
-        Path path = file();
-        if (!Files.exists(path)) {
-            dirty = true; // write defaults on first flush
+        Path path = memoryOnly ? null : file();
+        String text = memoryOnly ? memorySnapshot : null;
+        if (!memoryOnly && path != null && Files.exists(path)) {
+            try { text = SafeFiles.readLimited(path, MAX_FILE_BYTES); }
+            catch (Exception readFailure) { text = null; }
+        }
+        if (text == null) {
+            dirty = true;
             return;
         }
 
         loading = true;
         try {
-            String text = SafeFiles.readLimited(path, MAX_FILE_BYTES);
             JsonElement root = JsonParser.parseString(text);
             if (!root.isJsonObject()) {
                 throw new IllegalStateException("config root is not an object");
@@ -183,10 +208,14 @@ public final class ConfigManager {
             dirty = needsRewrite;
         } catch (Exception e) {
             NecrozDLCClient.LOGGER.error("[necrozd] config could not be read, keeping defaults", e);
-            SafeFiles.quarantine(path);
+            if (path != null) SafeFiles.quarantine(path);
             dirty = true;
         } finally {
             loading = false;
+        }
+        if (memoryOnly) {
+            dirty = true;
+            save();
         }
     }
 
@@ -227,7 +256,8 @@ public final class ConfigManager {
             }
             root.add("modules", modules);
 
-            SafeFiles.atomicWrite(file(), GSON.toJson(root));
+            memorySnapshot = GSON.toJson(root);
+            if (!memoryOnly) SafeFiles.atomicWrite(file(), memorySnapshot);
             dirty = false;
         } catch (Exception e) {
             NecrozDLCClient.LOGGER.error("[necrozd] config save failed", e);
