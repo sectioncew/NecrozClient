@@ -238,9 +238,9 @@ public final class RotationManager {
     private static float quantizeMouseGrid(float angle) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.options == null) return angle;
-        double sensitivity = client.options.getMouseSensitivity().getValue();
-        double scaled = sensitivity * 0.6D + 0.2D;
-        float quantum = (float) (scaled * scaled * scaled * 8.0D * 0.15D);
+        float sensitivity = client.options.getMouseSensitivity().getValue().floatValue();
+        float f = sensitivity * 0.6F + 0.2F;
+        float quantum = f * f * f * 1.2F;
         if (!(quantum > 0.0F) || !Float.isFinite(quantum)) return angle;
         return Math.round(angle / quantum) * quantum;
     }
