@@ -57,6 +57,8 @@ public final class ServerBypassManager {
             disabler.enableForAnticheat("shard");
         } else if (brand.contains("neuro")) {
             disabler.enableForAnticheat("neuro");
+        } else if (brand.contains("sloth")) {
+            disabler.enableForAnticheat("slothac");
         }
     }
 }
