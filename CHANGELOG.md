@@ -1,5 +1,15 @@
 # Changelog
 
+## Stage 8 — ServerItems mode controls (foundation increment)
+
+- Added Normal / Smart / Maximum mode selection to ServerItems.
+- Added per-item automation toggles and configurable HP, enemy-distance and cooldown settings for all seven special-item actions.
+- Added `.itembind mode <normal|smart|maximum>` and `.itembind auto <item> <on|off>`, including Tab completion and help text.
+- Preserved InventoryActionGuard pacing for manual actions. Smart mode currently retains the opt-in invisible-player Explicit Dust trigger.
+- Added the Bundle Extract preference, but bundle-content extraction, WindMaceCombo, Trajectories, StorageESP/.search and AutoReconnect remain outstanding and are not represented as implemented.
+
+
+
 ## Stage 7.1B — Unified combat center and runtime cleanup
 
 - Consolidated NeuroAura, AimAssist and TriggerBot registration into the single kill_aura Combat module with Neural / Smooth / Snap / TriggerOnly rotation profiles and grouped rotation, combat and target controls.
