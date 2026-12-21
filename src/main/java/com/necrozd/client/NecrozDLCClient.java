@@ -289,6 +289,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         // Player
         MODULES.register(new com.necrozd.client.modules.player.FovChangerModule());
         MODULES.register(new com.necrozd.client.modules.player.AutoTotemModule());
+        MODULES.register(new com.necrozd.client.modules.player.AutoPotionModule());
         MODULES.register(new com.necrozd.client.modules.player.AutoArmorModule());
         MODULES.register(new com.necrozd.client.modules.player.AutoToolModule());
         MODULES.register(new com.necrozd.client.modules.player.ChestStealerModule());
