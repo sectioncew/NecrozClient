@@ -2,6 +2,7 @@ package com.necrozd.client.mixin;
 
 import com.necrozd.client.gui.ClickGuiScreen;
 import com.necrozd.client.modules.movement.GuiMoveModule;
+import com.necrozd.client.util.RotationManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
@@ -58,7 +59,13 @@ public abstract class KeyboardInputMixin {
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void necrozd$restoreGuiKeys(CallbackInfo ci) {
-        if (!necrozd$restoreKeys) return;
+        if (!necrozd$restoreKeys) {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client != null && client.player != null) {
+                RotationManager.correctMovement((net.minecraft.client.input.Input) (Object) this, client.player.getYaw());
+            }
+            return;
+        }
 
         settings.forwardKey.setPressed(necrozd$forward);
         settings.backKey.setPressed(necrozd$back);
@@ -68,6 +75,10 @@ public abstract class KeyboardInputMixin {
         settings.sneakKey.setPressed(necrozd$sneak);
         settings.sprintKey.setPressed(necrozd$sprint);
         necrozd$restoreKeys = false;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.player != null) {
+            RotationManager.correctMovement((net.minecraft.client.input.Input) (Object) this, client.player.getYaw());
+        }
     }
 
     @Unique

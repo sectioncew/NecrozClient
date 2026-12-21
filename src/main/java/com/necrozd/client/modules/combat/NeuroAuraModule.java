@@ -3,6 +3,7 @@ package com.necrozd.client.modules.combat;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.TargetTracker;
@@ -58,6 +59,12 @@ public final class NeuroAuraModule extends Module {
             200, 100, 400, "ms"));
     private final BooleanSetting players = add(new BooleanSetting(
             "players", "Target Players", "Игроки", "Attack players.", "Атаковать игроков.", true));
+    private final BooleanSetting invisibles = add(new BooleanSetting(
+            "invisibles", "Invisibles", "Невидимые", "Include invisible players after network and friend checks.",
+            "Учитывать невидимых игроков после сетевой проверки и проверки друзей.", true));
+    private final ModeSetting movementFix = add(new ModeSetting(
+            "movement_fix", "Movement Fix", "Коррекция движения", "Preserve world movement during silent rotations.",
+            "Сохранять направление движения при тихой ротации.", 0, "Silent", "Focused", "Off"));
     private final BooleanSetting monsters = add(new BooleanSetting(
             "monsters", "Target Monsters", "Монстры", "Attack hostile mobs.", "Атаковать мобов.", true));
     private final BooleanSetting requireLos = add(new BooleanSetting(
@@ -104,6 +111,7 @@ public final class NeuroAuraModule extends Module {
             return;
         }
 
+        RotationManager.setMovementFixMode(movementFix.get());
         LivingEntity found = findTarget(client);
         if (found != target) {
             target = found;
@@ -266,9 +274,9 @@ public final class NeuroAuraModule extends Module {
         for (Entity entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity living) || entity == client.player) continue;
             if (living instanceof ArmorStandEntity) continue;
-            if (!living.isAlive() || living.isInvisible()) continue;
+            if (!living.isAlive()) continue;
             if (living instanceof PlayerEntity) {
-                if (!players.get()) continue;
+                if (!players.get() || (living.isInvisible() && !invisibles.get())) continue;
                 String name = living.getName().getString();
                 if (SocialManager.isFriend(name) || SocialManager.isStaff(name)) continue;
                 if (AntiBotModule.isBot(living)) continue;

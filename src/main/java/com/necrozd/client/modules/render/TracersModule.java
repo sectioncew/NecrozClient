@@ -22,6 +22,7 @@ public final class TracersModule extends Module {
 
     private static volatile boolean active;
     private static volatile boolean players = true;
+    private static volatile boolean invisibles = true;
     private static volatile boolean mobs;
     private static volatile float range = 48.0F;
     private static volatile float animationSpeed = 1.0F;
@@ -30,6 +31,8 @@ public final class TracersModule extends Module {
 
     private final BooleanSetting playerSetting = add(new BooleanSetting("players", "Players", "Игроки",
             "Draw lines to other players.", "Рисовать линии к другим игрокам.", true));
+    private final BooleanSetting invisibleSetting = add(new BooleanSetting("invisibles", "Invisibles", "Невидимые",
+            "Draw tracers to invisible players.", "Показывать линии к невидимым игрокам.", true));
     private final BooleanSetting mobSetting = add(new BooleanSetting("mobs", "Mobs", "Мобы",
             "Draw lines to living mobs.", "Рисовать линии к живым мобам.", false));
     private final NumberSetting rangeSetting = add(NumberSetting.ofDouble("range", "Range", "Дальность",
@@ -66,6 +69,7 @@ public final class TracersModule extends Module {
     private void sync() {
         active = isEnabled();
         players = playerSetting.get();
+        invisibles = invisibleSetting.get();
         mobs = mobSetting.get();
         range = (float) rangeSetting.get();
         markerSize = (float) sizeSetting.get();
@@ -87,7 +91,10 @@ public final class TracersModule extends Module {
 
         for (Entity entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity) || entity == client.player || !entity.isAlive()) continue;
-            if (entity instanceof PlayerEntity ? !players : !mobs) continue;
+            if (entity instanceof PlayerEntity player) {
+                if (!players || (player.isInvisible() && !invisibles)
+                        || SocialManager.isFriend(player.getGameProfile().getName())) continue;
+            } else if (!mobs) continue;
             if (client.player.squaredDistanceTo(entity) > maxDistanceSq) continue;
 
             double targetX = MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX());

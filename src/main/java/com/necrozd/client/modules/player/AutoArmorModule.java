@@ -15,6 +15,8 @@ import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
 
+import java.util.concurrent.ThreadLocalRandom;
+
 /** Automatically equips better armor found in the player's inventory. */
 public final class AutoArmorModule extends Module {
 
@@ -23,9 +25,13 @@ public final class AutoArmorModule extends Module {
     };
     private static final int[] SCREEN_ARMOR_SLOTS = {5, 6, 7, 8};
 
-    private final NumberSetting delay = add(NumberSetting.ofInt(
-            "delay", "Delay", "Задержка",
-            "Minimum ticks between armor swaps.", "Минимум тиков между сменами брони.", 2, 1, 20, " ticks"));
+    private final NumberSetting minDelay = add(NumberSetting.ofInt(
+            "min_delay", "Minimum Delay", "Минимальная задержка",
+            "Minimum randomized delay between armor swaps.", "Минимальная случайная задержка между сменами брони.", 120, 50, 500, " ms"));
+    private final NumberSetting maxDelay = add(NumberSetting.ofInt(
+            "max_delay", "Maximum Delay", "Максимальная задержка",
+            "Maximum randomized delay between armor swaps.", "Максимальная случайная задержка между сменами брони.", 220, 50, 1000, " ms"));
+    private int nextActionAge = Integer.MIN_VALUE;
     private final BooleanSetting pauseWhileMoving = add(new BooleanSetting(
             "pause_moving", "Pause while moving", "Пауза при движении",
             "Do not equip armor while moving or sprinting.",
@@ -47,6 +53,7 @@ public final class AutoArmorModule extends Module {
     @Override
     public void onEnable() {
         lastActionTick = Integer.MIN_VALUE;
+        nextActionAge = Integer.MIN_VALUE;
     }
 
     @Override
@@ -61,8 +68,7 @@ public final class AutoArmorModule extends Module {
         if (pauseWhileMoving.get() && (player.isSprinting()
                 || player.getVelocity().horizontalLengthSquared() > 0.0025D)) return;
         if (pauseInCombat.get() && hasNearbyPlayer(client, player)) return;
-        if (lastActionTick != Integer.MIN_VALUE
-                && player.age - lastActionTick < delay.getInt()) return;
+        if (nextActionAge != Integer.MIN_VALUE && player.age < nextActionAge) return;
 
         for (int i = 0; i < ARMOR_SLOTS.length; i++) {
             EquipmentSlot equipmentSlot = ARMOR_SLOTS[i];
@@ -83,6 +89,10 @@ public final class AutoArmorModule extends Module {
                         SlotActionType.PICKUP, player);
             }
             lastActionTick = player.age;
+            int low = Math.min(minDelay.getInt(), maxDelay.getInt());
+            int high = Math.max(minDelay.getInt(), maxDelay.getInt());
+            int delayMs = ThreadLocalRandom.current().nextInt(low, high + 1);
+            nextActionAge = player.age + Math.max(1, (int) Math.ceil(delayMs / 50.0D));
             return;
         }
     }

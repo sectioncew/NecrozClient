@@ -154,8 +154,10 @@ public final class TargetHudModule extends Module {
 
         boolean friendTarget = !preview && target instanceof PlayerEntity player
                 && SocialManager.isFriend(player.getGameProfile().getName());
+        boolean invisibleTarget = !preview && target instanceof PlayerEntity player && player.isInvisible();
         String rawName = preview ? "Target Preview"
                 : friendTarget ? "♥ " + target.getName().getString() : target.getName().getString();
+        if (invisibleTarget) rawName += " [INVIS]";
         String distance = preview ? "4.2m" : String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(target));
         int distanceWidth = HudDraw.textWidth(distance);
 
@@ -204,6 +206,8 @@ public final class TargetHudModule extends Module {
         drawAvatar(ctx, target, innerX, innerY, theme, alpha);
         ItemStack heldItem = target.getMainHandStack();
         if (!heldItem.isEmpty()) ctx.drawItem(heldItem, x + panelW - 22, y + 8);
+        ItemStack offhandItem = target.getOffHandStack();
+        if (!offhandItem.isEmpty()) ctx.drawItem(offhandItem, x + panelW - 22, y + 25);
 
         int detailX = innerX + 32;
         int nameColor = friendTarget ? 0xFF58E6A5 : theme.text;

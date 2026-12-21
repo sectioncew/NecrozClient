@@ -11,6 +11,7 @@ public final class RotationManager {
     private static volatile float targetPitch;
     private static volatile float speedDegPerTick = 35.0F;
     private static volatile String mode = "Smooth";
+    private static volatile String movementFixMode = "Silent";
 
     private static volatile float cameraYaw;
     private static volatile float cameraPitch;
@@ -90,6 +91,24 @@ public final class RotationManager {
         speedDegPerTick = 35.0F;
         mode = "Smooth";
         lastNanos = 0L;
+    }
+
+    public static void setMovementFixMode(String value) {
+        movementFixMode = value == null ? "Off" : value;
+    }
+
+    /** Rotates keyboard input into the server-facing yaw basis without allocating. */
+    public static void correctMovement(net.minecraft.client.input.Input input, float cameraYaw) {
+        if (input == null || !active || !silent || "Off".equalsIgnoreCase(movementFixMode)) return;
+        float delta = MathHelper.wrapDegrees(cameraYaw - serverYawOr(cameraYaw));
+        if ("Focused".equalsIgnoreCase(movementFixMode) && Math.abs(delta) > 90.0F) return;
+        float radians = delta * 0.017453292F;
+        float sin = (float) Math.sin(radians);
+        float cos = (float) Math.cos(radians);
+        float forward = input.movementForward;
+        float sideways = input.movementSideways;
+        input.movementForward = forward * cos + sideways * sin;
+        input.movementSideways = sideways * cos - forward * sin;
     }
 
     public static boolean isActive() {
