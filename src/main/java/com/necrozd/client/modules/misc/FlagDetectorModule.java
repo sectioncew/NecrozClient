@@ -24,13 +24,15 @@ public final class FlagDetectorModule extends Module {
                 "Detects server position corrections and pauses aggressive modules.",
                 "Обнаруживает серверные коррекции и приостанавливает агрессивные модули.",ModuleCategory.MISC,false);
     }
-    public static void onServerCorrection(){
+    public static void onServerCorrection(){ report("Server correction detected"); }
+    public static void onSlotDesync(){ report("Slot synchronization mismatch"); }
+    private static void report(String message){
         long now=System.currentTimeMillis();
         if(now-lastCorrection<250L) return;
         lastCorrection=now;
-        Notifications.show("Flag Detector","Server correction detected",Notifications.Kind.WARN);
+        Notifications.show("Flag Detector",message,Notifications.Kind.WARN);
         Module module=NecrozDLCClient.MODULES.byId("flag_detector");
-        if(module instanceof FlagDetectorModule detector && detector.autoPause.get())
+        if(module instanceof FlagDetectorModule detector && detector.isEnabled() && detector.autoPause.get())
             pauseUntil=now+detector.pauseMillis.getInt();
     }
     public static boolean shouldPause(String id){
