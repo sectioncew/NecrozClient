@@ -81,6 +81,8 @@ public final class PanicModule extends Module {
             ClientStorage.wipeCache();
         }
         ClientStorage.clearSensitive();
+        com.necrozd.client.modules.render.SearchBlockList.clearMemory();
+        AutoReconnectModule.cancel();
         NeuralCombatEngine.reset();
         SocialManager.clearInMemory();
         MacroManager.clearInMemory();
