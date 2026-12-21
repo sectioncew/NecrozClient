@@ -179,6 +179,7 @@ public final class ServerItemsModule extends Module {
             int smartItem = chooseSmartItem(client);
             if (smartItem >= 0) {
                 lastAutoUseAge[smartItem] = player.age;
+                if (smartItem != DUST) combatWindowActionUsed = true;
                 queueUse(client, smartItem, true);
                 if (phase != 0) return;
             }
@@ -273,7 +274,8 @@ public final class ServerItemsModule extends Module {
                     if (dot > 0.02D && ready(TRAPKA, player.age)) return TRAPKA;
                 }
                 if (player.getHealth() <= hpThresholds[PLAST].get() && ready(PLAST, player.age)) return PLAST;
-                if (hurt && healthDrop && nearest <= 20.25D) {
+                if (hurt && healthDrop && nearest <= 20.25D
+                        && player.getHealth() <= hpThresholds[DISORIENT].get()) {
                     if (ready(DISORIENT, player.age)) return DISORIENT;
                     if (ready(FIRE, player.age)) return FIRE;
                 }
@@ -285,8 +287,10 @@ public final class ServerItemsModule extends Module {
                 double towardX = target.getX() - player.getX();
                 double towardZ = target.getZ() - player.getZ();
                 double pursuit = player.getVelocity().x * towardX + player.getVelocity().z * towardZ;
-                if ((debuffed || pursuit > 0.02D) && ready(AURA, player.age)) return AURA;
-                if ((debuffed || pursuit > 0.02D) && ready(FREEZE, player.age)) return FREEZE;
+                if ((debuffed || pursuit > 0.02D) && player.getHealth() <= hpThresholds[AURA].get()
+                        && ready(AURA, player.age)) return AURA;
+                if ((debuffed || pursuit > 0.02D) && player.getHealth() <= hpThresholds[FREEZE].get()
+                        && ready(FREEZE, player.age)) return FREEZE;
             }
         } else if (lastCombatActivityAge != Integer.MIN_VALUE && player.age - lastCombatActivityAge > 20) {
             combatWindowActionUsed = false;
