@@ -307,12 +307,15 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.render.ItemPhysicsModule());
         MODULES.register(new com.necrozd.client.modules.render.ViewModelModule());
         MODULES.register(new com.necrozd.client.modules.render.WallhackModule());
+        MODULES.register(new com.necrozd.client.modules.render.StorageEspModule());
+        MODULES.register(new com.necrozd.client.modules.render.TrajectoriesModule());
 
         // Misc
         MODULES.register(new com.necrozd.client.modules.misc.OptimizationModule());
         MODULES.register(new com.necrozd.client.modules.misc.DisablerModule());
         MODULES.register(new com.necrozd.client.modules.misc.PacketLoggerModule());
         MODULES.register(new com.necrozd.client.modules.misc.FlagDetectorModule());
+        MODULES.register(new com.necrozd.client.modules.misc.AutoReconnectModule());
         MODULES.register(new PanicModule());
     }
 }
