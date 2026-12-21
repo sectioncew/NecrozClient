@@ -35,10 +35,19 @@ public final class ConfigManager {
 
     public static synchronized void setMemoryOnly(boolean enabled) {
         if (memoryOnly == enabled) return;
-        memoryOnly = enabled;
-        SafeFiles.setMemoryOnly(enabled);
-        dirty = true;
-        if (!enabled) save();
+        if (enabled) {
+            ConfigProfilesManager.captureDiskProfiles();
+            memoryOnly = true;
+            SafeFiles.setMemoryOnly(true);
+            dirty = true;
+            if (!loading) save();
+        } else {
+            memoryOnly = false;
+            SafeFiles.setMemoryOnly(false);
+            ConfigProfilesManager.flushMemoryProfiles();
+            dirty = true;
+            save();
+        }
     }
 
     private ConfigManager() {
@@ -203,6 +212,10 @@ public final class ConfigManager {
             dirty = true;
         } finally {
             loading = false;
+        }
+        if (memoryOnly) {
+            dirty = true;
+            save();
         }
     }
 

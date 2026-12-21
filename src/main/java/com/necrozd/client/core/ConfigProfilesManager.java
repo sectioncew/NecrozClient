@@ -44,6 +44,33 @@ public final class ConfigProfilesManager {
     private static volatile String activeProfile = "";
     private static final Map<String, String> MEMORY_PROFILES = new LinkedHashMap<>();
 
+    /** Copies existing profiles into RAM before SafeFiles is locked to memory-only mode. */
+    public static void captureDiskProfiles() {
+        if (ConfigManager.isMemoryOnly()) return;
+        for (String name : list()) {
+            try {
+                MEMORY_PROFILES.put(normalize(name), SafeFiles.readLimited(file(name), MAX_BYTES));
+            } catch (Exception e) {
+                NecrozDLCClient.LOGGER.warn("[necrozd] could not cache profile '{}' for MemoryOnly", name, e);
+            }
+        }
+    }
+
+    /** Writes RAM-only profiles back atomically when MemoryOnly is disabled. */
+    public static void flushMemoryProfiles() {
+        if (ConfigManager.isMemoryOnly() || MEMORY_PROFILES.isEmpty()) return;
+        boolean complete = true;
+        for (Map.Entry<String, String> entry : MEMORY_PROFILES.entrySet()) {
+            try {
+                SafeFiles.atomicWrite(file(entry.getKey()), entry.getValue());
+            } catch (Exception e) {
+                complete = false;
+                NecrozDLCClient.LOGGER.error("[necrozd] could not persist RAM profile '{}'", entry.getKey(), e);
+            }
+        }
+        if (complete) MEMORY_PROFILES.clear();
+    }
+
     public static String activeName() {
         return activeProfile;
     }

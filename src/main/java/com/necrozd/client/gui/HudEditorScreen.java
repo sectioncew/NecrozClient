@@ -38,6 +38,8 @@ public final class HudEditorScreen extends Screen {
     private float dragOffsetX, dragOffsetY;
     private boolean guideCenterX, guideCenterY;
     private boolean guideLeft, guideRight, guideTop, guideBottom;
+    private boolean guideGridX, guideGridY;
+    private int gridGuideX, gridGuideY;
     private long openTime;
 
     public HudEditorScreen(String focusedId) {
@@ -227,6 +229,14 @@ public final class HudEditorScreen extends Screen {
                     previewY + previewH, 0xAAFF2A55);
             if (guideCenterY) ctx.fill(previewX, previewY + previewH / 2, previewX + previewW,
                     previewY + previewH / 2 + 1, 0xAAFF2A55);
+            if (guideGridX) {
+                int gx = previewX + Math.round(gridGuideX * canvasScale);
+                ctx.fill(gx, previewY, gx + 1, previewY + previewH, 0x668A8A8A);
+            }
+            if (guideGridY) {
+                int gy = previewY + Math.round(gridGuideY * canvasScale);
+                ctx.fill(previewX, gy, previewX + previewW, gy + 1, 0x668A8A8A);
+            }
             if (guideLeft || guideRight) {
                 int gx = guideLeft ? previewX + Math.round(widgetX(selectedIndex, prefs) * canvasScale)
                         : previewX + Math.round((widgetX(selectedIndex, prefs) + widgetWidth(selectedIndex, prefs)) * canvasScale);
@@ -281,10 +291,13 @@ public final class HudEditorScreen extends Screen {
         x = Math.max(0, Math.min(Math.max(0, screenWidth - w), x));
         y = Math.max(0, Math.min(Math.max(0, screenHeight - h), y));
         guideCenterX = guideCenterY = guideLeft = guideRight = guideTop = guideBottom = false;
+        guideGridX = guideGridY = false;
         int centerX = (screenWidth - w) / 2;
         int centerY = (screenHeight - h) / 2;
         if (Math.abs(x - centerX) <= 7) { x = centerX; guideCenterX = true; }
+        else { x = Math.round(x / 8.0F) * 8; guideGridX = true; gridGuideX = x; }
         if (Math.abs(y - centerY) <= 7) { y = centerY; guideCenterY = true; }
+        else { y = Math.round(y / 8.0F) * 8; guideGridY = true; gridGuideY = y; }
         for (int other = 0; other < WIDGETS.length; other++) {
             if (other == index) continue;
             int ox = widgetX(other, prefs), oy = widgetY(other, prefs);
@@ -378,6 +391,7 @@ public final class HudEditorScreen extends Screen {
             prefs.setHudPosition(selected, prefs.hudX(selected, 0, screenWidth),
                     prefs.hudY(selected, 0, screenHeight), screenWidth, screenHeight);
             guideCenterX = guideCenterY = guideLeft = guideRight = guideTop = guideBottom = false;
+            guideGridX = guideGridY = false;
         }
         return false;
     }
