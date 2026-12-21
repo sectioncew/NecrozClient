@@ -109,6 +109,7 @@ public final class PanicModule extends Module {
         panicking = false;
         recoveryKeyWasPressed = false;
         ClientStorage.reload();
+        NeuralCombatEngine.load();
         SocialManager.reload();
         MacroManager.load();
         GpsManager.load();
