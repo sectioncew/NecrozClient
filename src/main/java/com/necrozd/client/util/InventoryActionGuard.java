@@ -27,7 +27,7 @@ public final class InventoryActionGuard {
             return false;
         }
         ClientPlayerEntity player = client.player;
-        if (player.isUsingItem() || player.isDead() || player.isRemoved()) {
+        if (player.isUsingItem() || !player.isAlive()) {
             return false;
         }
         if (lastPlayer != player || lastWorld != client.world) {
