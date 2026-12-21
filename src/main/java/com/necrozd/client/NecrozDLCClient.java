@@ -268,6 +268,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.combat.AntiBotModule());
         MODULES.register(new com.necrozd.client.modules.combat.HitBoxesModule());
         MODULES.register(new com.necrozd.client.modules.combat.KillAuraModule());
+        MODULES.register(new com.necrozd.client.modules.combat.WindMaceComboModule());
 
         // Movement
         MODULES.register(new com.necrozd.client.modules.movement.AutoSprintModule());

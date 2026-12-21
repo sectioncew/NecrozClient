@@ -34,6 +34,8 @@ Dot commands are available through the in-game command interface, with Tab compl
 - `.spec` — spectator utilities
 - `.macros` — macro management
 - `.bind` — keyboard and mouse bindings (including LMB / RMB / MMB and MOUSE4–MOUSE8)
+- `.itembind mode <normal|smart|maximum>` — ServerItems operating mode
+- `.itembind auto <item> <on|off>` — per-item automation toggle
 - `.itembind` — ServerItems action bindings
 - `.gps` — waypoint/navigation utilities
 - `.neural` — adaptive combat profile status and management
@@ -50,6 +52,11 @@ Dot commands are available through the in-game command interface, with Tab compl
 - **360° Movement Fix** preserves the intended world-space movement direction while silent rotations are active.
 - **ServerItems** provides server-specific item actions with keyboard/mouse binds; inventory actions are paced and synchronized through normal client interaction packets.
 - **NeuralCombatEngine** is an adaptive, RAM-first controller used by KillAura. It updates bounded model parameters during runtime; loading and saving the profile are explicit operations.
+
+### ServerItems mode controls (Stage 8 foundation)
+- ServerItems now exposes Normal / Smart / Maximum mode selection, per-item automation toggles and per-item HP, enemy-distance and cooldown settings.
+- Existing manual key/mouse actions remain paced through InventoryActionGuard in Normal and Maximum; Smart suppresses manual action polling and retains the opt-in nearby-invisible-player Explicit Dust trigger.
+- Bundle extraction is exposed as a persisted setting; automated bundle-content extraction and the remaining Stage 8 combat/recon modules are not yet enabled in this increment.
 
 ## Build
 

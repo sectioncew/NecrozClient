@@ -162,8 +162,9 @@ public final class Commands {
                             CommandManager.info("Example: .macros add lobby F6 /lobby");
                         }
                         case "itembind" -> {
-                            CommandManager.info(".itembind <trapka|plast|disorient|dust|fireball|aura|freeze> <key|none>");
-                            CommandManager.info("Mouse aliases: LMB, RMB, MMB, MOUSE4-MOUSE8.");
+                            CommandManager.info(".itembind mode <normal|smart|maximum>");
+                            CommandManager.info(".itembind auto <trapka|plast|disorient|dust|fireball|aura|freeze> <on|off>");
+                            CommandManager.info(".itembind <item> <key|none> — ручной бинд; мышь: LMB/RMB/MMB/MOUSE4-MOUSE8.");
                         }
                         case "gps" -> {
                             CommandManager.info(".gps add <name> [x y z] | remove <name> | set <name>");
@@ -603,18 +604,39 @@ public final class Commands {
         });
 
         // ===== .itembind =====
-        CommandManager.register(new Command("itembind", "itembind <trapka|plast|disorient|dust|fireball|aura|freeze> <key|none>",
-                "Bind a server item action to a keyboard or mouse button.",
-                "Назначить клавишу или кнопку мыши для серверного предмета.") {
+        CommandManager.register(new Command("itembind", "itembind <mode|auto|item> ...",
+                "Configure ServerItems modes, automation and keyboard/mouse binds.",
+                "Настроить режимы ServerItems, автоматику и бинды.") {
             @Override
             public void execute(String[] args) {
-                if (args == null || args.length < 2) {
-                    CommandManager.warn("Usage: .itembind <trapka|plast|disorient|dust|fireball|aura|freeze> <key|none>");
+                if (args == null || args.length == 0) {
+                    CommandManager.warn("Usage: .itembind mode <normal|smart|maximum> | auto <item> <on|off> | <item> <key|none>");
                     return;
                 }
                 Module module = NecrozDLCClient.MODULES.byId("server_items");
-                if (module == null) {
+                if (!(module instanceof com.necrozd.client.modules.player.ServerItemsModule items)) {
                     CommandManager.error("Server Items module is unavailable.");
+                    return;
+                }
+                if ("mode".equalsIgnoreCase(args[0])) {
+                    if (args.length < 2 || !items.setMode(args[1])) {
+                        CommandManager.warn("Usage: .itembind mode <normal|smart|maximum>");
+                        return;
+                    }
+                    CommandManager.ok("ServerItems mode: " + items.getMode());
+                    return;
+                }
+                if ("auto".equalsIgnoreCase(args[0])) {
+                    if (args.length < 3 || !("on".equalsIgnoreCase(args[2]) || "off".equalsIgnoreCase(args[2]))
+                            || !items.setAuto(args[1], "on".equalsIgnoreCase(args[2]))) {
+                        CommandManager.warn("Usage: .itembind auto <trapka|plast|disorient|dust|fireball|aura|freeze> <on|off>");
+                        return;
+                    }
+                    CommandManager.ok("Auto " + args[1] + ": " + args[2].toLowerCase(java.util.Locale.ROOT));
+                    return;
+                }
+                if (args.length < 2) {
+                    CommandManager.warn("Usage: .itembind <item> <key|none>");
                     return;
                 }
                 Setting setting = module.getSetting(args[0]);

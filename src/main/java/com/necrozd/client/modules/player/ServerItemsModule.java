@@ -13,7 +13,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
+import net.minecraft.component.type.BundleContentsComponent;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.screen.slot.SlotActionType;
@@ -33,6 +37,19 @@ public final class ServerItemsModule extends Module {
     };
     private final KeySetting[] binds = new KeySetting[7];
     private final boolean[] wasPressed = new boolean[7];
+    private final ModeSetting mode = add(new ModeSetting(
+            "mode", "Mode", "Режим работы",
+            "Normal: manual binds; Smart: automated combat use; Maximum: manual and smart.", 
+            "Normal: ручные бинды; Smart: автоматическое применение; Maximum: оба режима.", 0,
+            "Normal", "Smart", "Maximum"));
+    private final BooleanSetting bundleExtract = add(new BooleanSetting(
+            "bundle_extract", "Bundle Extract", "Брать из мешков",
+            "Allow safe extraction of matching special items from bundles.",
+            "Разрешить безопасное извлечение спецпредметов из мешков.", true));
+    private final BooleanSetting[] autoItems = new BooleanSetting[7];
+    private final NumberSetting[] hpThresholds = new NumberSetting[7];
+    private final NumberSetting[] enemyDistances = new NumberSetting[7];
+    private final NumberSetting[] cooldowns = new NumberSetting[7];
     private final BooleanSetting inventoryRefill = add(new BooleanSetting(
             "inventory_refill","Inventory Refill","Брать из инвентаря",
             "Move a matching item from slots 9–35 into the hotbar before use.",
@@ -55,6 +72,13 @@ public final class ServerItemsModule extends Module {
     private int phase; // 0 idle, 1 refill wait, 2 select, 3 activate, 4 restore
     private int targetSlot=-1, restoreSlot=-1, pendingKind=-1, phaseAge=-1;
     private Object lastWorld;
+    private final int[] lastAutoUseAge = {-100000, -100000, -100000, -100000, -100000, -100000, -100000};
+    private int lastCombatActivityAge = Integer.MIN_VALUE;
+    private int lastHealthSampleAge = Integer.MIN_VALUE;
+    private float lastHealthSample = 20.0F;
+    private boolean combatWindowActionUsed;
+    private int bundleSlot = -1;
+    private int bundleHotbarSlot = -1;
 
     public ServerItemsModule() {
         super("server_items","Server Items","Серверные предметы",
@@ -68,6 +92,23 @@ public final class ServerItemsModule extends Module {
         binds[FIRE]=add(new KeySetting("fireball","Fireball","Огненный смерч","Use Fireball.","Использовать Огненный смерч.",-1));
         binds[AURA]=add(new KeySetting("aura","God Aura","Божья аура","Use God Aura.","Использовать Божью ауру.",-1));
         binds[FREEZE]=add(new KeySetting("freeze","Freeze","Заморозка","Use Freeze Snowball.","Использовать Заморозку.",-1));
+        String[] itemNames = {"Trapka", "Plast", "Disorientation", "Explicit Dust", "Firestorm", "God Aura", "Freeze"};
+        String[] itemNamesRu = {"Трапка", "Пласт", "Дезориентация", "Явная пыль", "Огненный смерч", "Божья аура", "Заморозка"};
+        String[] itemIds = {"trapka", "plast", "disorient", "dust", "fireball", "aura", "freeze"};
+        for (int i = 0; i < 7; i++) {
+            autoItems[i] = add(new BooleanSetting("auto_" + itemIds[i], "Auto " + itemNames[i],
+                    "Авто: " + itemNamesRu[i], "Allow Smart mode to use this item automatically.",
+                    "Разрешить автоматическое применение предмета в Smart-режиме.", false));
+            hpThresholds[i] = add(NumberSetting.ofDouble("hp_" + itemIds[i], itemNames[i] + " HP Threshold",
+                    itemNamesRu[i] + ": порог HP", "Health threshold for defensive use.",
+                    "Порог здоровья для защитного применения.", 8.0, 1.0, 20.0, 0.5, " HP"));
+            enemyDistances[i] = add(NumberSetting.ofDouble("distance_" + itemIds[i], itemNames[i] + " Enemy Distance",
+                    itemNamesRu[i] + ": дистанция врага", "Maximum enemy distance for automatic use.",
+                    "Максимальная дистанция врага для авто-применения.", i == DUST ? 9.0 : 4.5, 1.0, 12.0, 0.5, "m"));
+            cooldowns[i] = add(NumberSetting.ofInt("cooldown_" + itemIds[i], itemNames[i] + " Cooldown",
+                    itemNamesRu[i] + ": кулдаун", "Minimum time between automatic uses.",
+                    "Минимальный интервал между авто-применениями.", 1500, 250, 10000, "ms"));
+        }
     }
 
     @Override public void onTick(MinecraftClient client) {
@@ -76,9 +117,38 @@ public final class ServerItemsModule extends Module {
                 || PanicModule.isPanicking()) {
             clearPending(client); resetEdges(); return;
         }
-        if (lastWorld!=client.world) { lastWorld=client.world; clearPending(client); }
+        if (lastWorld!=client.world) {
+            lastWorld=client.world;
+            clearPending(client);
+            java.util.Arrays.fill(lastAutoUseAge, -100000);
+            lastCombatActivityAge=Integer.MIN_VALUE;
+            lastHealthSampleAge=Integer.MIN_VALUE;
+            lastHealthSample=client.player.getHealth();
+            combatWindowActionUsed=false;
+        }
         ClientPlayerEntity player=client.player;
         if (phase!=0) {
+            if (phase==5) {
+                if (player.age <= phaseAge) return;
+                if (player.currentScreenHandler.syncId != 0 || bundleSlot < 0
+                        || bundleHotbarSlot < 0 || !InventoryActionGuard.tryAcquire(client)) return;
+                client.interactionManager.clickSlot(0, bundleSlot, 1, SlotActionType.PICKUP, player);
+                phase = 6; phaseAge = player.age; return;
+            }
+            if (phase==6) {
+                if (player.age <= phaseAge) return;
+                ItemStack cursor = player.currentScreenHandler.getCursorStack();
+                if (!matches(cursor, pendingKind)) { clearPending(client); return; }
+                if (!InventoryActionGuard.tryAcquire(client)) return;
+                client.interactionManager.clickSlot(0, bundleHotbarSlot, 0, SlotActionType.PICKUP, player);
+                phase = 7; phaseAge = player.age; return;
+            }
+            if (phase==7) {
+                if (player.age <= phaseAge) return;
+                targetSlot = findHotbar(client, pendingKind);
+                if (targetSlot < 0) { clearPending(client); return; }
+                phase = 2;
+            }
             if (phase==1) {
                 if (player.age<=phaseAge) return;
                 targetSlot=findHotbar(client,pendingKind);
@@ -113,10 +183,16 @@ public final class ServerItemsModule extends Module {
             }
             return;
         }
-        if (autoDust.get() && (lastDustAttemptAge==Integer.MIN_VALUE || player.age-lastDustAttemptAge>=20)
-                && hasInvisiblePlayerNearby(client)) {
-            lastDustAttemptAge=player.age; queueUse(client,DUST); if (phase!=0) return;
+        if (!mode.is("Normal")) {
+            int smartItem = chooseSmartItem(client);
+            if (smartItem >= 0) {
+                lastAutoUseAge[smartItem] = player.age;
+                if (smartItem != DUST) combatWindowActionUsed = true;
+                queueUse(client, smartItem, true);
+                if (phase != 0) return;
+            }
         }
+        if (mode.is("Smart")) return;
         long window=client.getWindow().getHandle();
         for (int i=0;i<binds.length;i++) {
             boolean pressed=isPressed(window,binds[i].getKeyCode());
@@ -126,7 +202,17 @@ public final class ServerItemsModule extends Module {
         }
     }
 
-    private void queueUse(MinecraftClient client,int kind) {
+    public boolean setMode(String value) { return mode.set(value); }
+    public String getMode() { return mode.get(); }
+    public boolean setAuto(String item, boolean enabled) {
+        for (int i = 0; i < 7; i++) if (binds[i].getId().equalsIgnoreCase(item)
+                || (i == DUST && "explicit_dust".equalsIgnoreCase(item))) { autoItems[i].set(enabled); return true; }
+        return false;
+    }
+
+    private void queueUse(MinecraftClient client,int kind) { queueUse(client, kind, false); }
+
+    private void queueUse(MinecraftClient client,int kind, boolean smart) {
         int slot=findHotbar(client,kind);
         if (slot<0 && inventoryRefill.get()) {
             int source=findInventory(client,kind);
@@ -139,9 +225,20 @@ public final class ServerItemsModule extends Module {
                 return;
             }
         }
+        if (slot < 0 && (!smart || mode.is("Maximum")) && bundleExtract.get()
+                && client.player.currentScreenHandler.getCursorStack().isEmpty()) {
+            int foundBundle = findBundle(client, kind);
+            int empty = emptyHotbar(client);
+            if (foundBundle >= 0 && empty >= 0 && client.player.currentScreenHandler.syncId == 0) {
+                if (!InventoryActionGuard.tryAcquire(client)) return;
+                pendingKind = kind; bundleSlot = foundBundle; bundleHotbarSlot = empty + 36;
+                phase = 5; phaseAge = client.player.age;
+                return;
+            }
+        }
         if (slot<0) { Notifications.show("Server Items","Matching item not found",Notifications.Kind.WARN); return; }
         pendingKind=kind; targetSlot=slot; phase=2;
-        if (kind==PLAST && smartPitch.get()) {
+        if (kind==PLAST && (smart || smartPitch.get())) {
             restorePitch=client.player.getPitch();
             client.player.setPitch(pitchMode.is("Ground")?85.0F:0.0F); pitchChanged=true;
         }
@@ -156,6 +253,96 @@ public final class ServerItemsModule extends Module {
         }
         return false;
     }
+    private int chooseSmartItem(MinecraftClient client) {
+        ClientPlayerEntity player = client.player;
+        PlayerEntity target = null;
+        double nearest = 100.0D;
+        for (PlayerEntity candidate : client.world.getPlayers()) {
+            if (candidate == player || !candidate.isAlive() || candidate.isSpectator() || candidate.isCreative()) continue;
+            double distance = candidate.squaredDistanceTo(player);
+            if (distance < nearest) { nearest = distance; target = candidate; }
+        }
+        boolean hurt = player.hurtTime > 0;
+        boolean healthDrop = false;
+        if (lastHealthSampleAge != player.age) {
+            healthDrop = player.getHealth() < lastHealthSample - 0.5F;
+            lastHealthSample = player.getHealth();
+            lastHealthSampleAge = player.age;
+        }
+        boolean debuffed = player.hasStatusEffect(StatusEffects.SLOWNESS)
+                || player.hasStatusEffect(StatusEffects.WEAKNESS)
+                || player.hasStatusEffect(StatusEffects.POISON)
+                || player.hasStatusEffect(StatusEffects.WITHER)
+                || player.hasStatusEffect(StatusEffects.BLINDNESS);
+        double towardX = target == null ? 0.0D : target.getX() - player.getX();
+        double towardZ = target == null ? 0.0D : target.getZ() - player.getZ();
+        double pursuit = target == null ? 0.0D
+                : player.getVelocity().x * towardX + player.getVelocity().z * towardZ;
+        boolean close = nearest <= 20.25D;
+        boolean closePlast = nearest <= Math.min(20.25D, enemyDistances[PLAST].get() * enemyDistances[PLAST].get());
+        boolean closeAura = nearest <= Math.min(20.25D, enemyDistances[AURA].get() * enemyDistances[AURA].get());
+        boolean closeFreeze = nearest <= Math.min(20.25D, enemyDistances[FREEZE].get() * enemyDistances[FREEZE].get());
+        boolean inCombat = target != null && nearest <= 100.0D
+                && (hurt || healthDrop || target.hurtTime > 0
+                || (close && (pursuit > 0.02D || debuffed)));
+        if (inCombat) {
+            if (lastCombatActivityAge == Integer.MIN_VALUE || player.age - lastCombatActivityAge > 20)
+                combatWindowActionUsed = false;
+            lastCombatActivityAge = player.age;
+            if (!combatWindowActionUsed) {
+                if (target.getHealth() <= hpThresholds[TRAPKA].get()
+                        && nearest <= enemyDistances[TRAPKA].get() * enemyDistances[TRAPKA].get()) {
+                    double awayX = target.getX() - player.getX();
+                    double awayZ = target.getZ() - player.getZ();
+                    double dot = target.getVelocity().x * awayX + target.getVelocity().z * awayZ;
+                    if (dot > 0.02D && ready(TRAPKA, player.age)) return TRAPKA;
+                }
+                if (closePlast && player.getHealth() <= hpThresholds[PLAST].get()
+                        && ready(PLAST, player.age)) return PLAST;
+                if (hurt && healthDrop && close
+                        && nearest <= Math.min(20.25D, enemyDistances[DISORIENT].get() * enemyDistances[DISORIENT].get())
+                        && player.getHealth() <= hpThresholds[DISORIENT].get()
+                        && ready(DISORIENT, player.age)) return DISORIENT;
+                if (hurt && healthDrop && close
+                        && nearest <= Math.min(20.25D, enemyDistances[FIRE].get() * enemyDistances[FIRE].get())
+                        && player.getHealth() <= hpThresholds[FIRE].get()
+                        && ready(FIRE, player.age)) return FIRE;
+                if (closeAura && (debuffed || pursuit > 0.02D) && ready(AURA, player.age)) return AURA;
+                if (closeFreeze && (debuffed || pursuit > 0.02D) && ready(FREEZE, player.age)) return FREEZE;
+            }
+        } else if (lastCombatActivityAge != Integer.MIN_VALUE && player.age - lastCombatActivityAge > 20) {
+            combatWindowActionUsed = false;
+        }
+        if (autoItems[DUST].get() && ready(DUST, player.age) && hasUnlitInvisibleNearby(client)) return DUST;
+        return -1;
+    }
+
+    private boolean ready(int kind, int age) {
+        return autoItems[kind].get() && age - lastAutoUseAge[kind] >= Math.max(1, cooldowns[kind].getInt() / 50);
+    }
+
+    private boolean hasUnlitInvisibleNearby(MinecraftClient client) {
+        double range = enemyDistances[DUST].get();
+        double rangeSquared = range * range;
+        for (PlayerEntity candidate : client.world.getPlayers()) {
+            if (candidate != client.player && candidate.isAlive() && candidate.isInvisible()
+                    && !candidate.isGlowing() && client.player.squaredDistanceTo(candidate) <= rangeSquared) return true;
+        }
+        return false;
+    }
+
+    private int findBundle(MinecraftClient client, int kind) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = client.player.getInventory().getStack(slot);
+            if (stack.isEmpty()) continue;
+            Identifier id = Registries.ITEM.getId(stack.getItem());
+            if (id == null || !(id.getPath().equals("bundle") || id.getPath().endsWith("_bundle"))) continue;
+            BundleContentsComponent contents = stack.getOrDefault(DataComponentTypes.BUNDLE_CONTENTS, BundleContentsComponent.DEFAULT);
+            for (ItemStack contained : contents.iterate()) if (matches(contained, kind)) return slot < 9 ? slot + 36 : slot;
+        }
+        return -1;
+    }
+
     private static int findHotbar(MinecraftClient c,int kind) {
         for(int i=0;i<9;i++) if(matches(c.player.getInventory().getStack(i),kind)) return i;
         return -1;
@@ -213,13 +400,14 @@ public final class ServerItemsModule extends Module {
     private void clearPending(MinecraftClient client) {
         if(client!=null && client.player!=null && restoreSlot>=0
                 && client.player.getInventory().selectedSlot!=restoreSlot) {
-            if(client.world==lastWorld && client.player.isAlive()) {
+            if(client.world==lastWorld && client.player.isAlive() && !PanicModule.isPanicking()) {
                 client.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(restoreSlot));
             }
             client.player.getInventory().selectedSlot=restoreSlot;
         }
         if(pitchChanged && client!=null && client.player!=null) client.player.setPitch(restorePitch);
         pitchChanged=false; phase=0; targetSlot=-1; restoreSlot=-1; pendingKind=-1; phaseAge=-1;
+        bundleSlot=-1; bundleHotbarSlot=-1;
     }
     @Override public void onDisable(){ clearPending(MinecraftClient.getInstance()); }
     @Override public void onWorldChange(){ clearPending(MinecraftClient.getInstance()); lastWorld=null; }
