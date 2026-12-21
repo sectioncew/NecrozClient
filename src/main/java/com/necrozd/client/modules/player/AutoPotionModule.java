@@ -4,6 +4,7 @@ import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.util.RotationManager;
+import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.PotionContentsComponent;
@@ -44,7 +45,7 @@ public final class AutoPotionModule extends Module {
             return;
         }
         int slot = findEligiblePotion(client);
-        if (slot < 0) return;
+        if (slot < 0 || !InventoryActionGuard.tryAcquire(client)) return;
 
         int previousSlot = client.player.getInventory().selectedSlot;
         client.player.getInventory().selectedSlot = slot;

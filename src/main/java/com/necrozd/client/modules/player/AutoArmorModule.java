@@ -4,6 +4,7 @@ import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.EquipmentSlot;
@@ -42,6 +43,8 @@ public final class AutoArmorModule extends Module {
             "Приостанавливать работу, если другой игрок ближе 8 блоков.", true));
 
     private int lastActionTick = Integer.MIN_VALUE;
+    // Reused scratch storage: armorScore runs in the client tick hot path.
+    private final double[] armorValues = new double[2];
 
     public AutoArmorModule() {
         super("auto_armor", "Auto Armor", "Авто-броня",
@@ -75,6 +78,7 @@ public final class AutoArmorModule extends Module {
             ItemStack equipped = player.getEquippedStack(equipmentSlot);
             int sourceSlot = findBestUpgrade(handler, equipmentSlot, equipped);
             if (sourceSlot < 0) continue;
+            if (!InventoryActionGuard.tryAcquire(client)) return;
 
             if (equipped.isEmpty()) {
                 client.interactionManager.clickSlot(handler.syncId, sourceSlot, 0,
@@ -120,7 +124,9 @@ public final class AutoArmorModule extends Module {
     }
 
     private double armorScore(ItemStack stack, EquipmentSlot slot) {
-        double[] values = new double[2];
+        double[] values = armorValues;
+        values[0] = 0.0D;
+        values[1] = 0.0D;
         stack.applyAttributeModifiers(slot, (attribute, modifier) -> {
             if (attribute.equals(EntityAttributes.ARMOR)) {
                 values[0] += modifier.value();
