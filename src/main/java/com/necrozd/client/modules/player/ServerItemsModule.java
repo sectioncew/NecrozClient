@@ -47,6 +47,7 @@ public final class ServerItemsModule extends Module {
         if (client == null || client.player == null || client.world == null
                 || client.interactionManager == null || client.getWindow() == null
                 || client.currentScreen != null) {
+            if (pendingSlot >= 0) clearPending(client);
             resetEdges();
             return;
         }
