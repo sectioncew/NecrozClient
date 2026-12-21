@@ -12,6 +12,7 @@ import com.necrozd.client.util.Easing;
 import com.necrozd.client.util.HudDraw;
 import com.necrozd.client.util.RenderUtil;
 import com.necrozd.client.util.TargetTracker;
+import com.necrozd.client.util.ScoreboardHealth;
 import com.necrozd.client.social.SocialManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -41,6 +42,11 @@ public final class TargetHudModule extends Module {
     private final BooleanSetting showEffects = add(new BooleanSetting(
             "show_effects", "Show Effects", "Эффекты зелий",
             "Show active potion effect indicators", "Показывать индикаторы активных эффектов", true));
+
+    private final BooleanSetting scoreboardHp = add(new BooleanSetting(
+            "scoreboard_hp", "Scoreboard HP", "Здоровье из табло",
+            "Prefer the network scoreboard below-name health value for players.",
+            "Использовать сетевое значение здоровья из табло под именем игрока.", true));
 
     private final BooleanSetting showAbsorption = add(new BooleanSetting(
             "show_absorption", "Show Absorption", "Поглощение",
@@ -94,8 +100,11 @@ public final class TargetHudModule extends Module {
                 : Math.min(0.1f, (nowNs - lastFrameNs) / 1_000_000_000.0f);
         lastFrameNs = nowNs;
 
+        float scoreboardHealth = !preview && scoreboardHp.get() && target instanceof PlayerEntity player
+                ? ScoreboardHealth.read(player) : Float.NaN;
+        float healthValue = Float.isFinite(scoreboardHealth) ? scoreboardHealth : target.getHealth();
         float hpPct = preview ? 0.78f
-                : MathHelper.clamp(target.getHealth() / Math.max(1f, target.getMaxHealth()), 0f, 1f);
+                : MathHelper.clamp(healthValue / Math.max(1f, target.getMaxHealth()), 0f, 1f);
         float absorptionPct = preview ? 0f
                 : MathHelper.clamp(target.getAbsorptionAmount() / 20f, 0f, 1f);
 
@@ -154,8 +163,10 @@ public final class TargetHudModule extends Module {
 
         boolean friendTarget = !preview && target instanceof PlayerEntity player
                 && SocialManager.isFriend(player.getGameProfile().getName());
+        boolean invisibleTarget = !preview && target instanceof PlayerEntity player && player.isInvisible();
         String rawName = preview ? "Target Preview"
                 : friendTarget ? "♥ " + target.getName().getString() : target.getName().getString();
+        if (invisibleTarget) rawName += " [INVIS]";
         String distance = preview ? "4.2m" : String.format(Locale.ROOT, "%.1fm", mc.player.distanceTo(target));
         int distanceWidth = HudDraw.textWidth(distance);
 
@@ -204,6 +215,8 @@ public final class TargetHudModule extends Module {
         drawAvatar(ctx, target, innerX, innerY, theme, alpha);
         ItemStack heldItem = target.getMainHandStack();
         if (!heldItem.isEmpty()) ctx.drawItem(heldItem, x + panelW - 22, y + 8);
+        ItemStack offhandItem = target.getOffHandStack();
+        if (!offhandItem.isEmpty()) ctx.drawItem(offhandItem, x + panelW - 22, y + 25);
 
         int detailX = innerX + 32;
         int nameColor = friendTarget ? 0xFF58E6A5 : theme.text;
@@ -229,7 +242,7 @@ public final class TargetHudModule extends Module {
                     HudDraw.alpha(Easing.mixColor(0xFFFACC15, 0xFF4ADE80, displayedHealth), alpha));
         }
         String healthText = preview ? "20 / 20 HP" : String.format(Locale.ROOT, "%.0f / %.0f HP",
-                Math.ceil(target.getHealth()), Math.round(target.getMaxHealth()));
+                Math.ceil(healthValue), Math.round(target.getMaxHealth()));
         int healthWidth = HudDraw.textWidth(healthText);
         HudDraw.text(ctx, healthText, detailX + detailW - healthWidth, barY + 7,
                 HudDraw.alpha(theme.textDim, alpha), false);

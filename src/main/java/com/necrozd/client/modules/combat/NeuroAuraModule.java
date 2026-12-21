@@ -3,10 +3,12 @@ package com.necrozd.client.modules.combat;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.social.SocialManager;
 import com.necrozd.client.util.TargetTracker;
 import com.necrozd.client.util.RotationManager;
+import com.necrozd.client.neural.NeuralCombatEngine;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -58,6 +60,12 @@ public final class NeuroAuraModule extends Module {
             200, 100, 400, "ms"));
     private final BooleanSetting players = add(new BooleanSetting(
             "players", "Target Players", "Игроки", "Attack players.", "Атаковать игроков.", true));
+    private final BooleanSetting invisibles = add(new BooleanSetting(
+            "invisibles", "Invisibles", "Невидимые", "Include invisible players after network and friend checks.",
+            "Учитывать невидимых игроков после сетевой проверки и проверки друзей.", true));
+    private final ModeSetting movementFix = add(new ModeSetting(
+            "movement_fix", "Movement Fix", "Коррекция движения", "Preserve world movement during silent rotations.",
+            "Сохранять направление движения при тихой ротации.", 0, "Silent", "Focused", "Off"));
     private final BooleanSetting monsters = add(new BooleanSetting(
             "monsters", "Target Monsters", "Монстры", "Attack hostile mobs.", "Атаковать мобов.", true));
     private final BooleanSetting requireLos = add(new BooleanSetting(
@@ -91,6 +99,11 @@ public final class NeuroAuraModule extends Module {
     }
 
     @Override
+    public void onEnable() {
+        NeuralCombatEngine.load();
+    }
+
+    @Override
     public void onDisable() {
         resetState();
     }
@@ -104,6 +117,7 @@ public final class NeuroAuraModule extends Module {
             return;
         }
 
+        RotationManager.setMovementFixMode(movementFix.get());
         LivingEntity found = findTarget(client);
         if (found != target) {
             target = found;
@@ -153,9 +167,11 @@ public final class NeuroAuraModule extends Module {
 
         double step = aimSpeed.get();
         // Fitts-like ramp: slow start on a fresh acquisition, full speed later
-        double stiffness = 0.28D * (targetAge < 6 ? 0.45D + 0.09D * targetAge : 1.0D);
-        velYaw += errYaw * stiffness - velYaw * 0.42D;
-        velPitch += errPitch * (stiffness + 0.02D) - velPitch * 0.45D;
+        double errorMagnitude = Math.hypot(errYaw, errPitch);
+        double stiffness = NeuralCombatEngine.stiffness(targetAge, errorMagnitude);
+        NeuralCombatEngine.observeError(errorMagnitude);
+        velYaw += errYaw * stiffness - velYaw * NeuralCombatEngine.damping();
+        velPitch += errPitch * (stiffness + 0.02D) - velPitch * (NeuralCombatEngine.damping() + 0.03D);
         velYaw = MathHelper.clamp(velYaw, -step, step);
         velPitch = MathHelper.clamp(velPitch, -step * 0.6D, step * 0.6D);
 
@@ -266,9 +282,9 @@ public final class NeuroAuraModule extends Module {
         for (Entity entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity living) || entity == client.player) continue;
             if (living instanceof ArmorStandEntity) continue;
-            if (!living.isAlive() || living.isInvisible()) continue;
+            if (!living.isAlive()) continue;
             if (living instanceof PlayerEntity) {
-                if (!players.get()) continue;
+                if (!players.get() || (living.isInvisible() && !invisibles.get())) continue;
                 String name = living.getName().getString();
                 if (SocialManager.isFriend(name) || SocialManager.isStaff(name)) continue;
                 if (AntiBotModule.isBot(living)) continue;

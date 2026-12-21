@@ -13,6 +13,7 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Automatically shifts-clicks items out of an open container.
@@ -28,10 +29,13 @@ public final class ChestStealerModule extends Module {
             "Only take diamonds, netherite, emeralds, gold and enchanted items.",
             "Брать только алмазы, незерит, изумруды, золото и зачарованные предметы.",
             false));
-    private final NumberSetting delay = add(NumberSetting.ofInt(
-            "delay", "Click delay", "Задержка переноса",
-            "Ticks between container transfers; higher values pace transfers more slowly.",
-            "Тики между переносами; большее значение замедляет перенос.", 2, 1, 20, " ticks"));
+    private final NumberSetting minDelay = add(NumberSetting.ofInt(
+            "min_delay", "Minimum Delay", "Минимальная задержка",
+            "Minimum randomized delay between transfers.", "Минимальная случайная задержка между переносами.", 100, 50, 500, " ms"));
+    private final NumberSetting maxDelay = add(NumberSetting.ofInt(
+            "max_delay", "Maximum Delay", "Максимальная задержка",
+            "Maximum randomized delay between transfers.", "Максимальная случайная задержка между переносами.", 180, 50, 1000, " ms"));
+    private int nextClickAge = Integer.MIN_VALUE;
 
     private int lastClickTick = Integer.MIN_VALUE;
 
@@ -54,8 +58,7 @@ public final class ChestStealerModule extends Module {
             return;
         }
         // Pace transfers through the client interaction manager.
-        if (lastClickTick != Integer.MIN_VALUE
-                && player.age - lastClickTick < delay.getInt()) {
+        if (nextClickAge != Integer.MIN_VALUE && player.age < nextClickAge) {
             return;
         }
 
@@ -76,6 +79,10 @@ public final class ChestStealerModule extends Module {
             client.interactionManager.clickSlot(container.syncId, slot.id, 0,
                     SlotActionType.QUICK_MOVE, player);
             lastClickTick = player.age;
+            int low = Math.min(minDelay.getInt(), maxDelay.getInt());
+            int high = Math.max(minDelay.getInt(), maxDelay.getInt());
+            int delayMs = ThreadLocalRandom.current().nextInt(low, high + 1);
+            nextClickAge = player.age + Math.max(1, (int) Math.ceil(delayMs / 50.0D));
             return;
         }
     }

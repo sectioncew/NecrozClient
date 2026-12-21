@@ -3,6 +3,7 @@ package com.necrozd.client.modules.combat;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.util.TargetTracker;
 import com.necrozd.client.util.RotationManager;
@@ -45,6 +46,12 @@ public final class AimAssistModule extends Module {
     private final BooleanSetting players = add(new BooleanSetting(
             "players", "Target Players", "Игроки", "Include players as targets.",
             "Включать игроков в список целей.", true));
+    private final BooleanSetting invisibles = add(new BooleanSetting(
+            "invisibles", "Invisibles", "Невидимые", "Include invisible players.",
+            "Включать невидимых игроков.", true));
+    private final ModeSetting movementFix = add(new ModeSetting(
+            "movement_fix", "Movement Fix", "Коррекция движения", "Preserve world movement during silent rotations.",
+            "Сохранять направление движения при тихой ротации.", 0, "Silent", "Focused", "Off"));
     private final BooleanSetting monsters = add(new BooleanSetting(
             "monsters", "Target Monsters", "Монстры", "Include hostile mobs as targets.",
             "Включать враждебных мобов в список целей.", true));
@@ -93,6 +100,7 @@ public final class AimAssistModule extends Module {
             return;
         }
 
+        RotationManager.setMovementFixMode(movementFix.get());
         Entity target = findBestTarget(client);
         if (target == null) {
             TargetTracker.clearAim();
@@ -136,6 +144,7 @@ public final class AimAssistModule extends Module {
         for (Entity entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity living) || entity == client.player || !living.isAlive()) continue;
             if (NoFriendDamageModule.isProtected(entity) || AntiBotModule.isBot(entity)) continue;
+            if (entity instanceof PlayerEntity player && player.isInvisible() && !invisibles.get()) continue;
             if (client.player.distanceTo(entity) > range.get() || !isValidTarget(entity)) continue;
             if (visibility.get() && !canSee(client, entity)) continue;
             Vec3d point = aimPoint(entity);
