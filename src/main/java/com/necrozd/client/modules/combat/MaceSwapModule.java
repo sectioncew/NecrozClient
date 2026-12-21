@@ -3,7 +3,6 @@ package com.necrozd.client.modules.combat;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
-import com.necrozd.client.item.Items;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.Item;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
