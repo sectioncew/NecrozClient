@@ -1,43 +1,56 @@
 # Changelog
 
-## 0.8.0
+This changelog summarizes the repository milestones. It is a feature-level overview rather than an exhaustive list of every commit.
 
-### Added
-- Module system expansion: registry supports 30+ modules with duplicate ID/name checks, an immutable cached tick snapshot, and isolated execution.
-- Module browser with search and categories, per-module settings screen, and a "Reset all" button.
-- Enhanced HUD Studio: drag-and-drop widgets, resize with the mouse wheel, grid snap (G), reset positions (R), and layout persistence.
-- FPS caching in Watermark and Performance Monitor to display correct values on the first frames.
-- Drag slider with a visual track and keyboard input for number settings; Shift+Click (×10 step) and Alt+Click (reset) shortcuts.
+## Stage 5 — Combat and network synchronization
 
-### Fixed
-- Critical regex bug in module and setting ID validation that rejected IDs longer than two characters.
-- Crash caused by early FabricLoader access before ClientPreferences was initialized.
-- "Stuck" Auto Sprint state when the module was enabled.
+- Added invisible-player awareness to target tracking, combat targeting, tracers and TargetHUD.
+- Added TargetHUD support for server-published below-name Scoreboard HP, with a safe fallback to entity health.
+- Added silent-rotation movement correction with Silent, Focused and Off modes (360° Movement Fix).
+- Paced inventory interactions and synchronized them through the client interaction manager.
+- Added the adaptive `NeuralCombatEngine` for NeuroAura, with bounded in-memory adaptation and explicit profile load/save/reset/status commands.
+- Added the `.neural` dot command.
 
-### Improved
-- Scalability of the registry and dispatcher: isolated tick and render paths; if one module fails, it is logged and disabled while the rest keep running.
-- "Armor: none" displayed instead of "Armor 0".
-- Epsilon-based boundary snapping for number settings.
-- Adaptive panel sizing in the per-module settings screen for the current GUI scale.
-- TAB key support to unfocus the search field in NecrozScreen.
+## Stage 4 — Client workflow and dot commands
 
-## 0.6.0
-- Redesigned HUD visuals in a consistent compact dark style with theme accents.
-- Per-widget scaling via the mouse wheel in HUD Studio.
-- Improved hit testing, drag bounds, release handling, reset behavior, and saved scale preferences in the HUD editor.
-- Added Auto Sprint (Movement) with an option to pause while using an item.
-- Minimal runtime dependency set: Fabric API and Fabric Loader.
+- Expanded the dot-command system for configuration, friends, staff, spectator utilities, macros, key bindings, GPS/waypoints and help.
+- Added command discovery and Tab-based completion.
+- Connected command workflows to the client-side managers and persistent client storage.
 
-## 0.5.0
-- Added HUD Studio (opened with Right Alt or from the main GUI).
-- Normalized HUD positions that adapt to window scale and resolution changes.
-- Optional 4-pixel snap grid (G) and layout reset (R).
-- Added Keystrokes HUD for local movement and jump keys.
-- Added target health bar and aligned target panel geometry.
-- Reduced temporary allocations when rendering potions, armor, and the target panel.
-- Deferred HUD layout persistence until the editor is closed.
-- HUD layout validation and screen-bound clamping.
+## Stage 3 — Rendering and runtime performance
 
-## 0.4.0
-- Added module browser, search, categories, themes, language, and GUI scale.
-- Added six initial HUD modules and the client event bus.
+- Improved render-path efficiency with reusable/ring-buffered rendering data.
+- Reduced transient allocations in frequently rendered HUD and visual components.
+- Kept tick/render work RAM-first and moved persistence out of hot paths.
+
+## Stage 2 — Client foundation and interface
+
+- Consolidated the client architecture, module registration and configuration lifecycle.
+- Expanded the ClickGUI and HUD presentation, including Bento / Crimson Spider Lily styling.
+- Added the HUD Editor workflow with drag, resize, grid/magnetic snapping and persistent normalized layouts.
+- Added the client storage foundation under `gameDir/necrozd/`.
+
+## Stage 1 — Initial client structure
+
+- Established the Fabric client project for Minecraft 1.21.4 and Java 21.
+- Introduced the modular feature architecture, settings, event handling and initial HUD/UI components.
+- Added the baseline build and configuration structure.
+
+## Earlier version notes
+
+### 0.8.0
+- Expanded the module registry and isolated module tick/render execution.
+- Improved the module browser, per-module settings and HUD Studio interactions.
+- Fixed setting-ID validation, startup initialization ordering and Auto Sprint state handling.
+
+### 0.6.0
+- Redesigned HUD visuals and improved per-widget scaling.
+- Added Auto Sprint and retained the minimal Fabric runtime dependency set.
+
+### 0.5.0
+- Added HUD Studio, normalized widget positions, grid snapping and layout persistence.
+- Added Keystrokes HUD and target health display.
+- Reduced temporary render allocations and strengthened HUD layout validation.
+
+### 0.4.0
+- Added the module browser, search, categories, themes, language selection, GUI scaling and initial HUD modules.
