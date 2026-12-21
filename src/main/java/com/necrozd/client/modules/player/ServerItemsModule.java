@@ -81,6 +81,7 @@ public final class ServerItemsModule extends Module {
             Notifications.show("Server Items", "Matching item not found in hotbar", Notifications.Kind.WARN);
             return;
         }
+        if (!InventoryActionGuard.tryAcquire(client)) return;
         restoreSlot = client.player.getInventory().selectedSlot;
         pendingSlot = slot;
         client.player.getInventory().selectedSlot = slot;
