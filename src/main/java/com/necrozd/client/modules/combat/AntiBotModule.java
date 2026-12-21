@@ -129,7 +129,7 @@ public final class AntiBotModule extends Module {
                 && (entry.getLatency() < 0 || (suspiciousPing > 0 && entry.getLatency() <= suspiciousPing))) {
             return true;
         }
-        if (checkInvisible && player.isInvisible()) return true;
+        // Invisibility is a legitimate server-side player state, not an NPC signal.
         return checkSpeed && SUSPICIOUS_SPEED.contains(player.getUuid());
     }
 }

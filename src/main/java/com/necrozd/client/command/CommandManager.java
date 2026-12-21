@@ -49,7 +49,8 @@ public final class CommandManager {
             return false;
         }
         if (com.necrozd.client.modules.misc.PanicModule.isPanicking()) {
-            return false;
+            // Panic disables local commands, but never leak a client prefix to server chat.
+            return true;
         }
         if (message.length() < 2) {
             chat("Enter a command after the prefix. Try .help", Formatting.YELLOW);

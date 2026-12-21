@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.util.SafeFiles;
 import com.necrozd.client.storage.ClientStorage;
+import com.necrozd.client.neural.NeuralCombatEngine;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -116,6 +117,8 @@ public final class ConfigProfilesManager {
             root.addProperty("schema", SCHEMA);
             root.addProperty("modVersion", NecrozDLCClient.getVersion());
             root.add("preferences", ClientPreferences.get().toProfileJson());
+            NeuralCombatEngine.save();
+            root.add("neural", ClientStorage.neural());
 
             JsonObject modules = new JsonObject();
             for (Module module : manager.all()) {
@@ -213,6 +216,12 @@ public final class ConfigProfilesManager {
                         && enabled.getAsJsonPrimitive().isBoolean() && enabled.getAsBoolean()) {
                     module.setEnabled(true);
                 }
+            }
+
+            JsonElement neural = object.get("neural");
+            if (neural != null && neural.isJsonObject()) {
+                ClientStorage.replaceNeural(neural.getAsJsonObject(), true);
+                NeuralCombatEngine.load();
             }
 
             JsonElement preferences = object.get("preferences");
