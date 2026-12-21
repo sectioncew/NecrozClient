@@ -121,8 +121,14 @@ public final class CommandManager {
                 if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "list", "clear"));
                 else if (argumentIndex == 3) candidates.addAll(keyNames());
             } else if ("itembind".equals(normalized)) {
-                if (argumentIndex <= 1) candidates.addAll(List.of("trapka", "plast", "disorient", "dust", "fireball", "aura", "freeze"));
-                else if (argumentIndex == 2) candidates.addAll(keyNames());
+                if (argumentIndex <= 1) candidates.addAll(List.of("mode", "auto", "trapka", "plast", "disorient", "dust", "fireball", "aura", "freeze"));
+                else if (argumentIndex == 2 && tokens.length > 1 && "mode".equalsIgnoreCase(tokens[1])) {
+                    candidates.addAll(List.of("normal", "smart", "maximum"));
+                } else if (argumentIndex == 2 && tokens.length > 1 && "auto".equalsIgnoreCase(tokens[1])) {
+                    candidates.addAll(List.of("trapka", "plast", "disorient", "dust", "fireball", "aura", "freeze"));
+                } else if (argumentIndex == 3 && tokens.length > 1 && "auto".equalsIgnoreCase(tokens[1])) {
+                    candidates.addAll(List.of("on", "off"));
+                } else if (argumentIndex == 2) candidates.addAll(keyNames());
             } else if ("gps".equals(normalized)) {
                 if (argumentIndex <= 1) candidates.addAll(List.of("add", "remove", "set", "off", "list"));
                 else if (argumentIndex == 2 && tokens.length > 1
