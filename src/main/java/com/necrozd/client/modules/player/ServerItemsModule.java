@@ -33,6 +33,19 @@ public final class ServerItemsModule extends Module {
     };
     private final KeySetting[] binds = new KeySetting[7];
     private final boolean[] wasPressed = new boolean[7];
+    private final ModeSetting mode = add(new ModeSetting(
+            "mode", "Mode", "Режим работы",
+            "Normal: manual binds; Smart: automated combat use; Maximum: manual and smart.", 
+            "Normal: ручные бинды; Smart: автоматическое применение; Maximum: оба режима.", 0,
+            "Normal", "Smart", "Maximum"));
+    private final BooleanSetting bundleExtract = add(new BooleanSetting(
+            "bundle_extract", "Bundle Extract", "Брать из мешков",
+            "Allow safe extraction of matching special items from bundles.",
+            "Разрешить безопасное извлечение спецпредметов из мешков.", true));
+    private final BooleanSetting[] autoItems = new BooleanSetting[7];
+    private final NumberSetting[] hpThresholds = new NumberSetting[7];
+    private final NumberSetting[] enemyDistances = new NumberSetting[7];
+    private final NumberSetting[] cooldowns = new NumberSetting[7];
     private final BooleanSetting inventoryRefill = add(new BooleanSetting(
             "inventory_refill","Inventory Refill","Брать из инвентаря",
             "Move a matching item from slots 9–35 into the hotbar before use.",
@@ -68,6 +81,23 @@ public final class ServerItemsModule extends Module {
         binds[FIRE]=add(new KeySetting("fireball","Fireball","Огненный смерч","Use Fireball.","Использовать Огненный смерч.",-1));
         binds[AURA]=add(new KeySetting("aura","God Aura","Божья аура","Use God Aura.","Использовать Божью ауру.",-1));
         binds[FREEZE]=add(new KeySetting("freeze","Freeze","Заморозка","Use Freeze Snowball.","Использовать Заморозку.",-1));
+        String[] itemNames = {"Trapka", "Plast", "Disorientation", "Explicit Dust", "Firestorm", "God Aura", "Freeze"};
+        String[] itemNamesRu = {"Трапка", "Пласт", "Дезориентация", "Явная пыль", "Огненный смерч", "Божья аура", "Заморозка"};
+        String[] itemIds = {"trapka", "plast", "disorient", "dust", "fireball", "aura", "freeze"};
+        for (int i = 0; i < 7; i++) {
+            autoItems[i] = add(new BooleanSetting("auto_" + itemIds[i], "Auto " + itemNames[i],
+                    "Авто: " + itemNamesRu[i], "Allow Smart mode to use this item automatically.",
+                    "Разрешить автоматическое применение предмета в Smart-режиме.", i == DUST));
+            hpThresholds[i] = add(NumberSetting.ofDouble("hp_" + itemIds[i], itemNames[i] + " HP Threshold",
+                    itemNamesRu[i] + ": порог HP", "Health threshold for defensive use.",
+                    "Порог здоровья для защитного применения.", 8.0, 1.0, 20.0, 0.5, " HP"));
+            enemyDistances[i] = add(NumberSetting.ofDouble("distance_" + itemIds[i], itemNames[i] + " Enemy Distance",
+                    itemNamesRu[i] + ": дистанция врага", "Maximum enemy distance for automatic use.",
+                    "Максимальная дистанция врага для авто-применения.", 4.5, 1.0, 12.0, 0.5, "m"));
+            cooldowns[i] = add(NumberSetting.ofInt("cooldown_" + itemIds[i], itemNames[i] + " Cooldown",
+                    itemNamesRu[i] + ": кулдаун", "Minimum time between automatic uses.",
+                    "Минимальный интервал между авто-применениями.", 1500, 250, 10000, "ms"));
+        }
     }
 
     @Override public void onTick(MinecraftClient client) {
@@ -113,10 +143,11 @@ public final class ServerItemsModule extends Module {
             }
             return;
         }
-        if (autoDust.get() && (lastDustAttemptAge==Integer.MIN_VALUE || player.age-lastDustAttemptAge>=20)
+        if (!mode.is("Normal") && autoItems[DUST].get() && autoDust.get() && (lastDustAttemptAge==Integer.MIN_VALUE || player.age-lastDustAttemptAge>=Math.max(1, cooldowns[DUST].getInt()/50))
                 && hasInvisiblePlayerNearby(client)) {
             lastDustAttemptAge=player.age; queueUse(client,DUST); if (phase!=0) return;
         }
+        if (mode.is("Smart")) return;
         long window=client.getWindow().getHandle();
         for (int i=0;i<binds.length;i++) {
             boolean pressed=isPressed(window,binds[i].getKeyCode());
@@ -124,6 +155,14 @@ public final class ServerItemsModule extends Module {
             wasPressed[i]=pressed;
             if (phase!=0) return;
         }
+    }
+
+    public boolean setMode(String value) { return mode.set(value); }
+    public String getMode() { return mode.get(); }
+    public boolean setAuto(String item, boolean enabled) {
+        for (int i = 0; i < 7; i++) if (binds[i].getId().equalsIgnoreCase(item)
+                || (i == DUST && "explicit_dust".equalsIgnoreCase(item))) { autoItems[i].set(enabled); return true; }
+        return false;
     }
 
     private void queueUse(MinecraftClient client,int kind) {
