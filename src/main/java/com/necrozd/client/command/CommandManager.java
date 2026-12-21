@@ -167,7 +167,7 @@ public final class CommandManager {
         for (char key = 'A'; key <= 'Z'; key++) keys.add(String.valueOf(key));
         for (char key = '0'; key <= '9'; key++) keys.add(String.valueOf(key));
         for (int key = 1; key <= 12; key++) keys.add("F" + key);
-        keys.addAll(List.of("MOUSE3", "MOUSE4", "MOUSE5", "RSHIFT", "LSHIFT", "RCTRL", "LCTRL", "SPACE"));
+        keys.addAll(List.of("LMB", "RMB", "MMB", "MOUSE1", "MOUSE2", "MOUSE3", "MOUSE4", "MOUSE5", "MOUSE6", "MOUSE7", "MOUSE8", "RSHIFT", "LSHIFT", "RCTRL", "LCTRL", "SPACE"));
         return keys;
     }
 
