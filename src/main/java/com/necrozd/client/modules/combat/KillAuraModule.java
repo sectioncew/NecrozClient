@@ -188,7 +188,8 @@ public final class KillAuraModule extends Module {
     // ---------- aiming (R3, R5, R6) ----------
 
     private void aimStep(MinecraftClient client) {
-        if (rotationMode.is("TriggerOnly")) return;\n        Vec3d delta = currentAimPoint().subtract(client.player.getEyePos());
+        if (rotationMode.is("TriggerOnly")) return;
+        Vec3d delta = currentAimPoint().subtract(client.player.getEyePos());
         double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
         float dstYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0D);
         float dstPitch = (float) -Math.toDegrees(Math.atan2(delta.y, horizontal));
@@ -230,7 +231,14 @@ public final class KillAuraModule extends Module {
         float gcd = mouseStepDegrees(client);
         float stepYaw = quantize((float) velYaw, gcd);
         float stepPitch = quantize((float) velPitch, gcd);
-        if (rotationMode.is("Snap")) { stepYaw = errYaw; stepPitch = errPitch; }\n        if (microJitter.get() > 0.0D) {\n            float jitter = (float) microJitter.get();\n            stepYaw += (ThreadLocalRandom.current().nextFloat() - 0.5F) * jitter;\n            stepPitch += (ThreadLocalRandom.current().nextFloat() - 0.5F) * jitter;\n        }\n        if (rotationMode.is("TriggerOnly")) return;\n        RotationManager.request(curYaw + stepYaw,
+        if (rotationMode.is("Snap")) { stepYaw = errYaw; stepPitch = errPitch; }
+        if (microJitter.get() > 0.0D) {
+            float jitter = (float) microJitter.get();
+            stepYaw += (ThreadLocalRandom.current().nextFloat() - 0.5F) * jitter;
+            stepPitch += (ThreadLocalRandom.current().nextFloat() - 0.5F) * jitter;
+        }
+        if (rotationMode.is("TriggerOnly")) return;
+        RotationManager.request(curYaw + stepYaw,
                 MathHelper.clamp(curPitch + stepPitch, -90.0F, 90.0F),
                 (float) step, true, "Smooth");
 
