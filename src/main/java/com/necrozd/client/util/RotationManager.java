@@ -90,6 +90,7 @@ public final class RotationManager {
         targetPitch = 0.0F;
         speedDegPerTick = 35.0F;
         mode = "Smooth";
+        movementFixMode = "Off";
         lastNanos = 0L;
     }
 

@@ -8,6 +8,7 @@ import com.necrozd.client.core.KeySetting;
 import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.core.RangeSetting;
 import com.necrozd.client.core.Setting;
 import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
@@ -36,6 +37,8 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
 
     private Setting editing;
     private NumberSetting dragging;
+    private RangeSetting draggingRange;
+    private boolean draggingRangeMax;
     private KeySetting listeningKey;
     private int scroll;
     private long lastFrameMs;
@@ -80,7 +83,7 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
         Theme theme = ThemeManager.current();
         int viewWidth = viewWidth();
         int viewHeight = viewHeight();
-        List<Setting> settings = module.getSettings();
+        List<Setting> settings = module.getSettings().stream().filter(Setting::isVisible).toList();
 
         panelWidth = Math.min(268, viewWidth - 16);
         int descriptionHeight = descriptionHeight(panelWidth);
@@ -175,6 +178,11 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
                 Gui.caret(context, valueX + 3 + HudDraw.textWidth(
                         numericInput.getText().substring(0, numericInput.caret())), rowY + 3, 9, theme);
             }
+        } else if (setting instanceof RangeSetting pair) {
+            String shown = String.format(java.util.Locale.ROOT, "%.0f — %.0f", pair.getMinValue(), pair.getMaxValue());
+            int valueX = controlRight - 76;
+            HudDraw.panel(context, valueX, rowY + 2, 70, 12, 78);
+            HudDraw.text(context, shown, valueX + 4, rowY + 4, theme.accentFrom, false);
         } else if (setting instanceof ModeSetting modeSetting) {
             String mode = modeSetting.get();
             int width = Math.min(90, HudDraw.textWidth(mode) + 12);
@@ -272,6 +280,13 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
                 commitNumeric();
                 listeningKey = null;
             }
+        } else if (setting instanceof RangeSetting pair) {
+            commitNumeric();
+            listeningKey = null;
+            draggingRange = pair;
+            double fraction = Math.max(0.0D, Math.min(1.0D, (x - (panelX + 8)) / Math.max(1.0D, panelWidth - 100.0D)));
+            draggingRangeMax = Math.abs(fraction - pair.getMaxFraction()) < Math.abs(fraction - pair.getMinFraction());
+            applyRange(pair, x);
         } else if (setting instanceof KeySetting keySetting) {
             commitNumeric();
             listeningKey = (listeningKey == keySetting) ? null : keySetting;
@@ -279,6 +294,12 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
             commitNumeric();
             listeningKey = null;
         }
+    }
+
+    private void applyRange(RangeSetting setting, double x) {
+        double fraction = Math.max(0.0D, Math.min(1.0D, (x - (panelX + 8)) / Math.max(1.0D, panelWidth - 100.0D)));
+        double value = setting.getMinBound() + fraction * (setting.getMaxBound() - setting.getMinBound());
+        if (draggingRangeMax) setting.setMaxValue(value); else setting.setMinValue(value);
     }
 
     private void applySlider(NumberSetting setting, double x, int sliderX) {
@@ -295,6 +316,10 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (draggingRange != null) {
+            applyRange(draggingRange, mx(mouseX));
+            return true;
+        }
         if (dragging != null) {
             int sliderX = panelX + panelWidth - 10 - VALUE_WIDTH - SLIDER_WIDTH - 5;
             applySlider(dragging, mx(mouseX), sliderX);
@@ -305,6 +330,11 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (draggingRange != null) {
+            draggingRange = null;
+            ConfigManager.markDirty();
+            return true;
+        }
         if (dragging != null) {
             dragging = null;
             ConfigManager.markDirty();

@@ -72,6 +72,8 @@ public final class PanicModule extends Module {
                 && GLFW.glfwGetKey(client.getWindow().getHandle(), recoveryCode) == GLFW.GLFW_PRESS;
 
         boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();
+        Module auraModule = NecrozDLCClient.MODULES.byId("kill_aura");
+        if (auraModule instanceof com.necrozd.client.modules.combat.KillAuraModule aura) aura.panicReset();
         for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module != this && module.isEnabled()) module.setEnabled(false);
         }
