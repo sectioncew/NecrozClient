@@ -149,7 +149,7 @@ public final class Commands {
                         case "cfg" -> {
                             CommandManager.info(".cfg save <name> — save modules, settings, binds, HUD and theme.");
                             CommandManager.info(".cfg load <name> — validate and apply a profile.");
-                            CommandManager.info(".cfg delete <name> | info <name> | preset <legit|pvp|blatant|default> | list | dir | reset");
+                            CommandManager.info(".cfg delete <name> | info <name> | preset <funtime|spookytime|holyworld|legit|pvp|default> | list | dir | reset");
                             CommandManager.info("Example: .cfg save pvp");
                         }
                         case "friend", "staff" -> {
@@ -161,6 +161,10 @@ public final class Commands {
                             CommandManager.info(".macros remove <name> | list | clear");
                             CommandManager.info("Example: .macros add lobby F6 /lobby");
                         }
+                        case "itembind" -> {
+                            CommandManager.info(".itembind <trapka|plast|disorient|dust|fireball|aura|freeze> <key|none>");
+                            CommandManager.info("Mouse aliases: LMB, RMB, MMB, MOUSE4-MOUSE8.");
+                        }
                         case "gps" -> {
                             CommandManager.info(".gps add <name> [x y z] | remove <name> | set <name>");
                             CommandManager.info(".gps off | list");
@@ -169,7 +173,7 @@ public final class Commands {
                         case "spec" -> CommandManager.info(".spec <online player> | .spec off");
                         case "bind" -> {
                             CommandManager.info(".bind <module> <key|none> | .bind list | .bind clear");
-                            CommandManager.info("Keys: A-Z, 0-9, F1-F12, MOUSE3/4/5, RSHIFT.");
+                            CommandManager.info("Keys: A-Z, 0-9, F1-F12, LMB/RMB/MMB, MOUSE4-MOUSE8.");
                         }
                         default -> {
                         }
