@@ -44,7 +44,9 @@ public final class MacroManager {
             if (!object.has("name") || !object.has("key") || !object.has("text")) continue;
             String name = object.get("name").getAsString().trim().toLowerCase(Locale.ROOT);
             String text = object.get("text").getAsString();
-            int key = object.get("key").getAsInt();
+            JsonElement keyElement = object.get("key");
+            int key = keyElement.isJsonPrimitive() && keyElement.getAsJsonPrimitive().isString()
+                    ? parseKey(keyElement.getAsString()) : keyElement.getAsInt();
             if (validName(name) && validKey(key) && validText(text)) {
                 loaded.add(new Binding(name, key, text));
             }
@@ -194,7 +196,11 @@ public final class MacroManager {
         for (Binding binding : bindings) {
             JsonObject object = new JsonObject();
             object.addProperty("name", binding.name);
-            object.addProperty("key", binding.key);
+            if (com.necrozd.client.core.KeySetting.isMouseKey(binding.key)) {
+                object.addProperty("key", keyName(binding.key));
+            } else {
+                object.addProperty("key", binding.key);
+            }
             object.addProperty("text", binding.text);
             array.add(object);
         }
