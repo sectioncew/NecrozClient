@@ -30,7 +30,7 @@ public final class TrajectoriesModule extends com.necrozd.client.core.Module{
   }
   ItemStack crossbow=c.player.getMainHandStack().isOf(Items.CROSSBOW)?c.player.getMainHandStack():c.player.getOffHandStack();
   if(crossbow.isOf(Items.CROSSBOW)&&CrossbowItem.isCharged(crossbow)){
-   int multi=EnchantmentHelper.getLevel(c.world.getRegistryManager().get(RegistryKeys.ENCHANTMENT).getEntry(Enchantments.MULTISHOT),crossbow);
+   int multi=EnchantmentHelper.getLevel(c.world.getRegistryManager().getOrThrow(RegistryKeys.ENCHANTMENT).getEntry(Enchantments.MULTISHOT),crossbow);
    drawPreview(c,camera,e,out,0.0D,3.15D,0xFF75D6FF);
    if(multi>0){drawPreview(c,camera,e,out,-10.0D,3.15D,0xFF75D6FF);drawPreview(c,camera,e,out,10.0D,3.15D,0xFF75D6FF);}
   }
