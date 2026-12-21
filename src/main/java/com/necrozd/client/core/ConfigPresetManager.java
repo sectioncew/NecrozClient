@@ -3,15 +3,18 @@ package com.necrozd.client.core;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.neural.NeuralCombatEngine;
 
-/** Applies curated module presets without disk I/O or a client restart. */
+import java.util.Locale;
+
+/** Applies curated server and play-style profiles without disk I/O or a client restart. */
 public final class ConfigPresetManager {
     private ConfigPresetManager() {}
 
     public static boolean apply(String rawName) {
         if (rawName == null) return false;
-        String name = rawName.toLowerCase(java.util.Locale.ROOT);
-        if (!name.equals("legit") && !name.equals("pvp")
-                && !name.equals("blatant") && !name.equals("default")) return false;
+        String name = rawName.toLowerCase(Locale.ROOT);
+        if (!name.equals("legit") && !name.equals("pvp") && !name.equals("blatant")
+                && !name.equals("default") && !name.equals("funtime")
+                && !name.equals("spookytime") && !name.equals("holyworld")) return false;
 
         if ("default".equals(name)) {
             for (Module module : NecrozDLCClient.MODULES.all()) module.resetToDefaultState();
@@ -24,8 +27,7 @@ public final class ConfigPresetManager {
         set("auto_sprint", true);
         set("auto_totem", true);
         set("auto_potion", true);
-        set("safe_walk", true);
-        set("elytra_boost", "legit".equals(name));
+        set("server_items", true);
         set("hitboxes", false);
         set("aim_assist", false);
         set("trigger_bot", false);
@@ -33,23 +35,49 @@ public final class ConfigPresetManager {
         set("speed", false);
         set("fly", false);
 
-        if ("legit".equals(name)) {
-            number("hitboxes", "size", 0.02D);
-            NeuralCombatEngine.applyPreset("legit");
-        } else if ("pvp".equals(name)) {
-            set("hitboxes", true);
-            set("aim_assist", true);
-            set("trigger_bot", true);
-            number("hitboxes", "size", 0.05D);
-            NeuralCombatEngine.applyPreset("pvp");
-        } else {
-            set("hitboxes", true);
-            set("aim_assist", true);
-            set("trigger_bot", true);
-            set("neuro_aura", true);
-            set("speed", true);
-            number("hitboxes", "size", 0.15D);
-            NeuralCombatEngine.applyPreset("blatant");
+        switch (name) {
+            case "funtime" -> {
+                set("safe_walk", true);
+                set("elytra_boost", false);
+                set("flag_detector", true);
+                number("server_items", "delay", 1.0D);
+                NeuralCombatEngine.applyPreset("legit");
+            }
+            case "spookytime" -> {
+                set("safe_walk", false);
+                set("neuro_aura", true);
+                set("auto_totem", true);
+                NeuralCombatEngine.applyPreset("legit");
+            }
+            case "holyworld" -> {
+                set("safe_walk", true);
+                set("elytra_boost", true);
+                set("auto_totem", true);
+                NeuralCombatEngine.applyPreset("pvp");
+            }
+            case "legit" -> {
+                set("safe_walk", true);
+                set("elytra_boost", true);
+                number("hitboxes", "size", 0.02D);
+                NeuralCombatEngine.applyPreset("legit");
+            }
+            case "pvp" -> {
+                set("hitboxes", true);
+                set("aim_assist", true);
+                set("trigger_bot", true);
+                number("hitboxes", "size", 0.05D);
+                NeuralCombatEngine.applyPreset("pvp");
+            }
+            case "blatant" -> {
+                set("hitboxes", true);
+                set("aim_assist", true);
+                set("trigger_bot", true);
+                set("neuro_aura", true);
+                set("speed", true);
+                number("hitboxes", "size", 0.15D);
+                NeuralCombatEngine.applyPreset("blatant");
+            }
+            default -> { return false; }
         }
         ConfigManager.markDirty();
         return true;
