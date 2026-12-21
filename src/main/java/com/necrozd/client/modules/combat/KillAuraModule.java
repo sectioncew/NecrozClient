@@ -67,10 +67,7 @@ public final class KillAuraModule extends Module {
             "movement_fix", "MoveFix", "Коррекция движения", "Synchronize keyboard movement with server yaw.",
             "Синхронизация WASD с серверным yaw.", 0, "Strict", "Silent", "Off"));
     private final BooleanSetting monsters = add(new BooleanSetting(
-            "monsters", "Target Monsters", "Монстры", "Attack hostile mobs.", "Атаковать мобов.", true));
-    private final BooleanSetting requireLos = add(new BooleanSetting(
-            "require_los", "Require Line of Sight", "Требовать видимость",
-            "Never attack or track through blocks.", "Не работать сквозь блоки.", true));
+            "monsters", "HostileMobs", "Враждебные мобы", "Attack hostile mobs.", "Атаковать враждебных мобов.", true));
     private final BooleanSetting onlyCrits = add(new BooleanSetting(
             "only_crits", "Only Crits", "Только криты", "Attack only during a falling critical window.",
             "Атаковать исключительно в фазе падения.", false));
@@ -114,9 +111,6 @@ public final class KillAuraModule extends Module {
     private final BooleanSetting antiBot = add(new BooleanSetting(
             "anti_bot", "AntiBot", "Антибот", "Ignore tab-list absent and marked bot players.",
             "Игнорировать игроков без записи в табе и отмеченных как боты.", true));
-    private int sprintResetStage;
-    private boolean restoreSprintAfterAttack;
-
 
     private LivingEntity target;
     private int targetAge;
@@ -158,11 +152,6 @@ public final class KillAuraModule extends Module {
             return;
         }
 
-        if (sprintResetStage == 2) {
-            if (restoreSprintAfterAttack && canRestoreSprint(client)) client.player.setSprinting(true);
-            restoreSprintAfterAttack = false;
-            sprintResetStage = 0;
-        }
         RotationManager.setMovementFixMode(movementFix.get());
         LivingEntity found = findTarget(client);
         if (found != target) {
@@ -194,7 +183,10 @@ public final class KillAuraModule extends Module {
     // ---------- aiming (R3, R5, R6) ----------
 
     private void aimStep(MinecraftClient client) {
-        if (rotationMode.is("None")) return;
+        if (rotationMode.is("None")) {
+            RotationManager.clearTarget();
+            return;
+        }
         Vec3d delta = currentAimPoint().subtract(client.player.getEyePos());
         double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
         float dstYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0D);
@@ -269,7 +261,23 @@ public final class KillAuraModule extends Module {
         double y = aimPoint.is("Head") ? box.maxY - 0.12D
                 : aimPoint.is("Chest") ? box.minY + box.getLengthY() * 0.68D
                 : MathHelper.clamp(eye.y, box.minY + 0.05D, box.maxY - 0.05D);
+        if (aimPoint.is("Smart")) {
+            Vec3d point = new Vec3d(x, y, z);
+            if (clientWorldBlocked(eye, point)) {
+                double chestY = box.minY + box.getLengthY() * 0.62D;
+                Vec3d chest = new Vec3d(x, chestY, z);
+                if (!clientWorldBlocked(eye, chest)) return chest;
+                Vec3d head = new Vec3d(x, box.maxY - 0.10D, z);
+                if (!clientWorldBlocked(eye, head)) return head;
+            }
+        }
         return new Vec3d(x, y, z);
+    }
+
+    private boolean clientWorldBlocked(Vec3d from, Vec3d to) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        return client.world.raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE, client.player)).getType() != HitResult.Type.MISS;
     }
 
     // ---------- attacking (R1, R4, R5, R7) ----------
@@ -332,6 +340,7 @@ public final class KillAuraModule extends Module {
         if (shieldHand != null && client.options.useKey.isPressed()) {
             client.interactionManager.interactItem(client.player, shieldHand);
         }
+        if (rotationMode.is("Snap")) RotationManager.clearTarget();
         scheduleNextClick();
     }
 
@@ -467,9 +476,6 @@ public final class KillAuraModule extends Module {
 
     private void resetState() {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (restoreSprintAfterAttack && canRestoreSprint(client)) client.player.setSprinting(true);
-        sprintResetStage = 0;
-        restoreSprintAfterAttack = false;
         target = null;
         targetAge = 0;
         nextClickNanos = 0L;

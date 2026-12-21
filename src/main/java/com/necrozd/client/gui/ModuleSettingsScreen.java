@@ -183,6 +183,13 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
             int valueX = controlRight - 76;
             HudDraw.panel(context, valueX, rowY + 2, 70, 12, 78);
             HudDraw.text(context, shown, valueX + 4, rowY + 4, theme.accentFrom, false);
+            int trackX = panelX + 8, trackW = Math.max(12, panelWidth - 100), trackY = rowY + 15;
+            context.fill(trackX, trackY, trackX + trackW, trackY + 2, HudDraw.alpha(theme.textDim, 100));
+            int left = (int) Math.round(pair.getMinFraction() * trackW);
+            int right = (int) Math.round(pair.getMaxFraction() * trackW);
+            context.fill(trackX + left, trackY, trackX + right, trackY + 2, HudDraw.alpha(theme.accentFrom, 220));
+            context.fill(trackX + left - 1, trackY - 1, trackX + left + 2, trackY + 3, theme.text);
+            context.fill(trackX + right - 1, trackY - 1, trackX + right + 2, trackY + 3, theme.text);
         } else if (setting instanceof ModeSetting modeSetting) {
             String mode = modeSetting.get();
             int width = Math.min(90, HudDraw.textWidth(mode) + 12);
@@ -231,7 +238,7 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
             return true;
         }
 
-        List<Setting> settings = module.getSettings();
+        List<Setting> settings = module.getSettings().stream().filter(Setting::isVisible).toList();
         int visibleRows = Math.max(1, listHeight / ROW_HEIGHT);
         int rowY = listY;
         for (int index = scroll; index < settings.size() && index < scroll + visibleRows; index++) {
