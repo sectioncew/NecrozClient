@@ -4,6 +4,7 @@ import com.necrozd.client.core.KeySetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.util.Notifications;
+import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -50,6 +51,10 @@ public final class ServerItemsModule extends Module {
 
         if (pendingSlot >= 0) {
             if (client.player.age >= useAtAge) {
+                if (!InventoryActionGuard.tryAcquire(client)) {
+                    useAtAge = client.player.age + 1;
+                    return;
+                }
                 if (client.player.getInventory().selectedSlot == pendingSlot) {
                     client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
                 }
