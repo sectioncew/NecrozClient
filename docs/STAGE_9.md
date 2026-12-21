@@ -15,7 +15,7 @@
 
 ### Persistence and Panic
 - `MemoryOnly` is a toggle module. While active, module configuration, named profiles, and UI preferences remain in RAM; SafeFiles rejects disk reads/writes and profile operations use an in-memory map. Disabling the mode flushes pending state through atomic writes.
-- Panic disables active modules, clears StorageESP and Trajectories caches, resets RotationManager/GpsManager and related client state, closes ClickGUI/HUD Editor, and blocks module binds until recovery.
+- Panic activates from F12 or `.panic` / `.unload`, disables active modules, clears StorageESP and Trajectories caches, resets RotationManager/GpsManager and related client state, closes ClickGUI/HUD Editor, and blocks module binds until F12 recovery.
 
 ### Render hot path
 - JumpCircles precomputes its 48-segment sine/cosine ring table once at class initialization and uses that table in the render loop.
