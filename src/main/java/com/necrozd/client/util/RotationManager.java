@@ -212,17 +212,28 @@ public final class RotationManager {
         float yawDelta = MathHelper.wrapDegrees(destinationYaw - packetYaw);
         float pitchDelta = MathHelper.clamp(destinationPitch, -90.0F, 90.0F) - packetPitch;
         if ("Snap".equals(modeName)) {
-            packetYaw = destinationYaw;
-            packetPitch = MathHelper.clamp(destinationPitch, -90.0F, 90.0F);
+            packetYaw += quantizeMouseGrid(yawDelta);
+            packetPitch = MathHelper.clamp(packetPitch + quantizeMouseGrid(pitchDelta), -90.0F, 90.0F);
             return;
         }
         float maxStep = speed * 20.0F * deltaSeconds;
         float yawLimit = Math.max(maxStep,
                 MathHelper.clamp(Math.abs(yawDelta) * 8.0F * deltaSeconds, 0.0F, maxStep));
         float pitchLimit = Math.max(maxStep * 0.85F, Math.abs(pitchDelta) * 8.0F * deltaSeconds);
-        packetYaw += MathHelper.clamp(yawDelta, -yawLimit, yawLimit);
-        packetPitch = MathHelper.clamp(packetPitch + MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit),
-                -90.0F, 90.0F);
+        packetYaw += quantizeMouseGrid(MathHelper.clamp(yawDelta, -yawLimit, yawLimit));
+        packetPitch = MathHelper.clamp(packetPitch
+                + quantizeMouseGrid(MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit)), -90.0F, 90.0F);
+    }
+
+    /** Quantizes packet rotations to the same angular quantum as vanilla mouse input. */
+    private static float quantizeMouseGrid(float angle) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.options == null) return angle;
+        double sensitivity = client.options.getMouseSensitivity().getValue();
+        double scaled = sensitivity * 0.6D + 0.2D;
+        float quantum = (float) (scaled * scaled * scaled * 8.0D * 0.15D);
+        if (!(quantum > 0.0F) || !Float.isFinite(quantum)) return angle;
+        return Math.round(angle / quantum) * quantum;
     }
 
     private static void step(float destinationYaw, float destinationPitch,

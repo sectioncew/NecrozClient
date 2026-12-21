@@ -107,6 +107,7 @@ public final class ClickGuiScreen extends Screen {
         visible.clear();
         String query = search.trim().toLowerCase(Locale.ROOT);
         for (Module module : NecrozDLCClient.MODULES.byCategory(category)) {
+            if ("flag_detector".equals(module.getId())) continue;
             if (query.isEmpty()
                     || module.getEnglishName().toLowerCase(Locale.ROOT).contains(query)
                     || module.getName().toLowerCase(Locale.ROOT).contains(query)
@@ -211,7 +212,7 @@ public final class ClickGuiScreen extends Screen {
             int enabled = 0;
             int total = 0;
             for (Module module : NecrozDLCClient.MODULES.all()) {
-                if (module.getCategory() != item) continue;
+                if (module.getCategory() != item || "flag_detector".equals(module.getId())) continue;
                 total++;
                 if (module.isEnabled()) enabled++;
             }

@@ -181,7 +181,7 @@ public final class ConfigProfilesManager {
             Map<String, JsonObject> moduleMap = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> entry : modulesElement.getAsJsonObject().entrySet()) {
                 if (entry.getValue().isJsonObject()) {
-                    moduleMap.put(entry.getKey(), entry.getValue().getAsJsonObject());
+                    moduleMap.put(canonicalModuleId(entry.getKey()), entry.getValue().getAsJsonObject());
                 }
             }
 
@@ -244,6 +244,14 @@ public final class ConfigProfilesManager {
         }
     }
 
+
+    /** Legacy combat module identifiers converge on the canonical KillAura profile entry. */
+    private static String canonicalModuleId(String id) {
+        return switch (id) {
+            case "neuro_aura", "aim_assist", "trigger_bot" -> "kill_aura";
+            default -> id;
+        };
+    }
 
     /** Human-readable profile summary; disk access occurs only on explicit .cfg info. */
     public static String info(String name, ModuleManager manager) {

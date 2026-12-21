@@ -1,5 +1,14 @@
 # Changelog
 
+## Stage 7.1B — Unified combat center and runtime cleanup
+
+- Consolidated NeuroAura, AimAssist and TriggerBot registration into the single kill_aura Combat module with Neural / Smooth / Snap / TriggerOnly rotation profiles and grouped rotation, combat and target controls.
+- Added Legit / Fast / Rage / Off sprint-reset modes and mapped Funtime, SpookyTime, HolyWorld, Legit, PvP, Blatant and Default presets to their configured sprint-reset behavior.
+- Added mouse-sensitivity GCD quantization to packet rotation deltas in RotationManager.
+- Preserved legacy combat IDs for JSON profile loading, module lookup and .bind; TargetTracker now exposes one shared combat target.
+- Hid FlagDetector from ClickGUI while retaining its internal correction/pause service and Panic reset lifecycle.
+- Updated the project feature summary and retained the existing UI, HUD, storage and multiplayer-first foundations.
+
 This changelog summarizes the repository milestones. It is a feature-level overview rather than an exhaustive list of every commit.
 
 ## Stage 5 — Combat and network synchronization

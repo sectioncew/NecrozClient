@@ -38,7 +38,7 @@ public final class FlagDetectorModule extends Module {
     public static boolean shouldPause(String id){
         if(System.currentTimeMillis()>=pauseUntil) return false;
         return switch(id){
-            case "neuro_aura","aim_assist","trigger_bot","speed","fly","elytra_boost","air_stuck" -> true;
+            case "kill_aura","speed","fly","elytra_boost","air_stuck" -> true;
             default -> false;
         };
     }

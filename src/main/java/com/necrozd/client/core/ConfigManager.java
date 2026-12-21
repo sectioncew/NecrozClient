@@ -109,6 +109,16 @@ public final class ConfigManager {
             if (modulesElement == null || !modulesElement.isJsonObject()) {
                 needsRewrite = true;
             }
+            if (!configuredModules.has("kill_aura")) {
+                for (String legacyId : new String[]{"neuro_aura", "aim_assist", "trigger_bot"}) {
+                    JsonElement legacy = configuredModules.get(legacyId);
+                    if (legacy != null && legacy.isJsonObject()) {
+                        configuredModules.add("kill_aura", legacy.deepCopy());
+                        needsRewrite = true;
+                        break;
+                    }
+                }
+            }
             for (Module module : manager.all()) {
                 JsonElement moduleElement = configuredModules.get(module.getId());
                 if (moduleElement == null || !moduleElement.isJsonObject()) continue;

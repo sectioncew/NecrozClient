@@ -10,6 +10,7 @@ import com.necrozd.client.util.TargetTracker;
 import com.necrozd.client.util.RotationManager;
 import com.necrozd.client.neural.NeuralCombatEngine;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
@@ -33,10 +34,10 @@ import java.util.concurrent.ThreadLocalRandom;
  * R4 attack validated against the ALREADY-sent rotation, R5 settle gate,
  * R6 human aim curve, R7 randomized clicks + misses, R8 target filters.
  */
-public final class NeuroAuraModule extends Module {
+public final class KillAuraModule extends Module {
 
     private final NumberSetting range = add(NumberSetting.ofDouble(
-            "range", "Range", "Дистанция",
+            "attack_range", "Attack Range", "Дистанция атаки",
             "Maximum attack distance (server limit is 3.0).",
             "Максимальная дистанция удара (лимит сервера 3.0).",
             2.9, 2.0, 3.0, 0.05, "m"));
@@ -77,6 +78,40 @@ public final class NeuroAuraModule extends Module {
     private final BooleanSetting humanMisses = add(new BooleanSetting(
             "human_misses", "Human Misses", "Человеческие промахи",
             "Sometimes swing without attacking.", "Иногда бить вхолостую.", true));
+    private final ModeSetting rotationMode = add(new ModeSetting(
+            "rotation_mode", "Rotation Mode", "Режим ротации",
+            "Select the combat rotation profile.", "Выбор профиля боевой ротации.",
+            0, "Neural", "Smooth", "Snap", "TriggerOnly"));
+    private final NumberSetting aimSpeedMin = add(NumberSetting.ofDouble(
+            "aim_speed_min", "Aim Speed Min", "Мин. скорость наведения",
+            "Minimum rotation speed.", "Минимальная скорость поворота.", 8.0, 1.0, 45.0, 1.0, "°"));
+    private final NumberSetting aimSpeedMax = add(NumberSetting.ofDouble(
+            "aim_speed_max", "Aim Speed Max", "Макс. скорость наведения",
+            "Maximum rotation speed.", "Максимальная скорость поворота.", 22.0, 1.0, 90.0, 1.0, "°"));
+    private final NumberSetting overshoot = add(NumberSetting.ofDouble(
+            "overshoot", "Overshoot", "Перелёт",
+            "Rotation overshoot factor.", "Коэффициент перелёта.", 0.0, 0.0, 2.0, 0.05, ""));
+    private final NumberSetting microJitter = add(NumberSetting.ofDouble(
+            "micro_jitter", "Micro-Jitter", "Микро-джиттер",
+            "Small rotation noise amplitude.", "Амплитуда микровариаций.", 0.0, 0.0, 2.0, 0.05, "°"));
+    private final NumberSetting rotateRange = add(NumberSetting.ofDouble(
+            "rotate_range", "Rotate Range", "Дистанция наведения",
+            "Maximum distance for target acquisition.", "Максимальная дистанция поиска цели.", 5.0, 1.0, 8.0, 0.1, "m"));
+    private final BooleanSetting smartFallCrits = add(new BooleanSetting(
+            "smart_fall_crits", "Smart Fall Crits", "Умные криты",
+            "Only attack during valid falling critical windows.", "Атаковать только в подходящее окно критического удара.", false));
+    private final ModeSetting sprintReset = add(new ModeSetting(
+            "sprint_reset", "Sprint Reset", "Сброс спринта",
+            "Sprint reset strategy before attacks.", "Режим сброса спринта перед атакой.",
+            0, "Legit", "Fast", "Rage", "Off"));
+    private final BooleanSetting mobs = add(new BooleanSetting(
+            "mobs", "Target Mobs", "Мобы", "Include hostile and passive mobs.", "Учитывать враждебных и мирных мобов.", true));
+    private final BooleanSetting throughWalls = add(new BooleanSetting(
+            "through_walls", "Through Walls", "Сквозь стены",
+            "Allow target selection through blocks.", "Разрешить выбор целей сквозь блоки.", false));
+    private int sprintResetStage;
+    private boolean restoreSprintAfterAttack;
+
 
     private LivingEntity target;
     private int targetAge;
@@ -91,8 +126,8 @@ public final class NeuroAuraModule extends Module {
     private float serverYaw;
     private float serverPitch;
 
-    public NeuroAuraModule() {
-        super("neuro_aura", "Neuro Aura", "Нейро-аура",
+    public KillAuraModule() {
+        super("kill_aura", "KillAura", "KillAura",
                 "Human-model combat aura for protected servers.",
                 "Боевая аура с человеческой моделью для серверов с античитом.",
                 ModuleCategory.COMBAT, false);
@@ -117,6 +152,11 @@ public final class NeuroAuraModule extends Module {
             return;
         }
 
+        if (sprintResetStage == 2) {
+            if (restoreSprintAfterAttack && canRestoreSprint(client)) client.player.setSprinting(true);
+            restoreSprintAfterAttack = false;
+            sprintResetStage = 0;
+        }
         RotationManager.setMovementFixMode(movementFix.get());
         LivingEntity found = findTarget(client);
         if (found != target) {
@@ -148,6 +188,7 @@ public final class NeuroAuraModule extends Module {
     // ---------- aiming (R3, R5, R6) ----------
 
     private void aimStep(MinecraftClient client) {
+        if (rotationMode.is("TriggerOnly")) return;
         Vec3d delta = currentAimPoint().subtract(client.player.getEyePos());
         double horizontal = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
         float dstYaw = (float) (Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0D);
@@ -168,7 +209,8 @@ public final class NeuroAuraModule extends Module {
         double step = aimSpeed.get();
         // Fitts-like ramp: slow start on a fresh acquisition, full speed later
         double errorMagnitude = Math.hypot(errYaw, errPitch);
-        double stiffness = NeuralCombatEngine.stiffness(targetAge, errorMagnitude);
+        double stiffness = rotationMode.is("Smooth") ? 0.18D
+                : NeuralCombatEngine.stiffness(targetAge, errorMagnitude);
         NeuralCombatEngine.observeError(errorMagnitude);
         velYaw += errYaw * stiffness - velYaw * NeuralCombatEngine.damping();
         velPitch += errPitch * (stiffness + 0.02D) - velPitch * (NeuralCombatEngine.damping() + 0.03D);
@@ -189,6 +231,13 @@ public final class NeuroAuraModule extends Module {
         float gcd = mouseStepDegrees(client);
         float stepYaw = quantize((float) velYaw, gcd);
         float stepPitch = quantize((float) velPitch, gcd);
+        if (rotationMode.is("Snap")) { stepYaw = errYaw; stepPitch = errPitch; }
+        if (microJitter.get() > 0.0D) {
+            float jitter = (float) microJitter.get();
+            stepYaw += (ThreadLocalRandom.current().nextFloat() - 0.5F) * jitter;
+            stepPitch += (ThreadLocalRandom.current().nextFloat() - 0.5F) * jitter;
+        }
+        if (rotationMode.is("TriggerOnly")) return;
         RotationManager.request(curYaw + stepYaw,
                 MathHelper.clamp(curPitch + stepPitch, -90.0F, 90.0F),
                 (float) step, true, "Smooth");
@@ -238,7 +287,9 @@ public final class NeuroAuraModule extends Module {
             double dist = client.player.getEyePos().distanceTo(serverHit.getPos());
             double cap = range.get() * (0.97D + ThreadLocalRandom.current().nextDouble() * 0.03D);
             if (dist <= cap) {
-                client.interactionManager.attackEntity(client.player, target);
+                if (smartFallCrits.get() && !canCritical(client)) return;
+                if (!prepareSprintReset(client)) return;
+                if (!attackWithSprintMode(client)) return;
                 client.player.swingHand(Hand.MAIN_HAND);
                 return;
             }
@@ -247,6 +298,64 @@ public final class NeuroAuraModule extends Module {
         if (humanMisses.get() && ThreadLocalRandom.current().nextInt(100) < 18) {
             client.player.swingHand(Hand.MAIN_HAND);
         }
+    }
+
+    private boolean prepareSprintReset(MinecraftClient client) {
+        if (sprintReset.is("Off") || !client.player.isSprinting()) return true;
+        if (sprintReset.is("Rage")) return true;
+        if (sprintResetStage == 0) {
+            restoreSprintAfterAttack = true;
+            if (sprintReset.is("Fast")) {
+                client.player.setSprinting(false);
+                client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
+                        client.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
+            } else {
+                client.player.setSprinting(false);
+            }
+            sprintResetStage = 1;
+            nextClickTick = nowTicks(client) + 1;
+            return false;
+        }
+        return sprintResetStage == 1;
+    }
+
+    private boolean attackWithSprintMode(MinecraftClient client) {
+        if (smartFallCrits.get() && !canCritical(client)) return false;
+        if (sprintReset.is("Rage") && client.player.isSprinting()) {
+            client.player.setSprinting(false);
+            client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
+                    client.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
+            client.interactionManager.attackEntity(client.player, target);
+            if (canRestoreSprint(client)) {
+                client.player.setSprinting(true);
+                client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
+                        client.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
+            }
+            return true;
+        }
+        client.interactionManager.attackEntity(client.player, target);
+        if (sprintReset.is("Fast") && restoreSprintAfterAttack && canRestoreSprint(client)) {
+            client.player.setSprinting(true);
+            client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
+                    client.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
+            sprintResetStage = 0;
+            restoreSprintAfterAttack = false;
+        } else if (sprintReset.is("Legit") && sprintResetStage == 1) {
+            sprintResetStage = 2;
+        }
+        return true;
+    }
+
+    private boolean canRestoreSprint(MinecraftClient client) {
+        return client != null && client.player != null && client.player.getHungerManager().getFoodLevel() > 6
+                && !client.player.isTouchingWater() && !client.player.horizontalCollision;
+    }
+
+    private boolean canCritical(MinecraftClient client) {
+        return client != null && client.player != null && !client.player.isOnGround()
+                && client.player.fallDistance > 0.0F && !client.player.isTouchingWater()
+                && !client.player.isInLava() && !client.player.isClimbing()
+                && !client.player.hasVehicle() && !client.player.isGliding();
     }
 
     private void scheduleNextClick() {
@@ -332,6 +441,10 @@ public final class NeuroAuraModule extends Module {
     }
 
     private void resetState() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (restoreSprintAfterAttack && canRestoreSprint(client)) client.player.setSprinting(true);
+        sprintResetStage = 0;
+        restoreSprintAfterAttack = false;
         target = null;
         targetAge = 0;
         nextClickTick = 0;

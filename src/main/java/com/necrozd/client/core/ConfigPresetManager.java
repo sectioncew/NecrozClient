@@ -37,9 +37,8 @@ public final class ConfigPresetManager {
         boolSetting("disabler", "polar", false);
         boolSetting("disabler", "sloth", false);
         set("hitboxes", false);
-        set("aim_assist", false);
-        set("trigger_bot", false);
-        set("neuro_aura", false);
+        set("kill_aura", false);
+        mode("kill_aura", "sprint_reset", "Legit");
         set("speed", false);
         set("fly", false);
 
@@ -50,11 +49,13 @@ public final class ConfigPresetManager {
                 set("disabler", true);
                 boolSetting("disabler", "grim", true);
                 boolSetting("disabler", "matrix", true);
+                mode("kill_aura", "sprint_reset", "Legit");
                 NeuralCombatEngine.applyPreset("legit");
             }
             case "spookytime" -> {
                 set("safe_walk", false);
-                set("neuro_aura", true);
+                set("kill_aura", true);
+                mode("kill_aura", "sprint_reset", "Legit");
                 set("auto_totem", true);
                 set("disabler", true);
                 boolSetting("disabler", "sloth", true);
@@ -66,26 +67,27 @@ public final class ConfigPresetManager {
                 set("auto_totem", true);
                 set("disabler", true);
                 boolSetting("disabler", "polar", true);
+                mode("kill_aura", "sprint_reset", "Fast");
                 NeuralCombatEngine.applyPreset("pvp");
             }
             case "legit" -> {
                 set("safe_walk", true);
                 set("elytra_boost", true);
                 number("hitboxes", "size", 0.02D);
+                mode("kill_aura", "sprint_reset", "Legit");
                 NeuralCombatEngine.applyPreset("legit");
             }
             case "pvp" -> {
                 set("hitboxes", true);
-                set("aim_assist", true);
-                set("trigger_bot", true);
+                set("kill_aura", true);
+                mode("kill_aura", "sprint_reset", "Fast");
                 number("hitboxes", "size", 0.05D);
                 NeuralCombatEngine.applyPreset("pvp");
             }
             case "blatant" -> {
                 set("hitboxes", true);
-                set("aim_assist", true);
-                set("trigger_bot", true);
-                set("neuro_aura", true);
+                set("kill_aura", true);
+                mode("kill_aura", "sprint_reset", "Rage");
                 set("speed", true);
                 number("hitboxes", "size", 0.15D);
                 NeuralCombatEngine.applyPreset("blatant");
@@ -106,6 +108,13 @@ public final class ConfigPresetManager {
         if (module == null) return;
         Setting setting = module.getSetting(settingId);
         if (setting instanceof BooleanSetting bool) bool.set(value);
+    }
+
+    private static void mode(String moduleId, String settingId, String value) {
+        Module module = NecrozDLCClient.MODULES.byId(moduleId);
+        if (module == null) return;
+        Setting setting = module.getSetting(settingId);
+        if (setting instanceof ModeSetting mode) mode.set(value);
     }
 
     private static void number(String moduleId, String settingId, double value) {
