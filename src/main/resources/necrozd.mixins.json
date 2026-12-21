@@ -26,6 +26,7 @@
     "BackgroundRendererMixin",
     "GameRendererMixin",
     "PacketLoggerMixin",
+    "FlagDetectorPacketMixin",
     "GrimKeepAliveMixin"
   ],
   "injectors": {

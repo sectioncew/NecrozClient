@@ -3,6 +3,9 @@ package com.necrozd.client.util;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 
 /**
  * Coordinates automated inventory and item-use actions on the client tick.
@@ -13,6 +16,7 @@ public final class InventoryActionGuard {
     private static ClientPlayerEntity lastPlayer;
     private static ClientWorld lastWorld;
     private static int lastActionAge = Integer.MIN_VALUE;
+    private static int blockedActionAge = Integer.MIN_VALUE;
 
     private InventoryActionGuard() {
     }
@@ -34,12 +38,22 @@ public final class InventoryActionGuard {
             lastPlayer = player;
             lastWorld = client.world;
             lastActionAge = Integer.MIN_VALUE;
+            blockedActionAge = Integer.MIN_VALUE;
         }
-        if (lastActionAge == player.age) {
+        if (lastActionAge == player.age || blockedActionAge == player.age) {
             return false;
         }
         lastActionAge = player.age;
         return true;
+    }
+
+    /** Marks user/combat packets that must take precedence over automation in this tick. */
+    public static void recordPacket(Packet<?> packet) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || packet == null) return;
+        if (packet instanceof ClickSlotC2SPacket || packet instanceof PlayerInteractEntityC2SPacket) {
+            blockedActionAge = client.player.age;
+        }
     }
 
     /** Clears reservations after disconnects or world transitions. */
@@ -47,5 +61,6 @@ public final class InventoryActionGuard {
         lastPlayer = null;
         lastWorld = null;
         lastActionAge = Integer.MIN_VALUE;
+        blockedActionAge = Integer.MIN_VALUE;
     }
 }
