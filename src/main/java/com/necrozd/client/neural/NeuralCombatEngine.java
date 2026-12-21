@@ -57,7 +57,18 @@ public final class NeuralCombatEngine {
         ClientStorage.replaceNeural(model, true);
     }
 
-    public static void applyPreset(String preset) {\n        switch (preset) {\n            case "legit" -> { gain = 0.20D; damping = 0.52D; }\n            case "pvp" -> { gain = 0.28D; damping = 0.44D; }\n            case "blatant" -> { gain = 0.38D; damping = 0.30D; }\n            default -> { gain = DEFAULT_GAIN; damping = DEFAULT_DAMPING; }\n        }\n        errorAverage = 0.0D;\n        samples = 0L;\n    }\n\n    public static void reset() {
+    public static void applyPreset(String preset) {
+        switch (preset) {
+            case "legit" -> { gain = 0.20D; damping = 0.52D; }
+            case "pvp" -> { gain = 0.28D; damping = 0.44D; }
+            case "blatant" -> { gain = 0.38D; damping = 0.30D; }
+            default -> { gain = DEFAULT_GAIN; damping = DEFAULT_DAMPING; }
+        }
+        errorAverage = 0.0D;
+        samples = 0L;
+    }
+
+    public static void reset() {
         gain = DEFAULT_GAIN;
         damping = DEFAULT_DAMPING;
         errorAverage = 0.0D;
