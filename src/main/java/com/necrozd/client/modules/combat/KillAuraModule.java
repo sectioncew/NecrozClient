@@ -208,7 +208,8 @@ public final class KillAuraModule extends Module {
         double step = aimSpeed.get();
         // Fitts-like ramp: slow start on a fresh acquisition, full speed later
         double errorMagnitude = Math.hypot(errYaw, errPitch);
-        double stiffness = NeuralCombatEngine.stiffness(targetAge, errorMagnitude);
+        double stiffness = rotationMode.is("Smooth") ? 0.18D
+                : NeuralCombatEngine.stiffness(targetAge, errorMagnitude);
         NeuralCombatEngine.observeError(errorMagnitude);
         velYaw += errYaw * stiffness - velYaw * NeuralCombatEngine.damping();
         velPitch += errPitch * (stiffness + 0.02D) - velPitch * (NeuralCombatEngine.damping() + 0.03D);
@@ -308,8 +309,8 @@ public final class KillAuraModule extends Module {
         return sprintResetStage == 1;
     }
 
-    private void attackWithSprintMode(MinecraftClient client) {
-        if (smartFallCrits.get() && !canCritical(client)) return;
+    private boolean attackWithSprintMode(MinecraftClient client) {
+        if (smartFallCrits.get() && !canCritical(client)) return false;
         if (sprintReset.is("Rage") && client.player.isSprinting()) {
             client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
                     client.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
@@ -318,7 +319,7 @@ public final class KillAuraModule extends Module {
                 client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
                         client.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
             }
-            return;
+            return true;
         }
         client.interactionManager.attackEntity(client.player, target);
         if (sprintReset.is("Fast") && restoreSprintAfterAttack && canRestoreSprint(client)) {
@@ -330,6 +331,7 @@ public final class KillAuraModule extends Module {
         } else if (sprintReset.is("Legit") && sprintResetStage == 1) {
             sprintResetStage = 2;
         }
+        return true;
     }
 
     private boolean canRestoreSprint(MinecraftClient client) {
