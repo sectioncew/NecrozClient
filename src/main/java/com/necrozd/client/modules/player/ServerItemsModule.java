@@ -104,7 +104,7 @@ public final class ServerItemsModule extends Module {
                     "Порог здоровья для защитного применения.", 8.0, 1.0, 20.0, 0.5, " HP"));
             enemyDistances[i] = add(NumberSetting.ofDouble("distance_" + itemIds[i], itemNames[i] + " Enemy Distance",
                     itemNamesRu[i] + ": дистанция врага", "Maximum enemy distance for automatic use.",
-                    "Максимальная дистанция врага для авто-применения.", 4.5, 1.0, 12.0, 0.5, "m"));
+                    "Максимальная дистанция врага для авто-применения.", i == DUST ? 9.0 : 4.5, 1.0, 12.0, 0.5, "m"));
             cooldowns[i] = add(NumberSetting.ofInt("cooldown_" + itemIds[i], itemNames[i] + " Cooldown",
                     itemNamesRu[i] + ": кулдаун", "Minimum time between automatic uses.",
                     "Минимальный интервал между авто-применениями.", 1500, 250, 10000, "ms"));
@@ -274,11 +274,14 @@ public final class ServerItemsModule extends Module {
                     if (dot > 0.02D && ready(TRAPKA, player.age)) return TRAPKA;
                 }
                 if (player.getHealth() <= hpThresholds[PLAST].get() && ready(PLAST, player.age)) return PLAST;
-                if (hurt && healthDrop && nearest <= 20.25D
-                        && player.getHealth() <= hpThresholds[DISORIENT].get()) {
-                    if (ready(DISORIENT, player.age)) return DISORIENT;
-                    if (ready(FIRE, player.age)) return FIRE;
-                }
+                if (hurt && healthDrop && nearest <= Math.min(20.25D,
+                        enemyDistances[DISORIENT].get() * enemyDistances[DISORIENT].get())
+                        && player.getHealth() <= hpThresholds[DISORIENT].get()
+                        && ready(DISORIENT, player.age)) return DISORIENT;
+                if (hurt && healthDrop && nearest <= Math.min(20.25D,
+                        enemyDistances[FIRE].get() * enemyDistances[FIRE].get())
+                        && player.getHealth() <= hpThresholds[FIRE].get()
+                        && ready(FIRE, player.age)) return FIRE;
                 boolean debuffed = player.hasStatusEffect(StatusEffects.SLOWNESS)
                         || player.hasStatusEffect(StatusEffects.WEAKNESS)
                         || player.hasStatusEffect(StatusEffects.POISON)
