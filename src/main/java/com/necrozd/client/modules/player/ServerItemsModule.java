@@ -73,7 +73,7 @@ public final class ServerItemsModule extends Module {
     private void queueUse(MinecraftClient client, int kind) {
         int slot = findItem(client, kind);
         if (slot < 0) {
-            Notifications.warnOnce("server-item-" + kind, "Server item not found in hotbar");
+            Notifications.show("Server Items", "Matching item not found in hotbar", Notifications.Kind.WARN);
             return;
         }
         restoreSlot = client.player.getInventory().selectedSlot;
