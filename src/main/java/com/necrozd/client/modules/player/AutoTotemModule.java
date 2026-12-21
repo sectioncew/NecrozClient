@@ -127,8 +127,8 @@ public final class AutoTotemModule extends Module {
             boolean offhandAvailable = offhand.isEmpty() || offhand.isOf(Items.TOTEM_OF_UNDYING);
             boolean sourceMatches = previousOffhand.isEmpty()
                     ? source.isEmpty() : source.getItem() == previousOffhand.getItem();
-            if (offhandAvailable && sourceMatches && !offhand.equals(source)
-                    && InventoryActionGuard.tryAcquire(client)) {
+            if (offhandAvailable && sourceMatches && !offhand.equals(source)) {
+                if (!InventoryActionGuard.tryAcquire(client)) return;
                 client.interactionManager.clickSlot(handler.syncId, OFFHAND_CONTAINER_SLOT,
                         sourceHotbarSlot, SlotActionType.SWAP, player);
             }
