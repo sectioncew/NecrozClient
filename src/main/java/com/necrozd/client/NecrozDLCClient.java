@@ -269,6 +269,9 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.combat.HitBoxesModule());
         MODULES.register(new com.necrozd.client.modules.combat.KillAuraModule());
         MODULES.register(new com.necrozd.client.modules.combat.WindMaceComboModule());
+        MODULES.register(new com.necrozd.client.modules.combat.MaceSwapModule());
+        MODULES.register(new com.necrozd.client.modules.combat.CriticalsModule());
+        MODULES.register(new com.necrozd.client.modules.combat.TargetStrafeModule());
 
         // Movement
         MODULES.register(new com.necrozd.client.modules.movement.AutoSprintModule());
@@ -291,6 +294,8 @@ public final class NecrozDLCClient implements ClientModInitializer {
         MODULES.register(new com.necrozd.client.modules.player.AutoArmorModule());
         MODULES.register(new com.necrozd.client.modules.player.AutoToolModule());
         MODULES.register(new com.necrozd.client.modules.player.ChestStealerModule());
+        MODULES.register(new com.necrozd.client.modules.player.AutoExpModule());
+        MODULES.register(new com.necrozd.client.modules.player.ItemScrollerModule());
         MODULES.register(new com.necrozd.client.modules.player.FastPlaceModule());
         MODULES.register(new com.necrozd.client.modules.player.MiddleClickPearlModule());
         MODULES.register(new com.necrozd.client.modules.player.MiddleClickFriendModule());
