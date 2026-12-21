@@ -68,7 +68,8 @@ public final class KeySetting extends Setting {
     @Override public void reset() { setKeyCode(defaultKey); }
     @Override
     public JsonElement write() {
-        return new JsonPrimitive(isMouseKey(keyCode) ? getKeyName() : keyCode);
+        if (isMouseKey(keyCode)) return new JsonPrimitive(getKeyName());
+        return new JsonPrimitive(keyCode);
     }
 
     @Override
