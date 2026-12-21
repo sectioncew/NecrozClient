@@ -143,7 +143,7 @@ public final class ServerItemsModule extends Module {
             }
             return;
         }
-        if (!mode.is("Normal") && autoItems[DUST].get() && autoDust.get() && (lastDustAttemptAge==Integer.MIN_VALUE || player.age-lastDustAttemptAge>=Math.max(1, cooldowns[DUST].getInt()/50))
+        if (!mode.is("Normal") && autoItems[DUST].get() && (lastDustAttemptAge==Integer.MIN_VALUE || player.age-lastDustAttemptAge>=Math.max(1, cooldowns[DUST].getInt()/50))
                 && hasInvisiblePlayerNearby(client)) {
             lastDustAttemptAge=player.age; queueUse(client,DUST); if (phase!=0) return;
         }
