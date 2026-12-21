@@ -1,7 +1,7 @@
 package com.necrozd.client.modules.render;
-import com.necrozd.client.core.*;import com.necrozd.client.modules.misc.PanicModule;import net.minecraft.block.entity.BlockEntity;import net.minecraft.client.MinecraftClient;import net.minecraft.client.render.*;import net.minecraft.client.util.math.MatrixStack;import net.minecraft.util.math.*;import net.minecraft.world.chunk.*;
+import com.necrozd.client.core.BooleanSetting;import com.necrozd.client.core.NumberSetting;import com.necrozd.client.core.ModuleCategory;import com.necrozd.client.modules.misc.PanicModule;import net.minecraft.block.entity.BlockEntity;import net.minecraft.client.MinecraftClient;import net.minecraft.client.render.*;import net.minecraft.client.util.math.MatrixStack;import net.minecraft.util.math.*;import net.minecraft.world.chunk.*;
 /** Loaded-chunk storage scanner using fixed primitive result buffers. */
-public final class StorageEspModule extends Module{
+public final class StorageEspModule extends com.necrozd.client.core.Module{
  private static final int CAP=4096;private static final int[] X=new int[CAP],Y=new int[CAP],Z=new int[CAP];private static final byte[] K=new byte[CAP];private static final BlockPos.Mutable POS=new BlockPos.Mutable();private static int count,age,listRevision=-1;private static volatile boolean active,antiFake=true;private static volatile float range=48;
  private final NumberSetting r=add(NumberSetting.ofInt("range","Range","Дальность","Scan range.","Дальность сканирования.",48,16,96,"m"));private final BooleanSetting f=add(new BooleanSetting("anti_fake","Anti-Fake Filter","Анти-фейк фильтр","Reject fully enclosed blocks.","Отсеивать замурованные блоки.",true));
  public StorageEspModule(){super("storage_esp","Storage ESP","Поиск хранилищ","Highlights loaded storage and configured blocks.","Подсвечивает хранилища и выбранные блоки.",ModuleCategory.RENDER,false);}

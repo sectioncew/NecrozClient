@@ -1,7 +1,7 @@
 package com.necrozd.client.modules.render;
-import com.necrozd.client.core.*;import com.necrozd.client.modules.misc.PanicModule;import net.minecraft.client.MinecraftClient;import net.minecraft.client.render.*;import net.minecraft.client.util.math.MatrixStack;import net.minecraft.entity.*;import net.minecraft.entity.projectile.ProjectileEntity;import net.minecraft.util.math.*;
+import com.necrozd.client.core.BooleanSetting;import com.necrozd.client.core.NumberSetting;import com.necrozd.client.core.ModuleCategory;import com.necrozd.client.modules.misc.PanicModule;import net.minecraft.client.MinecraftClient;import net.minecraft.client.render.*;import net.minecraft.client.util.math.MatrixStack;import net.minecraft.entity.*;import net.minecraft.entity.projectile.ProjectileEntity;import net.minecraft.util.math.*;
 /** Predicts active projectile paths and their first solid-block impact. */
-public final class TrajectoriesModule extends Module{
+public final class TrajectoriesModule extends com.necrozd.client.core.Module{
  private static volatile boolean active,outline=true;private static volatile float windRadius=3;private static final int STEPS=80;private static final double STEP=.25;private static final BlockPos.Mutable POS=new BlockPos.Mutable();
  private final BooleanSetting target=add(new BooleanSetting("target_outline","Target Outline","Обводка цели","Show impact marker.","Показывать маркер попадания.",true));private final NumberSetting radius=add(NumberSetting.ofDouble("wind_radius","Wind Charge Radius","Радиус Wind Charge","Impact radius.","Радиус воздействия.",3,1,8,.5,"m"));
  public TrajectoriesModule(){super("trajectories","Trajectories","Траектории","Predicts active projectile flight paths.","Предсказывает траектории летящих снарядов.",ModuleCategory.RENDER,false);}
