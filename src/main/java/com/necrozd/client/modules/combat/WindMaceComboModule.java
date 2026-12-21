@@ -80,13 +80,13 @@ public final class WindMaceComboModule extends Module {
             select(client, windSlot);
             RotationManager.request(client.player.getYaw(), (float) silentPitch.get(),
                     180.0F, true, "Snap");
-            client.player.jump();
             stage = 1;
             stageAge = client.player.age;
             return;
         }
         if (stage == 1 && client.player.age > stageAge) {
             if (!InventoryActionGuard.tryAcquire(client)) return;
+            client.player.jump();
             if (client.player.getInventory().selectedSlot == windSlot) {
                 float cameraPitch = client.player.getPitch();
                 client.player.setPitch((float) silentPitch.get());
@@ -157,7 +157,8 @@ public final class WindMaceComboModule extends Module {
     }
 
     private void reset(MinecraftClient client) {
-        if (client != null && client.player != null && returnWeapon.get() && restoreSlot >= 0)
+        if (client != null && client.player != null && !PanicModule.isPanicking()
+                && returnWeapon.get() && restoreSlot >= 0)
             select(client, restoreSlot);
         RotationManager.clearTarget();
         stage = 0;
