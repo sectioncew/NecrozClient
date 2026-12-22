@@ -140,6 +140,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MODULES.shutdownAll();
+            if (PanicModule.isPanicking()) return;
             ConfigManager.flush(true);
             ClientPreferences.get().flush(true);
             if (!ConfigManager.isMemoryOnly()) ConfigProfilesManager.flushMemoryProfiles();

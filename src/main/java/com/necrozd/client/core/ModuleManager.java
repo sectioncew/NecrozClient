@@ -232,6 +232,13 @@ public final class ModuleManager {
         List<Module> snapshot = allView;
         for (int i = snapshot.size() - 1; i >= 0; i--) {
             Module module = snapshot.get(i);
+            if (module instanceof com.necrozd.client.modules.misc.PanicModule) {
+                try { module.onShutdown(); }
+                catch (Exception e) {
+                    NecrozDLCClient.LOGGER.error("[necrozd] Panic module failed during shutdown", e);
+                }
+                continue;
+            }
             try {
                 if (module.isEnabled()) module.setEnabled(false);
             } catch (Exception e) {

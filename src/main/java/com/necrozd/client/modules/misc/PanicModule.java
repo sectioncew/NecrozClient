@@ -131,8 +131,9 @@ public final class PanicModule extends Module {
 
     @Override
     public void onShutdown() {
-        if (isEnabled()) setEnabled(false);
-        else panicking = false;
+        // Preserve the panic latch through process shutdown. Calling onDisable here
+        // would reload cleared sensitive state and could cause shutdown persistence.
+        if (panicking) recoveryKeyWasPressed = false;
     }
 
     private void deactivate() {
