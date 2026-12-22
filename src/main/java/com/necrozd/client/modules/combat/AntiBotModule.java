@@ -22,6 +22,7 @@ public final class AntiBotModule extends Module {
     private static volatile boolean checkTab = true;
     private static volatile boolean checkPing = true;
     private static volatile boolean checkInvisible;
+    private static volatile boolean checkEquipment;
     private static volatile boolean checkSpeed = true;
     private static volatile int suspiciousPing;
     private static volatile double maxSpeedPerTick = 3.0D;
@@ -55,6 +56,10 @@ public final class AntiBotModule extends Module {
     private final BooleanSetting invisibleCheck = add(new BooleanSetting(
             "invisible_check", "Invisible Check", "Проверка невидимости",
             "Optionally exclude invisible player-shaped entities.", "При необходимости исключать невидимые сущности игроков.", false));
+    private final BooleanSetting equipmentCheck = add(new BooleanSetting(
+            "equipment_check", "Equipment Check", "Проверка экипировки",
+            "Optionally flag empty-handed, unarmored player-shaped entities.",
+            "При необходимости фильтровать сущности без брони и предметов.", false));
     private final BooleanSetting speedCheck = add(new BooleanSetting(
             "speed_check", "Speed Check", "Проверка скорости",
             "Treat implausibly fast player movement as NPC behavior.", "Считать неправдоподобно быстрое движение признаком NPC.", true));
@@ -113,6 +118,7 @@ public final class AntiBotModule extends Module {
         checkPing = pingCheck.get();
         suspiciousPing = pingLimit.getInt();
         checkInvisible = invisibleCheck.get();
+        checkEquipment = equipmentCheck.get();
         checkSpeed = speedCheck.get();
         maxSpeedPerTick = speedLimit.get();
     }
@@ -136,6 +142,8 @@ public final class AntiBotModule extends Module {
         if (checkPing && entry != null
                 && (entry.getLatency() < 0 || (suspiciousPing > 0 && entry.getLatency() <= suspiciousPing))) return true;
         if (checkInvisible && player.isInvisible()) return true;
+        if (checkEquipment && player.getArmor() == 0
+                && player.getMainHandStack().isEmpty() && player.getOffHandStack().isEmpty()) return true;
         return checkSpeed && SUSPICIOUS_SPEED.contains(uuid);
     }
 }
