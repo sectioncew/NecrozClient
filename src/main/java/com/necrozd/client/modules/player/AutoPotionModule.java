@@ -48,6 +48,7 @@ public final class AutoPotionModule extends Module {
             cooldown--;
             return;
         }
+        if (pauseMoving.get() && client.player.getVelocity().horizontalLengthSquared() > 0.0025D) return;
         int slot = findEligiblePotion(client);
         if (slot < 0 || !InventoryActionGuard.tryAcquire(client)) return;
 
