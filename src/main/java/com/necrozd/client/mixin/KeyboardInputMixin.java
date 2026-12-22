@@ -22,6 +22,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KeyboardInputMixin {
 
     @Shadow @Final private GameOptions settings;
+    @Shadow private boolean jumping;
+    @Shadow private boolean sneaking;
 
     @Unique private boolean necrozd$restoreKeys;
     @Unique private boolean necrozd$forward;
@@ -90,14 +92,8 @@ public abstract class KeyboardInputMixin {
         net.minecraft.client.input.Input input = (net.minecraft.client.input.Input) (Object) this;
         input.movementForward = 0.0F;
         input.movementSideways = 0.0F;
-        input.pressingForward = false;
-        input.pressingBack = false;
-        input.pressingLeft = false;
-        input.pressingRight = false;
-        input.pressingJump = false;
-        input.pressingSneak = false;
-        input.jumping = false;
-        input.sneaking = false;
+        jumping = false;
+        sneaking = false;
     }
 
     @Unique
