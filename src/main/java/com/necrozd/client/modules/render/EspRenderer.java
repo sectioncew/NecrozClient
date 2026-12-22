@@ -37,7 +37,7 @@ public final class EspRenderer {
                 WallhackModule.render(client, ctx.matrixStack(), ctx.camera(), tickDelta);
                 BlockOverlayModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera());
                 StorageEspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera());
-                TrajectoriesModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera());
+                TrajectoriesModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
                 if (ctx.consumers() instanceof VertexConsumerProvider.Immediate immediate) {
                     immediate.draw(RenderLayer.getDebugFilledBox());
                     immediate.draw(RenderLayer.getLines());
