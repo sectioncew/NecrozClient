@@ -46,6 +46,7 @@ public final class ItemPhysicsModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return;
         sync();
         if (!active) return;
         long now = Util.getMeasuringTimeMs();

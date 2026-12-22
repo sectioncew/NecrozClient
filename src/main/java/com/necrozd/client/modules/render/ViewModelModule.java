@@ -47,7 +47,8 @@ public final class ViewModelModule extends Module {
     public void onShutdown() { active = false; }
 
     @Override
-    public void onTick(MinecraftClient client) { sync(); }
+    public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return; sync(); }
 
     private void sync() {
         active = isEnabled();

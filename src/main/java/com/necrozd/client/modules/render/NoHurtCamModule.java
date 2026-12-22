@@ -57,6 +57,7 @@ public final class NoHurtCamModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return;
         if (client.options == null) {
             return;
         }

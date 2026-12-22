@@ -35,6 +35,7 @@ public final class NoRenderModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return;
         // Rendering changes are handled by lightweight mixins; no state to mutate here.
     }
 }
