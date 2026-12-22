@@ -68,6 +68,15 @@ public final class AutoTotemModule extends Module {
 
     @Override
     public void onDisable() {
+        resetState();
+    }
+
+    @Override
+    public void onWorldChange() {
+        resetState();
+    }
+
+    private void resetState() {
         actionDelay = 0;
         explosionScanCooldown = 0;
         explosionNearbyCached = false;
