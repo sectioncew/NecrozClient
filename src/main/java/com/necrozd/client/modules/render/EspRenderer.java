@@ -1,5 +1,7 @@
 package com.necrozd.client.modules.render;
 
+import com.necrozd.client.modules.misc.PanicModule;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -19,7 +21,7 @@ public final class EspRenderer {
                 return;
             }
             MinecraftClient client = MinecraftClient.getInstance();
-            if (client == null || client.player == null || client.world == null) return;
+            if (client == null || client.player == null || client.world == null || PanicModule.isPanicking()) return;
             float tickDelta = ctx.tickCounter() == null ? 0.0F : ctx.tickCounter().getTickDelta(false);
             RenderSystem.disableDepthTest();
             RenderSystem.depthMask(false);

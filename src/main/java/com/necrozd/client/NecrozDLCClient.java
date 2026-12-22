@@ -108,6 +108,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
             }
 
             handleInternalUiKeys(client);
+            if (PanicModule.isPanicking()) return;
             pollModuleKeyBindings(client);
             MacroManager.tick(client);
             SpectateManager.tick(client);
@@ -125,6 +126,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
                 (context, tickCounter) -> {
                     PerfSampler.INSTANCE.onFrame();
                     MinecraftClient client = MinecraftClient.getInstance();
+                    if (PanicModule.isPanicking()) return;
 
                     if (!(client.currentScreen instanceof ClickGuiScreen)) {
                         MODULES.renderAll(context, tickCounter);
