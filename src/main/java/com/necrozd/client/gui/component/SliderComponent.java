@@ -1,7 +1,7 @@
 package com.necrozd.client.gui.component;
 
 import com.necrozd.client.core.NumberSetting;
-import com.necrozd.client.gui.RenderUtil;
+import com.necrozd.client.gui.GuiRenderPipeline;
 import com.necrozd.client.util.Easing;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;

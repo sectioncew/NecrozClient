@@ -33,15 +33,15 @@ public final class Palette {
     private Palette() {}
 
     public static int accent(float progress) {
-        return RenderUtil.lerpColor(ACCENT_FROM, ACCENT_TO, progress);
+        return GuiRenderPipeline.lerpColor(ACCENT_FROM, ACCENT_TO, progress);
     }
 
     public static int alpha(int color, int alpha) {
-        return RenderUtil.withAlpha(color, alpha);
+        return GuiRenderPipeline.withAlpha(color, alpha);
     }
 
     public static int mix(int color1, int color2, float progress) {
-        return RenderUtil.lerpColor(color1, color2, progress);
+        return GuiRenderPipeline.lerpColor(color1, color2, progress);
     }
 
     public static int gray(int value) {

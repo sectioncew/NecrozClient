@@ -21,9 +21,9 @@ import java.util.Map;
  * com.necrozd.client.util.RenderUtil (это запрещено Java), а обращаемся к нему
  * по полному имени.
  */
-public final class RenderUtil {
+public final class GuiRenderPipeline {
 
-    private RenderUtil() {}
+    private GuiRenderPipeline() {}
 
     // ===== Константы цвета (обновляются refreshTheme) =====
     public static int TEXT = 0xFFF5F5FA;
