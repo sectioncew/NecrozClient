@@ -2,6 +2,7 @@ package com.necrozd.client.mixin;
 
 import com.necrozd.client.gui.ClickGuiScreen;
 import com.necrozd.client.modules.movement.GuiMoveModule;
+import com.necrozd.client.modules.player.FreecamModule;
 import com.necrozd.client.util.RotationManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
@@ -60,6 +61,7 @@ public abstract class KeyboardInputMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void necrozd$restoreGuiKeys(CallbackInfo ci) {
         if (!necrozd$restoreKeys) {
+            if (FreecamModule.isActive()) { necrozd$freezeMovementInput(); return; }
             MinecraftClient client = MinecraftClient.getInstance();
             if (client != null && client.player != null) {
                 RotationManager.correctMovement((net.minecraft.client.input.Input) (Object) this, client.player.getYaw());
@@ -75,10 +77,27 @@ public abstract class KeyboardInputMixin {
         settings.sneakKey.setPressed(necrozd$sneak);
         settings.sprintKey.setPressed(necrozd$sprint);
         necrozd$restoreKeys = false;
+        if (FreecamModule.isActive()) { necrozd$freezeMovementInput(); return; }
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.player != null) {
             RotationManager.correctMovement((net.minecraft.client.input.Input) (Object) this, client.player.getYaw());
         }
+    }
+
+
+    @Unique
+    private void necrozd$freezeMovementInput() {
+        net.minecraft.client.input.Input input = (net.minecraft.client.input.Input) (Object) this;
+        input.movementForward = 0.0F;
+        input.movementSideways = 0.0F;
+        input.pressingForward = false;
+        input.pressingBack = false;
+        input.pressingLeft = false;
+        input.pressingRight = false;
+        input.pressingJump = false;
+        input.pressingSneak = false;
+        input.jumping = false;
+        input.sneaking = false;
     }
 
     @Unique
