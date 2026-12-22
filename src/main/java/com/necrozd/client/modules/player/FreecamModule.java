@@ -53,6 +53,7 @@ public final class FreecamModule extends Module {
 
     @Override
     public void onShutdown() {
+        active = false;
         restoreCamera();
     }
 

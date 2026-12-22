@@ -25,7 +25,11 @@ public abstract class CriticalsAttackMixin {
             at = @At("HEAD"))
     private void necrozd$beforeAttack(PlayerEntity player, Entity target, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (PanicModule.isPanicking() || FreecamModule.isActive() || client == null || client.player == null || client.world == null
+        if (FreecamModule.isActive()) {
+            ci.cancel();
+            return;
+        }
+        if (PanicModule.isPanicking() || client == null || client.player == null || client.world == null
                 || player == null || target == null || player != client.player) {
             return;
         }
@@ -41,6 +45,12 @@ public abstract class CriticalsAttackMixin {
     private void necrozd$blockFreecamBlockUse(net.minecraft.client.network.ClientPlayerEntity player,
                                                Hand hand, BlockHitResult hit,
                                                org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<ActionResult> cir) {
+        if (FreecamModule.isActive()) cir.setReturnValue(ActionResult.PASS);
+    }
+
+    @Inject(method = "interactEntity", at = @At("HEAD"), cancellable = true)
+    private void necrozd$blockFreecamEntityUse(PlayerEntity player, Entity entity, Hand hand,
+                                                org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<ActionResult> cir) {
         if (FreecamModule.isActive()) cir.setReturnValue(ActionResult.PASS);
     }
 
