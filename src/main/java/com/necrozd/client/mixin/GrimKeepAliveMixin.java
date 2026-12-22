@@ -1,6 +1,7 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.misc.DisablerModule;
+import com.necrozd.client.modules.misc.PanicModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientCommonNetworkHandler;
 import net.minecraft.network.packet.s2c.common.KeepAliveS2CPacket;
@@ -10,12 +11,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * GrimSpectate: задерживает ответ на keep-alive, чтобы Grim считал,
- * что игрок всё ещё в «spectate»-состоянии после смерти.
- */
+/** Server-profile hook; its timing state is discarded whenever the profile is inactive. */
 @Mixin(ClientCommonNetworkHandler.class)
-public class GrimKeepAliveMixin {
+public abstract class GrimKeepAliveMixin {
 
     @Unique
     private static long necrozd$lastKeepAlive;
@@ -27,10 +25,14 @@ public class GrimKeepAliveMixin {
     )
     private void necrozd$delayKeepAlive(KeepAliveS2CPacket packet, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null || client.world == null
-                || !DisablerModule.grimSpectate) return;
+        if (PanicModule.isPanicking() || client == null || client.player == null || client.world == null
+                || !DisablerModule.grimSpectate) {
+            necrozd$lastKeepAlive = 0L;
+            return;
+        }
+
         long now = System.currentTimeMillis();
-        if (now - necrozd$lastKeepAlive < 400L) {
+        if (necrozd$lastKeepAlive != 0L && now - necrozd$lastKeepAlive < 400L) {
             necrozd$lastKeepAlive = now;
             ci.cancel();
             return;

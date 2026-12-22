@@ -8,7 +8,9 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
 plugins {
+    // Enables automatic Java 21 toolchain provisioning on developer machines.
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
 }
 

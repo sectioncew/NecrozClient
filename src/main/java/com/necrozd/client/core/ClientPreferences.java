@@ -12,10 +12,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import com.necrozd.client.util.SafeFiles;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -60,7 +60,7 @@ public final class ClientPreferences {
         if (!Files.exists(configFile) && Files.isRegularFile(legacy)) {
             try {
                 Files.createDirectories(configFile.getParent());
-                Files.copy(legacy, configFile);
+                SafeFiles.atomicWrite(configFile, SafeFiles.readLimited(legacy, 32_768L));
             } catch (IOException e) {
                 LOGGER.warn("[necrozd/ui] could not migrate legacy preferences", e);
             }
@@ -306,8 +306,7 @@ public final class ClientPreferences {
     public void load() {
         if (ConfigManager.isMemoryOnly() || configFile == null || !Files.isRegularFile(configFile)) return;
         try {
-            if (Files.size(configFile) > 32_768L) throw new IOException("UI preferences file is too large.");
-            JsonObject json = JsonParser.parseString(Files.readString(configFile, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject json = JsonParser.parseString(SafeFiles.readLimited(configFile, 32_768L)).getAsJsonObject();
 
             // Parse the legacy "data" map first: the explicit top-level keys below
             // must win over a stale nested "theme" value.
@@ -526,19 +525,11 @@ public final class ClientPreferences {
 
     public void save() {
         if (ConfigManager.isMemoryOnly() || configFile == null) return;
-        Path temporary = configFile.resolveSibling(configFile.getFileName() + ".tmp");
         try {
-            Files.createDirectories(configFile.getParent());
-            Files.writeString(temporary, GSON.toJson(toProfileJson()), StandardCharsets.UTF_8);
-            try {
-                Files.move(temporary, configFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
-                Files.move(temporary, configFile, StandardCopyOption.REPLACE_EXISTING);
-            }
+            SafeFiles.atomicWrite(configFile, GSON.toJson(toProfileJson()));
             dirty = false;
         } catch (IOException exception) {
             LOGGER.error("Could not save UI preferences.", exception);
-            try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
         }
     }
 

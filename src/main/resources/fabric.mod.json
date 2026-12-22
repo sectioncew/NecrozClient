@@ -12,9 +12,9 @@
   },
   "mixins": ["necrozd.mixins.json"],
   "depends": {
-    "fabricloader": ">=${loader_version}",
-    "minecraft": "~${minecraft_version}",
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
     "java": ">=21",
-    "fabric-api": "${fabric_version}"
+    "fabric-api": "*"
   }
 }

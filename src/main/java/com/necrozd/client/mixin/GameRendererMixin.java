@@ -21,7 +21,8 @@ public abstract class GameRendererMixin {
         if (MixinHelper.isSettingEnabled("no_render", "camera_shake")) ci.cancel();
     }
 
-    @Inject(method = "setPostProcessor", at = @At("HEAD"), cancellable = true)
+    // Some renderer integrations replace or bypass the vanilla post-processor path.
+    @Inject(method = "setPostProcessor", at = @At("HEAD"), cancellable = true, require = 0)
     private void necrozd$hideNauseaAndBlindnessShader(Identifier processor, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null) return;

@@ -63,7 +63,7 @@ public final class ConfigManager {
             Path source = Files.isRegularFile(legacyFile) ? legacyFile : misspelledLegacy;
             if (!Files.exists(currentFile) && Files.isRegularFile(source)) {
                 try {
-                    Files.copy(source, currentFile);
+                    SafeFiles.atomicWrite(currentFile, SafeFiles.readLimited(source, MAX_FILE_BYTES));
                     NecrozDLCClient.LOGGER.info("[necrozd] migrated legacy settings from {} to {}",
                             source, currentFile);
                 } catch (java.nio.file.FileAlreadyExistsException ignored) {
