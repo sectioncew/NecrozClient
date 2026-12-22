@@ -253,6 +253,14 @@ public final class ModuleManager {
         NecrozDLCClient.EVENTS.clear();
         com.necrozd.client.util.RotationManager.reset();
         com.necrozd.client.util.TargetTracker.clear();
+        com.necrozd.client.util.InventoryActionGuard.reset();
+        com.necrozd.client.modules.render.StorageEspModule.clearCache();
+        com.necrozd.client.modules.render.TrajectoriesModule.clearCache();
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && (client.currentScreen instanceof com.necrozd.client.gui.ClickGuiScreen
+                || client.currentScreen instanceof com.necrozd.client.gui.HudEditorScreen)) {
+            client.setScreen(null);
+        }
         hudBoxes.clear();
         tickView = List.of();
         renderView = List.of();
