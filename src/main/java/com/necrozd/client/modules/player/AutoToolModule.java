@@ -26,7 +26,7 @@ public final class AutoToolModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
-        if (client.player == null || client.world == null || client.interactionManager == null) return;
+        if (client == null || client.player == null || client.world == null || client.interactionManager == null) return;
         if (!client.options.attackKey.isPressed()) return;
         HitResult hit = client.crosshairTarget;
         if (!(hit instanceof BlockHitResult blockHit)) return;
