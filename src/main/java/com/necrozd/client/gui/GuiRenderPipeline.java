@@ -63,6 +63,18 @@ public final class GuiRenderPipeline {
         return (a << 24) | (argb & 0x00FFFFFF);
     }
 
+    public static void rect(DrawContext ctx, int x, int y, int width, int height, int color) {
+        if (ctx == null || width <= 0 || height <= 0) return;
+        com.necrozd.client.util.RenderUtil.rect(ctx, x, y, width, height, color);
+    }
+
+    public static void roundedOutline(DrawContext ctx, int x, int y, int width, int height,
+                                      int radius, int thickness, int color) {
+        if (ctx == null || width <= 0 || height <= 0 || thickness <= 0) return;
+        com.necrozd.client.util.RenderUtil.roundedOutline(ctx, x, y, width, height,
+                Math.max(0, radius), thickness, color);
+    }
+
     public static int withAlpha(int argb, int alpha) {
         return ((alpha & 0xFF) << 24) | (argb & 0x00FFFFFF);
     }

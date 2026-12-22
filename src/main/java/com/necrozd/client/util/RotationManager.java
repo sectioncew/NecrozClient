@@ -22,6 +22,7 @@ public final class RotationManager {
     private static boolean initialized;
     private static boolean packetInitialized;
     private static boolean returning;
+    private static volatile int activePriority = Integer.MIN_VALUE;
     private static long lastNanos;
 
     private RotationManager() {
