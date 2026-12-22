@@ -74,7 +74,9 @@ public final class PanicModule extends Module {
         boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();
         Module auraModule = NecrozDLCClient.MODULES.byId("kill_aura");
         if (auraModule instanceof com.necrozd.client.modules.combat.KillAuraModule aura) aura.panicReset();
-        for (Module module : NecrozDLCClient.MODULES.all()) {
+        java.util.List<Module> modules = NecrozDLCClient.MODULES.all();
+        for (int i = modules.size() - 1; i >= 0; i--) {
+            Module module = modules.get(i);
             if (module != this && module.isEnabled()) module.setEnabled(false);
         }
 

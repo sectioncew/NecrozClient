@@ -229,13 +229,27 @@ public final class ModuleManager {
     }
 
     public void shutdownAll() {
-        for (Module module : allView) {
+        List<Module> snapshot = allView;
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            Module module = snapshot.get(i);
+            try {
+                if (module.isEnabled()) module.setEnabled(false);
+            } catch (Exception e) {
+                NecrozDLCClient.LOGGER.error("[necrozd] module '{}' failed during shutdown disable", module.getId(), e);
+            }
             try {
                 module.onShutdown();
             } catch (Exception e) {
                 NecrozDLCClient.LOGGER.error("[necrozd] module '{}' failed during shutdown", module.getId(), e);
             }
         }
+        NecrozDLCClient.EVENTS.clear();
+        com.necrozd.client.util.RotationManager.reset();
+        com.necrozd.client.util.TargetTracker.clear();
+        hudBoxes.clear();
+        tickView = List.of();
+        renderView = List.of();
+        snapshotRevision = -1L;
     }
 
     private void isolate(Module module, String phase, Exception error) {
