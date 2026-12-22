@@ -3,7 +3,6 @@ package com.necrozd.client.modules.movement;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
-import net.minecraft.client.MinecraftClient;
 
 /** Disables selected local-player push sources through narrowly scoped mixins. */
 public final class NoPushModule extends Module {
@@ -30,9 +29,4 @@ public final class NoPushModule extends Module {
                 ModuleCategory.MOVEMENT, false);
     }
 
-    @Override
-    public void onTick(MinecraftClient client) {
-        // Settings are read directly by MixinHelper; ticking also keeps module
-        // lifecycle behaviour consistent if a setting changes while enabled.
-    }
 }

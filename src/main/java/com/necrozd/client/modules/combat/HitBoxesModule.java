@@ -39,6 +39,7 @@ public final class HitBoxesModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return;
         sync();
     }
 
