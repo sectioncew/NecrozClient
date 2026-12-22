@@ -32,6 +32,14 @@ public class ClientPlayerTickMixin {
         }
     }
 
+    @Inject(method = "tickMovement", at = @At("HEAD"), cancellable = true)
+    private void necrozd$freezeLocalMovementDuringFreecam(CallbackInfo ci) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (FreecamModule.isActive() && client != null && client.player == (Object) this) {
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "sendMovementPackets()V", at = @At("HEAD"), cancellable = true)
     private void necrozd$applyServerRotation(CallbackInfo ci) {
         ClientPlayerEntity player = (ClientPlayerEntity) (Object) this;
