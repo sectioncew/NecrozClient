@@ -113,6 +113,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
             SpectateManager.tick(client);
             StaffTracker.tick(client);
 
+            EVENTS.postClientTick(client);
             MODULES.tickAll(client);
 
         });

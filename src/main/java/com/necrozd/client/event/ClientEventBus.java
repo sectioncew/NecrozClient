@@ -23,11 +23,16 @@ public final class ClientEventBus {
     }
 
     public static final class ClientTick implements Cancellable {
-        private final MinecraftClient client;
+        private MinecraftClient client;
         private boolean cancelled;
 
         public ClientTick(MinecraftClient client) {
             this.client = Objects.requireNonNull(client, "client");
+        }
+
+        private void prepare(MinecraftClient client) {
+            this.client = client;
+            this.cancelled = false;
         }
 
         public MinecraftClient client() {
@@ -51,6 +56,7 @@ public final class ClientEventBus {
 
     private volatile TickListener[] tickListeners = new TickListener[0];
     private long nextSequence;
+    private volatile ClientTick reusableTickEvent;
 
     public Subscription subscribeClientTick(Consumer<ClientTick> listener) {
         return subscribeClientTick(null, 0, listener);
@@ -97,6 +103,20 @@ public final class ClientEventBus {
                 .toArray(TickListener[]::new);
     }
 
+    /** Reuses one mutable event instance to keep the client tick dispatch allocation-free. */
+    public void postClientTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return;
+        ClientTick event = reusableTickEvent;
+        if (event == null) {
+            synchronized (this) {
+                event = reusableTickEvent;
+                if (event == null) reusableTickEvent = event = new ClientTick(client);
+            }
+        }
+        event.prepare(client);
+        post(event);
+    }
+
     public void post(ClientTick event) {
         if (event == null) return;
         MinecraftClient client = event.client();
@@ -114,6 +134,7 @@ public final class ClientEventBus {
 
     public synchronized void clear() {
         tickListeners = new TickListener[0];
+        reusableTickEvent = null;
     }
 
     public int clientTickListenerCount() {
