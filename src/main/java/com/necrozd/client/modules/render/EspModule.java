@@ -72,7 +72,6 @@ public final class EspModule extends Module {
                 "Рисует контуры вокруг загруженных сущностей.",
                 ModuleCategory.RENDER, false);
         // Construct this group before ConfigManager.load() so its settings persist normally.
-        RenderModuleRegistry.registerAdditional();
     }
 
     @Override

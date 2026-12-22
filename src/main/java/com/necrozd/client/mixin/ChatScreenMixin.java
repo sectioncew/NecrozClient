@@ -3,7 +3,7 @@ package com.necrozd.client.mixin;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.core.ClientPreferences;
 import com.necrozd.client.core.ModuleManager;
-import com.necrozd.client.gui.RenderUtil;
+import com.necrozd.client.gui.GuiRenderPipeline;
 import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
 import net.minecraft.client.MinecraftClient;
@@ -182,7 +182,7 @@ public abstract class ChatScreenMixin {
     @Unique
     private void necrozd$drawSnapGuides(DrawContext context, int screenW, int screenH) {
         Theme theme = ThemeManager.current();
-        int color = RenderUtil.withAlpha(theme.accentTo, 105);
+        int color = GuiRenderPipeline.withAlpha(theme.accentTo, 105);
         if (necrozd$snapCenterX) {
             context.fill(screenW / 2, 0, screenW / 2 + 1, screenH, color);
         }
@@ -198,7 +198,7 @@ public abstract class ChatScreenMixin {
         long bestArea = Long.MAX_VALUE;
         for (ModuleManager.HudBox box : necrozd$boxes().values()) {
             if (box == null || !box.valid || box.moduleId == null) continue;
-            if (!RenderUtil.inside(mouseX, mouseY, box.x, box.y, box.width, box.height)) continue;
+            if (!GuiRenderPipeline.inside(mouseX, mouseY, box.x, box.y, box.width, box.height)) continue;
             long area = (long) Math.max(1, box.width) * Math.max(1, box.height);
             if (area < bestArea) {
                 bestArea = area;
@@ -225,25 +225,25 @@ public abstract class ChatScreenMixin {
     private void necrozd$drawSelection(DrawContext context, int x, int y, int w, int h) {
         Theme theme = ThemeManager.current();
         int color = theme.accentFrom;
-        int outline = RenderUtil.withAlpha(color, 170);
+        int outline = GuiRenderPipeline.withAlpha(color, 170);
 
-        com.necrozd.client.util.RenderUtil.roundedOutline(context, x - 1, y - 1, w + 2, h + 2, 4, 1, outline);
+        com.necrozd.client.util.GuiRenderPipeline.roundedOutline(context, x - 1, y - 1, w + 2, h + 2, 4, 1, outline);
 
         // Soft hover wash inside the frame for feedback without hiding content.
-        com.necrozd.client.util.RenderUtil.roundedOutline(context, x - 3, y - 3, w + 6, h + 6, 6, 1,
-                RenderUtil.withAlpha(color, 40));
+        com.necrozd.client.util.GuiRenderPipeline.roundedOutline(context, x - 3, y - 3, w + 6, h + 6, 6, 1,
+                GuiRenderPipeline.withAlpha(color, 40));
 
         // Corner ticks
         int tick = 5;
         int alpha = 210;
-        int c = RenderUtil.withAlpha(color, alpha);
-        com.necrozd.client.util.RenderUtil.rect(context, x - 1, y - 1, tick, 2, c);
-        com.necrozd.client.util.RenderUtil.rect(context, x - 1, y - 1, 2, tick, c);
-        com.necrozd.client.util.RenderUtil.rect(context, x + w - tick + 1, y - 1, tick, 2, c);
-        com.necrozd.client.util.RenderUtil.rect(context, x + w, y - 1, 2, tick, c);
-        com.necrozd.client.util.RenderUtil.rect(context, x - 1, y + h, tick, 2, c);
-        com.necrozd.client.util.RenderUtil.rect(context, x - 1, y + h - tick + 1, 2, tick, c);
-        com.necrozd.client.util.RenderUtil.rect(context, x + w - tick + 1, y + h, tick, 2, c);
-        com.necrozd.client.util.RenderUtil.rect(context, x + w, y + h - tick + 1, 2, tick, c);
+        int c = GuiRenderPipeline.withAlpha(color, alpha);
+        com.necrozd.client.util.GuiRenderPipeline.rect(context, x - 1, y - 1, tick, 2, c);
+        com.necrozd.client.util.GuiRenderPipeline.rect(context, x - 1, y - 1, 2, tick, c);
+        com.necrozd.client.util.GuiRenderPipeline.rect(context, x + w - tick + 1, y - 1, tick, 2, c);
+        com.necrozd.client.util.GuiRenderPipeline.rect(context, x + w, y - 1, 2, tick, c);
+        com.necrozd.client.util.GuiRenderPipeline.rect(context, x - 1, y + h, tick, 2, c);
+        com.necrozd.client.util.GuiRenderPipeline.rect(context, x - 1, y + h - tick + 1, 2, tick, c);
+        com.necrozd.client.util.GuiRenderPipeline.rect(context, x + w - tick + 1, y + h, tick, 2, c);
+        com.necrozd.client.util.GuiRenderPipeline.rect(context, x + w, y + h - tick + 1, 2, tick, c);
     }
 }

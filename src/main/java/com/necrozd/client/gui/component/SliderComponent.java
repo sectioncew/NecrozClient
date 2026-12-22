@@ -81,7 +81,7 @@ public final class SliderComponent extends SettingComponent {
 
             // Subtle highlight on top of filled portion
             if (filled > 4) {
-                com.necrozd.client.util.GuiRenderPipeline.rect(context, trackX + 1, trackY + 1, filled - 2, 1,
+                com.necrozd.client.util.RenderUtil.rect(context, trackX + 1, trackY + 1, filled - 2, 1,
                         GuiRenderPipeline.withAlpha(0xFFFFFF, Math.round(alpha * 0.15f)));
             }
         }

@@ -1,5 +1,7 @@
 package com.necrozd.client.core;
 
+import com.necrozd.client.modules.misc.PanicModule;
+
 /**
  * Deterministic composition root for built-in client modules.
  * All module construction and registration is performed in one ordered pass.
