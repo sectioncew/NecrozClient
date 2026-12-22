@@ -68,6 +68,11 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.render.WallhackModule());
         modules.register(new com.necrozd.client.modules.render.StorageEspModule());
         modules.register(new com.necrozd.client.modules.render.TrajectoriesModule());
+        modules.register(new com.necrozd.client.modules.render.TracersModule());
+        modules.register(new com.necrozd.client.modules.render.TrailsModule());
+        modules.register(new com.necrozd.client.modules.render.ChinaHatModule());
+        modules.register(new com.necrozd.client.modules.render.ParticlesModule());
+        modules.register(new com.necrozd.client.modules.render.BlockOverlayModule());
 
         // Misc
         modules.register(new com.necrozd.client.modules.misc.OptimizationModule());

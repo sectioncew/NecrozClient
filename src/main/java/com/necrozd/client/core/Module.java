@@ -5,9 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 public abstract class Module implements Tickable, Renderable, Lifecycle, SettingContainer, HudElement {
 
@@ -19,7 +17,7 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
     private final ModuleCategory category;
     private final boolean defaultEnabled;
 
-    private final Map<String, Setting> settings = new LinkedHashMap<>();
+    private final Registry<Setting> settings = new Registry<>(Setting::getId);
     private volatile List<Setting> settingsView = List.of();
 
     private volatile boolean enabled;
@@ -121,12 +119,11 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
     }
 
     protected final <T extends Setting> T add(T setting) {
-        if (settings.containsKey(setting.getId())) {
+        if (!settings.register(setting)) {
             throw new IllegalStateException("Duplicate setting id '" + setting.getId() + "' in module " + id);
         }
         setting.setChangeListener(this::notifyChanged);
-        settings.put(setting.getId(), setting);
-        settingsView = List.copyOf(settings.values());
+        settingsView = settings.values();
         return setting;
     }
 
@@ -135,19 +132,19 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
      * Existing modules that already define a key setting keep it.
      */
     public final void ensureKeybindSetting() {
-        for (Setting setting : settings.values()) {
+        for (Setting setting : settingsView) {
             if (setting instanceof KeySetting) return;
         }
         KeySetting bind = new KeySetting(
                 "bind", "Bind", "Клавиша",
                 "Key to toggle this module.", "Клавиша для включения и выключения модуля.", -1);
         bind.setChangeListener(this::notifyChanged);
-        settings.put(bind.getId(), bind);
-        settingsView = List.copyOf(settings.values());
+        settings.register(bind);
+        settingsView = settings.values();
     }
 
     public final KeySetting keybindSetting() {
-        for (Setting setting : settings.values()) {
+        for (Setting setting : settingsView) {
             if (setting instanceof KeySetting ks) return ks;
         }
         return null;

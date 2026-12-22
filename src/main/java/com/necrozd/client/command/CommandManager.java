@@ -1,37 +1,34 @@
 package com.necrozd.client.command;
 
 import com.necrozd.client.NecrozDLCClient;
+import com.necrozd.client.core.Registry;
 import com.necrozd.client.util.Notifications;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /** Local '.' command dispatcher. Nothing is ever sent to the server. */
 public final class CommandManager {
 
     public static final String PREFIX = ".";
 
-    private static final Map<String, Command> COMMANDS = new LinkedHashMap<>();
+    private static final Registry<Command> COMMANDS = new Registry<>(Command::name);
 
     private CommandManager() {
     }
 
     public static void register(Command command) {
         if (command == null) return;
-        if (COMMANDS.containsKey(command.name())) {
+        if (!COMMANDS.register(command)) {
             NecrozDLCClient.LOGGER.warn("[necrozd] duplicate command name '{}'; keeping the first one", command.name());
-            return;
         }
-        COMMANDS.put(command.name(), command);
     }
 
     public static List<Command> all() {
-        return new ArrayList<>(COMMANDS.values());
+        return COMMANDS.values();
     }
 
     public static Command find(String token) {
