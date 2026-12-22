@@ -91,6 +91,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         GpsManager.load();
         Commands.registerAll();
 
+        ClientBootstrap.registerRenderLayers();
         EspRenderer.register();
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> necrozd$resetWorldState());

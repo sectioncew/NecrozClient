@@ -1,5 +1,7 @@
 package com.necrozd.client.core;
 
+import com.necrozd.client.modules.render.EspRenderer;
+
 import com.necrozd.client.modules.misc.PanicModule;
 
 /**
@@ -8,6 +10,11 @@ import com.necrozd.client.modules.misc.PanicModule;
  */
 public final class ClientBootstrap {
     private ClientBootstrap() {
+    }
+
+    /** Registers built-in world render layers in deterministic order. */
+    public static void registerRenderLayers() {
+        EspRenderer.registerLayers();
     }
 
     public static void registerModules(ModuleManager modules) {
