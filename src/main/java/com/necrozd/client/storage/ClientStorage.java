@@ -36,28 +36,12 @@ public final class ClientStorage {
 
     public static synchronized void initialize() {
         if (initialized) return;
-        Path gameDir = FabricLoader.getInstance().getGameDir();
-        root = gameDir.resolve("necrozd");
-        try {
-            Files.createDirectories(root.resolve("configs"));
-            Files.createDirectories(root.resolve("data"));
-            Files.createDirectories(root.resolve("neural"));
-            Files.createDirectories(root.resolve("cache"));
-            reload();
-            for (String name : DATA_FILES) {
-                Path dataFile = root.resolve("data").resolve(name + ".json");
-                if (!Files.isRegularFile(dataFile)) SafeFiles.atomicWrite(dataFile, GSON.toJson(envelope(new JsonObject())));
-            }
-            Path defaults = root.resolve("neural").resolve("default.json");
-            if (!Files.isRegularFile(defaults)) {
-                SafeFiles.atomicWrite(defaults, GSON.toJson(defaultNeural()));
-            }
-            initialized = true;
-        } catch (IOException e) {
-            NecrozDLCClient.LOGGER.error("[necrozd] storage initialization failed at {}", root, e);
-            for (String key : DATA_FILES) DATA.putIfAbsent(key, new JsonObject());
-            initialized = true;
-        }
+        root = FabricLoader.getInstance().getGameDir().resolve("necrozd");
+        // Startup only reads existing state. MemoryOnly can therefore be restored
+        // before any storage write is attempted; missing files remain RAM defaults.
+        reload();
+        for (String key : DATA_FILES) DATA.putIfAbsent(key, new JsonObject());
+        initialized = true;
     }
 
     public static synchronized void reload() {
