@@ -77,10 +77,6 @@ public final class NecrozDLCClient implements ClientModInitializer {
         registerBuiltInModules();
 
         ConfigManager.load(MODULES);
-        MODULES.setPersistenceHook(() -> {
-            ConfigManager.markDirty();
-            rebuildModuleKeyBindings();
-        });
         rebuildModuleKeyBindings();
         ClientPreferences preferences = ClientPreferences.get();
         com.necrozd.client.core.Lang.setRussian("ru_ru".equals(preferences.language()));
@@ -117,8 +113,6 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
             MODULES.tickAll(client);
 
-            ConfigManager.flush(false);
-            ClientPreferences.get().flush(false);
         });
 
         Identifier hudLayerId = Identifier.of(MOD_ID, "hud");

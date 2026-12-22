@@ -32,7 +32,7 @@ public final class ModuleManager {
         public float scale = 1.0F;
     }
 
-    private final Map<String, Module> modules = new LinkedHashMap<>();
+    private final Registry<Module> modules = new Registry<>(Module::getId);
     private final Set<String> displayNames = new HashSet<>();
     private final Map<String, HudBox> hudBoxes = new HashMap<>();
 
@@ -43,16 +43,10 @@ public final class ModuleManager {
     private volatile long revision;
     private long snapshotRevision = -1L;
 
-    private volatile Runnable persistenceHook = () -> {};
-
-    public void setPersistenceHook(Runnable hook) {
-        this.persistenceHook = hook == null ? () -> {} : hook;
-    }
-
     public boolean register(Module module) {
         if (module == null) return false;
         String id = module.getId();
-        if (modules.containsKey(id)) {
+        if (modules.get(id) != null) {
             NecrozDLCClient.LOGGER.warn("[necrozd] duplicate module id '{}', registration rejected", id);
             return false;
         }
@@ -63,7 +57,7 @@ public final class ModuleManager {
         }
         module.ensureKeybindSetting();
         module.setChangeListener(this::onModuleChanged);
-        modules.put(id, module);
+        if (!modules.register(module)) return false;
         allView = List.copyOf(modules.values());
         revision++;
         return true;
@@ -71,7 +65,7 @@ public final class ModuleManager {
 
     private void onModuleChanged() {
         revision++;
-        persistenceHook.run();
+
     }
 
     public Module byId(String id) {
