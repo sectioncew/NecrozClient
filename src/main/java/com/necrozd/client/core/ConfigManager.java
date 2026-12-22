@@ -44,7 +44,6 @@ public final class ConfigManager {
         } else {
             memoryOnly = false;
             SafeFiles.setMemoryOnly(false);
-            ConfigProfilesManager.flushMemoryProfiles();
             dirty = true;
         }
     }

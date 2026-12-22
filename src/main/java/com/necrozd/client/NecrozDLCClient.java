@@ -5,6 +5,7 @@ import com.necrozd.client.command.MacroManager;
 import com.necrozd.client.command.Commands;
 import com.necrozd.client.core.ClientPreferences;
 import com.necrozd.client.core.ConfigManager;
+import com.necrozd.client.core.ConfigProfilesManager;
 import com.necrozd.client.core.KeySetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleManager;
@@ -140,6 +141,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
             MODULES.shutdownAll();
             ConfigManager.flush(true);
             ClientPreferences.get().flush(true);
+            if (!ConfigManager.isMemoryOnly()) ConfigProfilesManager.flushMemoryProfiles();
             ClientStorage.saveAll();
         });
 
