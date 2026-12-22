@@ -10,6 +10,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import org.spongepowered.asm.mixin.Mixin;
@@ -51,6 +52,13 @@ public abstract class CriticalsAttackMixin {
     @Inject(method = "interactEntity", at = @At("HEAD"), cancellable = true)
     private void necrozd$blockFreecamEntityUse(PlayerEntity player, Entity entity, Hand hand,
                                                 org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<ActionResult> cir) {
+        if (FreecamModule.isActive()) cir.setReturnValue(ActionResult.PASS);
+    }
+
+    @Inject(method = "interactEntityAtLocation", at = @At("HEAD"), cancellable = true)
+    private void necrozd$blockFreecamEntityAtLocation(PlayerEntity player, Entity entity,
+            EntityHitResult hit, Hand hand,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<ActionResult> cir) {
         if (FreecamModule.isActive()) cir.setReturnValue(ActionResult.PASS);
     }
 
