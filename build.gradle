@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.10.1'
+    id 'fabric-loom' version '1.10.5'
 }
 
 version = project.mod_version
@@ -22,17 +22,9 @@ dependencies {
 
 processResources {
     inputs.property "version", project.version
-    inputs.property "minecraft_version", project.minecraft_version
-    inputs.property "loader_version", project.loader_version
-    inputs.property "fabric_version", project.fabric_version
 
     filesMatching("fabric.mod.json") {
-        expand(
-                "version": inputs.properties.version,
-                "minecraft_version": inputs.properties.minecraft_version,
-                "loader_version": inputs.properties.loader_version,
-                "fabric_version": inputs.properties.fabric_version
-        )
+        expand("version": inputs.properties.version)
     }
 }
 
@@ -43,7 +35,6 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 java {
-    // Minecraft 1.21.4 requires Java 21; keep local and CI toolchains aligned.
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
     }
@@ -60,10 +51,7 @@ jar {
     }
 }
 
-// --- Release authenticity -------------------------------------------------------------
-// Ordinary `build` is untouched. Run `gradlew releaseChecksums` to emit the SHA-256,
-// and `gradlew signRelease -PsigningKey=<path to PKCS#8 DER Ed25519 key>` to sign it.
-
+// Release authenticity checks operate only on Loom's remapped production JAR.
 tasks.register('releaseChecksums') {
     group = 'necrozd'
     description = 'Writes SHA-256 of the remapped release JAR.'
@@ -90,7 +78,7 @@ tasks.register('signRelease') {
     dependsOn tasks.named('releaseChecksums')
     doLast {
         if (!project.hasProperty('signingKey')) {
-            throw new GradleException('Pass -PsigningKey=<path to PKCS#8 DER Ed25519 private key>')
+            throw new GradleException('Pass -PsigningKey=<path to PKCS#8 DER private key>')
         }
         def jarFile = tasks.named('remapJar').get().archiveFile.get().asFile
         def hashFile = new File(jarFile.parentFile, jarFile.name + '.sha256')
