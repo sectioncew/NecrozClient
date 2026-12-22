@@ -110,6 +110,7 @@ public final class PanicModule extends Module {
 
         RotationManager.reset();
         TargetTracker.clear();
+        com.necrozd.client.util.InventoryActionGuard.reset();
         NecrozDLCClient.EVENTS.clear();
         NecrozDLCClient.resetInputStates();
         Notifications.dismissAll();
