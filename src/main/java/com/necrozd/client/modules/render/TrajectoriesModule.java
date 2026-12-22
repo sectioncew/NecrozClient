@@ -26,22 +26,30 @@ public final class TrajectoriesModule extends com.necrozd.client.core.Module{
 
   if(c.player.isUsingItem()&&c.player.getActiveItem().isOf(Items.BOW)){
    float pull=BowItem.getPullProgress(c.player.getItemUseTime());
-   if(pull>0.08F)drawPreview(c,camera,e,out,0.0D,pull*3.0D,0xFF75D6FF);
+   if(pull>0.08F)drawPreview(c,camera,e,out,0.0D,pull*3.0D,0xFF75D6FF,0.05D);
   }
   ItemStack crossbow=c.player.getMainHandStack().isOf(Items.CROSSBOW)?c.player.getMainHandStack():c.player.getOffHandStack();
   if(crossbow.isOf(Items.CROSSBOW)&&CrossbowItem.isCharged(crossbow)){
    int multi=multishotEntry==null?0:EnchantmentHelper.getLevel(multishotEntry,crossbow);
-   drawPreview(c,camera,e,out,0.0D,3.15D,0xFF75D6FF);
-   if(multi>0){drawPreview(c,camera,e,out,-10.0D,3.15D,0xFF75D6FF);drawPreview(c,camera,e,out,10.0D,3.15D,0xFF75D6FF);}
+   drawPreview(c,camera,e,out,0.0D,3.15D,0xFF75D6FF,0.05D);
+   if(multi>0){drawPreview(c,camera,e,out,-10.0D,3.15D,0xFF75D6FF,0.05D);drawPreview(c,camera,e,out,10.0D,3.15D,0xFF75D6FF,0.05D);}
+  }
+  ItemStack held=c.player.getMainHandStack().isEmpty()?c.player.getOffHandStack():c.player.getMainHandStack();
+  if(c.player.isUsingItem()&&held.isOf(Items.TRIDENT)){
+   drawPreview(c,camera,e,out,0.0D,2.5D,0xFF75D6FF,0.05D);
+  }else if(held.isOf(Items.ENDER_PEARL)||held.isOf(Items.SNOWBALL)){
+   drawPreview(c,camera,e,out,0.0D,1.5D,0xFF75D6FF,0.03D);
+  }else if(held.isOf(Items.SPLASH_POTION)||held.isOf(Items.LINGERING_POTION)){
+   drawPreview(c,camera,e,out,0.0D,1.5D,0xFF75D6FF,0.05D);
   }
  }
 
- private static void drawPreview(MinecraftClient c,Vec3d camera,MatrixStack.Entry entry,VertexConsumer out,double yawOffset,double speed,int color){
+ private static void drawPreview(MinecraftClient c,Vec3d camera,MatrixStack.Entry entry,VertexConsumer out,double yawOffset,double speed,int color,double gravity){
   double yaw=Math.toRadians(c.player.getYaw()+yawOffset),pitch=Math.toRadians(c.player.getPitch()),cp=Math.cos(pitch);
   Vec3d inherited=c.player.getVelocity();double vx=-Math.sin(yaw)*cp*speed+inherited.x,vy=-Math.sin(pitch)*speed+inherited.y,vz=Math.cos(yaw)*cp*speed+inherited.z;
   double x=c.player.getX(),y=c.player.getEyeY()-0.1D,z=c.player.getZ(),px=x-camera.x,py=y-camera.y,pz=z-camera.z;
   for(int i=0;i<STEPS;i++){
-   x+=vx*STEP;y+=vy*STEP;z+=vz*STEP;vy-=0.05D*STEP;vx*=0.99D;vz*=0.99D;
+   x+=vx*STEP;y+=vy*STEP;z+=vz*STEP;vy-=gravity*STEP;vx*=0.99D;vz*=0.99D;
    double nx=x-camera.x,ny=y-camera.y,nz=z-camera.z;
    WorldRenderUtil.lineGradient(entry,out,px,py,pz,nx,ny,nz,color,0xFFCE79FF,0.8F,0.5F);px=nx;py=ny;pz=nz;
    POS.set((int)Math.floor(x),(int)Math.floor(y),(int)Math.floor(z));
