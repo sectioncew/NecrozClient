@@ -45,6 +45,7 @@ public final class GuiMoveModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return;
         sync();
         if (!cameraWithArrows || !isSupportedScreen(client) || client.player == null
                 || client.getWindow() == null) return;

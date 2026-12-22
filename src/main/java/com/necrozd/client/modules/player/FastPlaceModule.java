@@ -6,7 +6,6 @@ import com.necrozd.client.core.ModuleCategory;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
 
 /**
  * Removes the client-side item-use cooldown through a small mixin.
@@ -30,22 +29,13 @@ public final class FastPlaceModule extends Module {
 
     public FastPlaceModule() {
         super("fast_place", "Fast Place", "Fast Place",
-                "Removes the client-side placement delay. Singleplayer only.",
-                "Removes the client-side placement delay. Singleplayer only.",
+                "Adjusts the client-side item-use cooldown; the server remains authoritative.",
+                "Adjusts the client-side item-use cooldown; the server remains authoritative.",
                 ModuleCategory.PLAYER, false);
     }
 
     @Override
     public void onEnable() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || !client.isInSingleplayer()) {
-            setEnabled(false);
-            if (client != null && client.player != null) {
-                client.player.sendMessage(
-                        Text.literal("§c[NECROZDLC] Fast Place: singleplayer only"), false);
-            }
-            return;
-        }
         sync();
     }
 
@@ -61,10 +51,7 @@ public final class FastPlaceModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
-        if (client.player == null || !client.isInSingleplayer()) {
-            setEnabled(false);
-            return;
-        }
+        if (client == null || client.player == null || client.world == null) return;
         sync();
     }
 
@@ -76,7 +63,7 @@ public final class FastPlaceModule extends Module {
 
     /** Called by the mixin; never throws and never mutates settings. */
     public static boolean shouldApply(MinecraftClient client) {
-        if (!active || client == null || client.player == null || !client.isInSingleplayer()) return false;
+        if (!active || client == null || client.player == null || client.world == null) return false;
         ItemStack stack = client.player.getMainHandStack();
         if (stack == null || stack.isEmpty()) return false;
         boolean block = stack.getItem() instanceof BlockItem;

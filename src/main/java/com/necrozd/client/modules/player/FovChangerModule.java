@@ -60,7 +60,7 @@ public final class FovChangerModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
-        if (client.options == null) {
+        if (client == null || client.player == null || client.world == null || client.options == null) {
             return;
         }
         if (originalFov == UNSET) {

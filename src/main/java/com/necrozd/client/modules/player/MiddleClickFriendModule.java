@@ -23,7 +23,7 @@ public final class MiddleClickFriendModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
-        if (client == null || client.getWindow() == null) return;
+        if (client == null || client.player == null || client.world == null || client.getWindow() == null) return;
         boolean pressed = client.currentScreen == null
                 && GLFW.glfwGetMouseButton(client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_MIDDLE)
                 == GLFW.GLFW_PRESS;
