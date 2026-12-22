@@ -11,7 +11,6 @@ import net.minecraft.entity.player.PlayerEntity;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -100,14 +99,8 @@ public final class AntiBotModule extends Module {
             else SUSPICIOUS_SPEED.remove(uuid);
         }
 
-        Iterator<Map.Entry<UUID, Position>> iterator = PREVIOUS_POSITIONS.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<UUID, Position> entry = iterator.next();
-            if (age - entry.getValue().lastSeenAge > 20) {
-                SUSPICIOUS_SPEED.remove(entry.getKey());
-                iterator.remove();
-            }
-        }
+        // Bound long-lived sessions without allocating a temporary set/iterator each tick.
+        if (PREVIOUS_POSITIONS.size() > 2048) clearSamples();
     }
 
     private static void clearSamples() {
