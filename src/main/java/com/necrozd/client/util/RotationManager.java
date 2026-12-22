@@ -238,9 +238,10 @@ public final class RotationManager {
                     + quantizeMouseGrid(MathHelper.clamp(pitchDelta, -maxStep, maxStep)), -90.0F, 90.0F);
             return;
         }
-        float yawLimit = Math.max(maxStep,
-                MathHelper.clamp(Math.abs(yawDelta) * 8.0F * deltaSeconds, 0.0F, maxStep));
-        float pitchLimit = Math.max(maxStep * 0.85F, Math.abs(pitchDelta) * 8.0F * deltaSeconds);
+        float progress = MathHelper.clamp(deltaSeconds * 8.0F, 0.0F, 1.0F);
+        float ease = 1.0F - (1.0F - progress) * (1.0F - progress) * (1.0F - progress);
+        float yawLimit = Math.min(maxStep, Math.abs(yawDelta) * ease);
+        float pitchLimit = Math.min(maxStep, Math.abs(pitchDelta) * ease);
         packetYaw += quantizeMouseGrid(MathHelper.clamp(yawDelta, -yawLimit, yawLimit));
         packetPitch = MathHelper.clamp(packetPitch
                 + quantizeMouseGrid(MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit)), -90.0F, 90.0F);
