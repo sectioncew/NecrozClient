@@ -50,7 +50,12 @@ public final class InventoryActionGuard {
     /** Marks user/combat packets that must take precedence over automation in this tick. */
     public static void recordPacket(Packet<?> packet) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null || packet == null) return;
+        if (client == null || packet == null) return;
+        if (!client.isOnThread()) {
+            client.execute(() -> recordPacket(packet));
+            return;
+        }
+        if (client.player == null || client.world == null) return;
         if (packet instanceof ClickSlotC2SPacket || packet instanceof PlayerInteractEntityC2SPacket) {
             blockedActionAge = client.player.age;
         }

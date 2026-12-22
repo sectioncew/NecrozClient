@@ -9,14 +9,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Feeds vanilla time-update packets into the HUD TPS sampler. */
+/** Feeds world-time samples into the HUD sampler on the client thread. */
 @Mixin(ClientPlayNetworkHandler.class)
 public abstract class TpsMixin {
-
     @Inject(method = "onWorldTimeUpdate", at = @At("HEAD"))
     private void necrozd$sampleTps(WorldTimeUpdateS2CPacket packet, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client == null || client.player == null || client.world == null) return;
+        if (client == null || packet == null) return;
+        if (!client.isOnThread()) {
+            client.execute(() -> TpsCounter.INSTANCE.onTimeUpdate(packet));
+            return;
+        }
+        if (client.player == null || client.world == null) return;
         TpsCounter.INSTANCE.onTimeUpdate(packet);
     }
 }
