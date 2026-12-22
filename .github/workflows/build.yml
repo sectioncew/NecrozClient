@@ -42,13 +42,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
       - name: Build remapped mod JAR
-        run: sh ./gradlew --no-daemon --warning-mode all clean build
-      - name: Generate SHA-256 checksum
-        run: sha256sum build/libs/*.jar > build/libs/SHA256SUMS.txt
-      - name: Upload build artifacts
+        run: ./gradlew --no-daemon --stacktrace clean build
+      - name: Upload remapped production JAR
         uses: actions/upload-artifact@v7.0.2
         with:
           name: necrozd-client-${{ github.sha }}
           path: |
             build/libs/*.jar
-            build/libs/SHA256SUMS.txt
+            !build/libs/*-dev.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
