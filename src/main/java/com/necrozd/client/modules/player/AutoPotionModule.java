@@ -15,6 +15,10 @@ import net.minecraft.util.Hand;
 
 /** Uses eligible splash buffs from the hotbar with silent, rate-limited downward rotation. */
 public final class AutoPotionModule extends Module {
+    private final BooleanSetting pauseMoving = add(new BooleanSetting(
+            "pause_moving", "Pause While Moving", "Пауза при движении",
+            "Wait until the player stops moving before using a potion.",
+            "Ждать остановки игрока перед использованием зелья.", true));
     private final NumberSetting minDelay = add(NumberSetting.ofInt(
             "min_delay", "Minimum Delay", "Минимальная задержка",
             "Minimum ticks between potion throws.", "Минимум тиков между бросками зелий.", 24, 10, 80, " ticks"));

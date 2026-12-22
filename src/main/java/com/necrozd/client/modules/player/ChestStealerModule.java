@@ -36,6 +36,9 @@ public final class ChestStealerModule extends Module {
     private final NumberSetting maxDelay = add(NumberSetting.ofInt(
             "max_delay", "Maximum Delay", "Максимальная задержка",
             "Maximum randomized delay between transfers.", "Максимальная случайная задержка между переносами.", 180, 50, 1000, " ms"));
+    private final BooleanSetting pauseMoving = add(new BooleanSetting(
+            "pause_moving", "Pause While Moving", "Пауза при движении",
+            "Do not transfer items while moving.", "Не перемещать предметы во время движения.", true));
     private int nextClickAge = Integer.MIN_VALUE;
 
     private int lastClickTick = Integer.MIN_VALUE;
@@ -54,6 +57,7 @@ public final class ChestStealerModule extends Module {
             return;
         }
         ClientPlayerEntity player = client.player;
+        if (pauseMoving.get() && player.getVelocity().horizontalLengthSquared() > 0.0025D) return;
         ScreenHandler handler = player.currentScreenHandler;
         if (!(handler instanceof GenericContainerScreenHandler container)) {
             return;
@@ -88,6 +92,9 @@ public final class ChestStealerModule extends Module {
             return;
         }
     }
+
+    @Override public void onDisable() { nextClickAge = Integer.MIN_VALUE; lastClickTick = Integer.MIN_VALUE; }
+    @Override public void onWorldChange() { nextClickAge = Integer.MIN_VALUE; lastClickTick = Integer.MIN_VALUE; }
 
     private boolean isValuable(ItemStack stack) {
         String id = stack.getItem().toString();
