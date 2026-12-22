@@ -53,6 +53,8 @@ public final class AutoTotemModule extends Module {
             "Wait until the player stops moving before swapping.", "Ждать остановки игрока перед сменой предмета.", false));
 
     private int actionDelay;
+    private int explosionScanCooldown;
+    private boolean explosionNearbyCached;
     private long randomState = 0x9E3779B97F4A7C15L;
     private int sourceHotbarSlot = -1;
     private ItemStack previousOffhand = ItemStack.EMPTY;
@@ -67,6 +69,8 @@ public final class AutoTotemModule extends Module {
     @Override
     public void onDisable() {
         actionDelay = 0;
+        explosionScanCooldown = 0;
+        explosionNearbyCached = false;
         sourceHotbarSlot = -1;
         previousOffhand = ItemStack.EMPTY;
     }
@@ -103,9 +107,14 @@ public final class AutoTotemModule extends Module {
     }
 
     private boolean isDangerNearby(MinecraftClient client, PlayerEntity player) {
-        return player.getHealth() <= threshold.get()
-                || player.fallDistance >= fallDistance.get()
-                || isExplosionNearby(client, player);
+        if (player.getHealth() <= threshold.get() || player.fallDistance >= fallDistance.get()) return true;
+        if (explosionScanCooldown > 0) {
+            explosionScanCooldown--;
+            return explosionNearbyCached;
+        }
+        explosionNearbyCached = isExplosionNearby(client, player);
+        explosionScanCooldown = 3;
+        return explosionNearbyCached;
     }
 
     private boolean isExplosionNearby(MinecraftClient client, PlayerEntity player) {
