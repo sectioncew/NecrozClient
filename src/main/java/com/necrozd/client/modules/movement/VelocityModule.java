@@ -50,11 +50,17 @@ public final class VelocityModule extends Module {
     @Override
     public void onDisable() {
         velocityEnabled = false;
+        horizontalPercent = 1.0D;
+        verticalPercent = 1.0D;
+        jumpReset = false;
     }
 
     @Override
     public void onShutdown() {
         velocityEnabled = false;
+        horizontalPercent = 1.0D;
+        verticalPercent = 1.0D;
+        jumpReset = false;
     }
 
     @Override

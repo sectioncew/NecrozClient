@@ -76,6 +76,11 @@ public final class AutoSprintModule extends Module {
     }
 
     @Override
+    public void onWorldChange() {
+        appliedSprint = false;
+    }
+
+    @Override
     public void onDisable() {
         MinecraftClient client = MinecraftClient.getInstance();
         if (appliedSprint && client != null && client.player != null) {
