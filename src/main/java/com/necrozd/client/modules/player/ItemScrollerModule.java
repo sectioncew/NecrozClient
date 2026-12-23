@@ -52,7 +52,7 @@ public final class ItemScrollerModule extends Module {
         if (!active || client == null || client.player == null || client.world == null
                 || client.interactionManager == null || handler == null || slot == null || !slot.hasStack()) return false;
         if (pauseWhileMoving && client.player.getVelocity().horizontalLengthSquared() > 0.0025D) return true;
-        if (!com.necrozd.client.util.InventoryActionGuard.tryAcquire(client)) return true;
+        if (!com.necrozd.client.util.InventoryActionGuard.tryAcquire(client, !pauseWhileMoving)) return true;
         long now = System.currentTimeMillis();
         if (now < nextActionAt) return true;
         randomState ^= randomState << 13;

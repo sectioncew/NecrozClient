@@ -77,7 +77,7 @@ public final class WindMaceComboModule extends Module {
             if (target == null || target.distanceTo(client.player) > 6.0F) return;
             windSlot = findSlot(client, Items.WIND_CHARGE);
             maceSlot = findSlot(client, Items.MACE);
-            if (windSlot < 0 || maceSlot < 0 || !InventoryActionGuard.tryAcquire(client)) return;
+            if (windSlot < 0 || maceSlot < 0 || !InventoryActionGuard.tryAcquire(client, true)) return;
             restoreSlot = client.player.getInventory().selectedSlot;
             slotOwner = client.player;
             select(client, windSlot);
@@ -157,6 +157,7 @@ public final class WindMaceComboModule extends Module {
         stage = 0;
         windSlot = maceSlot = restoreSlot = -1;
         target = null;
+        slotOwner = null;
     }
 
     private void reset(MinecraftClient client) {

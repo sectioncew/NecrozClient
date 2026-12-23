@@ -107,7 +107,7 @@ public final class AutoTotemModule extends Module {
 
         int hotbarSlot = findHotbarTotem(player);
         if (hotbarSlot < 0) return;
-        if (!InventoryActionGuard.tryAcquire(client)) return;
+        if (!InventoryActionGuard.tryAcquire(client, !pauseMoving.get())) return;
         sourceHotbarSlot = hotbarSlot;
         previousOffhand = offhand.copy();
         client.interactionManager.clickSlot(handler.syncId, OFFHAND_CONTAINER_SLOT,
