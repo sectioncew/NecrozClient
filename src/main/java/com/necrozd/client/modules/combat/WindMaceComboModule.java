@@ -88,7 +88,7 @@ public final class WindMaceComboModule extends Module {
             return;
         }
         if (stage == 1 && client.player.age > stageAge) {
-            if (!InventoryActionGuard.tryAcquire(client)) return;
+            if (!InventoryActionGuard.tryAcquire(client, true)) return;
             client.player.jump();
             if (client.player.getInventory().selectedSlot == windSlot) {
                 float cameraPitch = client.player.getPitch();
