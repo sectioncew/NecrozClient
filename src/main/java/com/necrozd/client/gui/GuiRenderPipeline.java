@@ -3,6 +3,7 @@ package com.necrozd.client.gui;
 import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.util.Easing;
+import com.necrozd.client.util.RenderUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -65,7 +66,7 @@ public final class GuiRenderPipeline {
 
     public static void rect(DrawContext ctx, int x, int y, int width, int height, int color) {
         if (ctx == null || width <= 0 || height <= 0) return;
-        com.necrozd.client.util.RenderUtil.rect(ctx, x, y, width, height, color);
+        RenderUtil.rect(ctx, x, y, width, height, color);
     }
 
     public static void roundedOutline(DrawContext ctx, int x, int y, int width, int height,
