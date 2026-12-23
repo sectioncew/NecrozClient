@@ -40,6 +40,7 @@ public final class FlyModule extends Module {
     private long lastAntiKickTime = 0L;
     private boolean warned;
     private boolean abilitiesSaved;
+    private double velocityX, velocityY, velocityZ;
     private boolean savedAllowFlying;
     private boolean savedFlying;
     private float savedFlySpeed;
@@ -68,18 +69,26 @@ public final class FlyModule extends Module {
 
     @Override
     public void onDisable() {
+        velocityX = velocityY = velocityZ = 0.0D;
         restoreAbilities();
     }
 
     @Override
     public void onShutdown() {
+        velocityX = velocityY = velocityZ = 0.0D;
         // Never let temporary ability changes leak into options.txt or the server.
         restoreAbilities();
     }
 
     @Override
+    public void onWorldChange() {
+        velocityX = velocityY = velocityZ = 0.0D;
+        restoreAbilities();
+    }
+
+    @Override
     public void onTick(MinecraftClient client) {
-        if (client.player == null || client.currentScreen != null) return;
+        if (client == null || client.player == null || client.world == null || client.currentScreen != null) return;
         if (!canUse(client)) {
             setEnabled(false);
             return;
@@ -161,7 +170,10 @@ public final class FlyModule extends Module {
             mx = -Math.sin(yaw) * forward * base + Math.cos(yaw) * strafe * base;
             mz = Math.cos(yaw) * forward * base + Math.sin(yaw) * strafe * base;
         }
-        player.setVelocity(mx, y, mz);
+        velocityX += (mx - velocityX) * 0.35D;
+        velocityY += (y - velocityY) * 0.35D;
+        velocityZ += (mz - velocityZ) * 0.35D;
+        player.setVelocity(velocityX, velocityY, velocityZ);
         player.fallDistance = 0.0F;
     }
 

@@ -71,7 +71,7 @@ public final class ArrayListModule extends Module {
     @Override
     public void onRender(DrawContext ctx, RenderTickCounter tick) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.world == null) return;
+        if (mc.player == null || mc.world == null) return;
 
         long now = System.nanoTime();
         float delta = lastFrameNs == 0L ? 0.016f : Math.min(0.1f, (now - lastFrameNs) / 1_000_000_000.0f);

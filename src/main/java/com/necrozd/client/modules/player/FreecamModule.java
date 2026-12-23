@@ -10,6 +10,10 @@ import net.minecraft.util.math.Vec3d;
 
 /** Client-only detached camera. The real player never receives local position changes. */
 public final class FreecamModule extends Module {
+    private static volatile boolean active;
+    private double movementX, movementY, movementZ;
+
+    public static boolean isActive() { return active; }
     private final NumberSetting speed = add(NumberSetting.ofDouble(
             "speed", "Speed", "Скорость",
             "Detached camera speed in blocks per tick.",
@@ -34,6 +38,7 @@ public final class FreecamModule extends Module {
             return;
         }
         owner = client.player;
+        active = true;
         camera = new OtherClientPlayerEntity(client.world, owner.getGameProfile());
         camera.copyPositionAndRotation(owner);
         camera.setInvisible(true);
@@ -42,16 +47,19 @@ public final class FreecamModule extends Module {
 
     @Override
     public void onDisable() {
+        active = false;
         restoreCamera();
     }
 
     @Override
     public void onShutdown() {
+        active = false;
         restoreCamera();
     }
 
     @Override
     public void onWorldChange() {
+        active = false;
         restoreCamera();
     }
 
@@ -64,21 +72,25 @@ public final class FreecamModule extends Module {
         }
         if (client.getCameraEntity() != camera) client.setCameraEntity(camera);
 
-        double velocity = speed.get();
-        Vec3d forward = camera.getRotationVec(1.0F);
-        Vec3d horizontalForward = new Vec3d(forward.x, 0.0D, forward.z);
-        if (horizontalForward.lengthSquared() > 1.0E-6D) horizontalForward = horizontalForward.normalize();
-        Vec3d right = new Vec3d(-horizontalForward.z, 0.0D, horizontalForward.x);
-        Vec3d movement = Vec3d.ZERO;
-        if (client.options.forwardKey.isPressed()) movement = movement.add(horizontalForward);
-        if (client.options.backKey.isPressed()) movement = movement.subtract(horizontalForward);
-        if (client.options.rightKey.isPressed()) movement = movement.add(right);
-        if (client.options.leftKey.isPressed()) movement = movement.subtract(right);
-        if (client.options.jumpKey.isPressed()) movement = movement.add(0.0D, 1.0D, 0.0D);
-        if (client.options.sneakKey.isPressed()) movement = movement.subtract(0.0D, 1.0D, 0.0D);
-        if (movement.lengthSquared() > 1.0E-6D) {
-            camera.setPosition(camera.getPos().add(movement.normalize().multiply(velocity)));
+        double yaw = Math.toRadians(camera.getYaw());
+        double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
+        double rightX = -forwardZ, rightZ = forwardX;
+        double targetX = 0.0D, targetY = 0.0D, targetZ = 0.0D;
+        if (client.options.forwardKey.isPressed()) { targetX += forwardX; targetZ += forwardZ; }
+        if (client.options.backKey.isPressed()) { targetX -= forwardX; targetZ -= forwardZ; }
+        if (client.options.rightKey.isPressed()) { targetX += rightX; targetZ += rightZ; }
+        if (client.options.leftKey.isPressed()) { targetX -= rightX; targetZ -= rightZ; }
+        if (client.options.jumpKey.isPressed()) targetY += 1.0D;
+        if (client.options.sneakKey.isPressed()) targetY -= 1.0D;
+        double length = Math.sqrt(targetX * targetX + targetY * targetY + targetZ * targetZ);
+        if (length > 1.0E-6D) {
+            double velocity = speed.get() / length;
+            targetX *= velocity; targetY *= velocity; targetZ *= velocity;
         }
+        movementX += (targetX - movementX) * 0.35D;
+        movementY += (targetY - movementY) * 0.35D;
+        movementZ += (targetZ - movementZ) * 0.35D;
+        camera.setPosition(camera.getX() + movementX, camera.getY() + movementY, camera.getZ() + movementZ);
         camera.setYaw(owner.getYaw());
         camera.setPitch(owner.getPitch());
     }
@@ -88,5 +100,6 @@ public final class FreecamModule extends Module {
         if (client != null && client.player != null) client.setCameraEntity(client.player);
         camera = null;
         owner = null;
+        movementX = movementY = movementZ = 0.0D;
     }
 }

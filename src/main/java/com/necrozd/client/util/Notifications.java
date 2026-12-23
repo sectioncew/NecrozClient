@@ -33,7 +33,7 @@ public final class Notifications {
     private static final ArrayDeque<NotificationEntry> ENTRIES = new ArrayDeque<>();
     private static final Map<String, NotificationEntry> BY_TITLE = new LinkedHashMap<>();
 
-    private static Position position = Position.BOTTOM_RIGHT;
+    private static volatile Position position = Position.BOTTOM_RIGHT;
 
     private Notifications() {}
 
@@ -44,6 +44,7 @@ public final class Notifications {
      * @param handle if non-null, its previous notification is dismissed first
      */
     public static Notification show(Notification handle, String title, String message, Kind kind) {
+        title = title == null || title.isBlank() ? "NECROZDLC" : title;
         if (handle != null) {
             dismiss(handle);
         }
@@ -51,14 +52,16 @@ public final class Notifications {
             NotificationEntry existing = BY_TITLE.get(title);
             long now = Util.getMeasuringTimeMs();
             if (existing != null) {
-                existing.update(message == null ? "" : message, kind, now);
+                existing.update(message == null ? "" : message, kind == null ? Kind.INFO : kind, now);
                 return existing.handle;
             }
             while (ENTRIES.size() >= MAX_ENTRIES) {
                 NotificationEntry oldest = ENTRIES.removeFirst();
                 BY_TITLE.remove(oldest.title);
+                oldest.dismissed = true;
             }
-            NotificationEntry entry = new NotificationEntry(title, message == null ? "" : message, kind, now);
+            NotificationEntry entry = new NotificationEntry(title, message == null ? "" : message,
+                    kind == null ? Kind.INFO : kind, now);
             ENTRIES.addLast(entry);
             BY_TITLE.put(title, entry);
             return entry.handle;
@@ -100,6 +103,7 @@ public final class Notifications {
     /** Dismiss all notifications. */
     public static void dismissAll() {
         synchronized (ENTRIES) {
+            for (NotificationEntry entry : ENTRIES) entry.dismissed = true;
             ENTRIES.clear();
             BY_TITLE.clear();
         }
@@ -129,6 +133,7 @@ public final class Notifications {
                 if (entry.dismissed || now - entry.born > HOLD_MS + FADE_MS) {
                     iterator.remove();
                     BY_TITLE.remove(entry.title);
+                    entry.dismissed = true;
                 }
             }
 
@@ -302,22 +307,29 @@ public final class Notifications {
         }
 
         public void setMessage(String message) {
-            if (entry == null || entry.dismissed) return;
-            entry.message = message == null ? "" : message;
-            entry.width = 0;
+            synchronized (ENTRIES) {
+                if (entry == null || entry.dismissed || !ENTRIES.contains(entry)) return;
+                entry.message = message == null ? "" : message;
+                entry.width = 0;
+            }
         }
 
         public void setKind(Kind kind) {
-            if (entry == null || entry.dismissed) return;
-            entry.kind = kind;
+            synchronized (ENTRIES) {
+                if (entry == null || entry.dismissed || !ENTRIES.contains(entry)) return;
+                entry.kind = kind == null ? Kind.INFO : kind;
+            }
         }
 
         /**
          * Set progress (0.0–1.0). Pass a negative value to hide the progress bar.
          */
         public void setProgress(float progress) {
-            if (entry == null || entry.dismissed) return;
-            entry.setProgress(progress);
+            synchronized (ENTRIES) {
+                if (entry == null || entry.dismissed || !ENTRIES.contains(entry)) return;
+                if (progress < 0.0f) entry.progress = -1.0f;
+                else entry.setProgress(progress);
+            }
         }
 
         public void dismiss() {
@@ -325,7 +337,9 @@ public final class Notifications {
         }
 
         public boolean isDismissed() {
-            return entry == null || entry.dismissed;
+            synchronized (ENTRIES) {
+                return entry == null || entry.dismissed || !ENTRIES.contains(entry);
+            }
         }
     }
 }

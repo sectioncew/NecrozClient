@@ -45,6 +45,10 @@ public final class AutoSprintModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) {
+            appliedSprint = false;
+            return;
+        }
         ClientPlayerEntity player = client.player;
         if (player == null) {
             appliedSprint = false;
@@ -69,6 +73,11 @@ public final class AutoSprintModule extends Module {
             player.setSprinting(false);
             appliedSprint = false;
         }
+    }
+
+    @Override
+    public void onWorldChange() {
+        appliedSprint = false;
     }
 
     @Override

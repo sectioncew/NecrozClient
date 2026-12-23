@@ -32,7 +32,7 @@ public final class ModuleManager {
         public float scale = 1.0F;
     }
 
-    private final Map<String, Module> modules = new LinkedHashMap<>();
+    private final Registry<Module> modules = new Registry<>(Module::getId);
     private final Set<String> displayNames = new HashSet<>();
     private final Map<String, HudBox> hudBoxes = new HashMap<>();
 
@@ -43,16 +43,10 @@ public final class ModuleManager {
     private volatile long revision;
     private long snapshotRevision = -1L;
 
-    private volatile Runnable persistenceHook = () -> {};
-
-    public void setPersistenceHook(Runnable hook) {
-        this.persistenceHook = hook == null ? () -> {} : hook;
-    }
-
     public boolean register(Module module) {
         if (module == null) return false;
         String id = module.getId();
-        if (modules.containsKey(id)) {
+        if (modules.get(id) != null) {
             NecrozDLCClient.LOGGER.warn("[necrozd] duplicate module id '{}', registration rejected", id);
             return false;
         }
@@ -63,7 +57,7 @@ public final class ModuleManager {
         }
         module.ensureKeybindSetting();
         module.setChangeListener(this::onModuleChanged);
-        modules.put(id, module);
+        if (!modules.register(module)) return false;
         allView = List.copyOf(modules.values());
         revision++;
         return true;
@@ -71,7 +65,7 @@ public final class ModuleManager {
 
     private void onModuleChanged() {
         revision++;
-        persistenceHook.run();
+
     }
 
     public Module byId(String id) {
@@ -235,13 +229,43 @@ public final class ModuleManager {
     }
 
     public void shutdownAll() {
-        for (Module module : allView) {
+        List<Module> snapshot = allView;
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            Module module = snapshot.get(i);
+            if (module instanceof com.necrozd.client.modules.misc.PanicModule) {
+                try { module.onShutdown(); }
+                catch (Exception e) {
+                    NecrozDLCClient.LOGGER.error("[necrozd] Panic module failed during shutdown", e);
+                }
+                continue;
+            }
+            try {
+                if (module.isEnabled()) module.setEnabled(false);
+            } catch (Exception e) {
+                NecrozDLCClient.LOGGER.error("[necrozd] module '{}' failed during shutdown disable", module.getId(), e);
+            }
             try {
                 module.onShutdown();
             } catch (Exception e) {
                 NecrozDLCClient.LOGGER.error("[necrozd] module '{}' failed during shutdown", module.getId(), e);
             }
         }
+        NecrozDLCClient.EVENTS.clear();
+        com.necrozd.client.util.RotationManager.reset();
+        com.necrozd.client.util.TargetTracker.clear();
+        com.necrozd.client.util.InventoryActionGuard.reset();
+        com.necrozd.client.modules.render.StorageEspModule.clearCache();
+        com.necrozd.client.modules.render.TrajectoriesModule.clearCache();
+        com.necrozd.client.util.Notifications.dismissAll();
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && (client.currentScreen instanceof com.necrozd.client.gui.ClickGuiScreen
+                || client.currentScreen instanceof com.necrozd.client.gui.HudEditorScreen)) {
+            client.setScreen(null);
+        }
+        hudBoxes.clear();
+        tickView = List.of();
+        renderView = List.of();
+        snapshotRevision = -1L;
     }
 
     private void isolate(Module module, String phase, Exception error) {

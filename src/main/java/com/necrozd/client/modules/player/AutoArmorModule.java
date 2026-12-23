@@ -60,8 +60,20 @@ public final class AutoArmorModule extends Module {
     }
 
     @Override
+    public void onDisable() {
+        lastActionTick = Integer.MIN_VALUE;
+        nextActionAge = Integer.MIN_VALUE;
+    }
+
+    @Override
+    public void onWorldChange() {
+        lastActionTick = Integer.MIN_VALUE;
+        nextActionAge = Integer.MIN_VALUE;
+    }
+
+    @Override
     public void onTick(MinecraftClient client) {
-        if (client.player == null || client.interactionManager == null
+        if (client == null || client.player == null || client.world == null || client.interactionManager == null
                 || client.currentScreen != null
                 || !(client.player.currentScreenHandler instanceof PlayerScreenHandler handler)) {
             return;

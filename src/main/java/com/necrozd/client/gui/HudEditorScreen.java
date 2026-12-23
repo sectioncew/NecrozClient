@@ -142,8 +142,8 @@ public final class HudEditorScreen extends Screen {
         boolean active = index == selectedIndex;
         boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
         int fill = active ? 0xD52A111B : 0xB814161D;
-        RenderUtil.roundRect(ctx, x, y, w, h, 5, fill);
-        RenderUtil.roundBorder(ctx, x, y, w, h, 5, active ? 0xFFFF2A55 : hover ? 0x66FFFFFF : 0x22FFFFFF);
+        GuiRenderPipeline.roundRect(ctx, x, y, w, h, 5, fill);
+        GuiRenderPipeline.roundBorder(ctx, x, y, w, h, 5, active ? 0xFFFF2A55 : hover ? 0x66FFFFFF : 0x22FFFFFF);
         ctx.fill(x + 2, y + 3, x + 3, y + h - 3, active ? 0xFFFF2A55 : 0xFF8A243B);
         String label = switch (index) {
             case 0 -> "NECROZCLIENT  144 FPS";
@@ -155,19 +155,19 @@ public final class HudEditorScreen extends Screen {
         };
         int textX = x + 6;
         if (index == 3 && w > 80 && h > 30) {
-            RenderUtil.roundRect(ctx, x + 6, y + 7, 18, 18, 4, 0xFF3A1822);
-            RenderUtil.roundBorder(ctx, x + 6, y + 7, 18, 18, 4, 0x88FF2A55);
-            RenderUtil.text(ctx, "P", x + 12, y + 12, 0xFFFFDCE5);
+            GuiRenderPipeline.roundRect(ctx, x + 6, y + 7, 18, 18, 4, 0xFF3A1822);
+            GuiRenderPipeline.roundBorder(ctx, x + 6, y + 7, 18, 18, 4, 0x88FF2A55);
+            GuiRenderPipeline.text(ctx, "P", x + 12, y + 12, 0xFFFFDCE5);
             textX = x + 29;
         }
-        RenderUtil.text(ctx, RenderUtil.truncate(label, Math.max(8, x + w - 6 - textX)),
+        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(label, Math.max(8, x + w - 6 - textX)),
                 textX, y + Math.max(3, (h - 8) / 2), active ? 0xFFF8EDF1 : 0xFFB5AEB4);
         if (index == 3 && w > 80 && h > 30) {
-            RenderUtil.roundRect(ctx, x + 7, y + h - 11, w - 14, 3, 1, 0xFF343843);
-            RenderUtil.roundRect(ctx, x + 7, y + h - 11, (w - 14) * 3 / 4, 3, 1, 0xFFE11D48);
+            GuiRenderPipeline.roundRect(ctx, x + 7, y + h - 11, w - 14, 3, 1, 0xFF343843);
+            GuiRenderPipeline.roundRect(ctx, x + 7, y + h - 11, (w - 14) * 3 / 4, 3, 1, 0xFFE11D48);
         }
         if (active || hover) {
-            RenderUtil.text(ctx, LABELS[index] + "  " + String.format(java.util.Locale.ROOT,
+            GuiRenderPipeline.text(ctx, LABELS[index] + "  " + String.format(java.util.Locale.ROOT,
                     "%.2fx", prefs.hudScale(WIDGETS[index])), x, y - 11, active ? 0xFFFF2A55 : 0xFFD8D1D6);
         }
     }
@@ -184,24 +184,24 @@ public final class HudEditorScreen extends Screen {
         canvasScale = Math.max(0.01F, canvasScale);
 
         ctx.fill(0, 0, width, height, 0x82000000);
-        RenderUtil.shadow(ctx, panelX + 2, panelY + 3, panelW, panelH, 12, 10, 0x88000000);
-        RenderUtil.roundRect(ctx, panelX, panelY, panelW, panelH, 12,
+        GuiRenderPipeline.shadow(ctx, panelX + 2, panelY + 3, panelW, panelH, 12, 10, 0x88000000);
+        GuiRenderPipeline.roundRect(ctx, panelX, panelY, panelW, panelH, 12,
                 alpha(theme.panelBg, Math.round(open * theme.panelBgAlpha)));
-        RenderUtil.roundBorder(ctx, panelX, panelY, panelW, panelH, 12, 0x22FFFFFF);
+        GuiRenderPipeline.roundBorder(ctx, panelX, panelY, panelW, panelH, 12, 0x22FFFFFF);
         HudDraw.gradientText(ctx, "HUD EDITOR", panelX + 16, panelY + 15,
                 theme.accentFrom, theme.accentTo, false, Math.round(255 * open));
-        RenderUtil.text(ctx, "Drag widgets to position · Scroll to scale · Right-click to reset",
+        GuiRenderPipeline.text(ctx, "Drag widgets to position · Scroll to scale · Right-click to reset",
                 panelX + 16, panelY + 32, alpha(theme.textFaint, Math.round(210 * open)));
 
         for (int i = 0; i < WIDGETS.length; i++) {
             int y = listY + i * 31;
             boolean active = i == selectedIndex;
-            boolean hover = RenderUtil.inside(mouseX, mouseY, listX, y, listW, 27);
-            RenderUtil.roundRect(ctx, listX, y, listW, 27, 6,
+            boolean hover = GuiRenderPipeline.inside(mouseX, mouseY, listX, y, listW, 27);
+            GuiRenderPipeline.roundRect(ctx, listX, y, listW, 27, 6,
                     active ? 0xD53A1421 : hover ? 0xAA29232B : 0x6614161D);
-            RenderUtil.roundBorder(ctx, listX, y, listW, 27, 6,
+            GuiRenderPipeline.roundBorder(ctx, listX, y, listW, 27, 6,
                     active ? 0x99FF2A55 : 0x22FFFFFF);
-            RenderUtil.text(ctx, LABELS[i], listX + 9, y + 9,
+            GuiRenderPipeline.text(ctx, LABELS[i], listX + 9, y + 9,
                     active ? 0xFFF8EDF1 : 0xFF9A9299);
         }
 
@@ -209,11 +209,11 @@ public final class HudEditorScreen extends Screen {
         previewY = canvasY + Math.round((canvasH - screenHeight * canvasScale) / 2.0F);
         previewW = Math.max(1, Math.round(screenWidth * canvasScale));
         previewH = Math.max(1, Math.round(screenHeight * canvasScale));
-        RenderUtil.roundRect(ctx, canvasX, canvasY, canvasW, canvasH, 8, 0xAA090A0D);
-        RenderUtil.roundBorder(ctx, canvasX, canvasY, canvasW, canvasH, 8, 0x33FFFFFF);
+        GuiRenderPipeline.roundRect(ctx, canvasX, canvasY, canvasW, canvasH, 8, 0xAA090A0D);
+        GuiRenderPipeline.roundBorder(ctx, canvasX, canvasY, canvasW, canvasH, 8, 0x33FFFFFF);
         ctx.enableScissor(canvasX + 1, canvasY + 1, canvasX + canvasW - 1, canvasY + canvasH - 1);
         try {
-            RenderUtil.roundRect(ctx, previewX, previewY, previewW, previewH, 4, 0xFF101218);
+            GuiRenderPipeline.roundRect(ctx, previewX, previewY, previewW, previewH, 4, 0xFF101218);
             for (int gx = 0; gx < 10; gx++) {
                 int px = previewX + gx * previewW / 10;
                 ctx.fill(px, previewY, px + 1, previewY + previewH, 0x0FFFFFFF);
@@ -252,24 +252,24 @@ public final class HudEditorScreen extends Screen {
         }
 
         double scale = prefs.hudScale(selected);
-        RenderUtil.text(ctx, "SCALE", scaleX, scaleY - 5, 0xFFB7AEB5);
+        GuiRenderPipeline.text(ctx, "SCALE", scaleX, scaleY - 5, 0xFFB7AEB5);
         String scaleText = String.format(java.util.Locale.ROOT, "%.2fx", scale);
-        RenderUtil.text(ctx, scaleText, scaleX + scaleW - RenderUtil.width(scaleText), scaleY - 5, 0xFFFF2A55);
+        GuiRenderPipeline.text(ctx, scaleText, scaleX + scaleW - GuiRenderPipeline.width(scaleText), scaleY - 5, 0xFFFF2A55);
         int trackY = scaleY + 10;
-        RenderUtil.roundRect(ctx, scaleX, trackY, scaleW, 4, 2, 0xFF343843);
+        GuiRenderPipeline.roundRect(ctx, scaleX, trackY, scaleW, 4, 2, 0xFF343843);
         int fill = Math.round((float) ((scale - 0.6D) / 1.2D) * scaleW);
-        if (fill > 0) RenderUtil.roundRect(ctx, scaleX, trackY, fill, 4, 2, 0xFFE11D48);
-        RenderUtil.roundRect(ctx, scaleX + fill - 4, trackY - 3, 8, 10, 4, 0xFFF4F1F3);
+        if (fill > 0) GuiRenderPipeline.roundRect(ctx, scaleX, trackY, fill, 4, 2, 0xFFE11D48);
+        GuiRenderPipeline.roundRect(ctx, scaleX + fill - 4, trackY - 3, 8, 10, 4, 0xFFF4F1F3);
 
         Module module = NecrozDLCClient.MODULES.byId(selected);
         boolean enabled = module != null && module.isEnabled();
-        RenderUtil.roundRect(ctx, toggleX, toggleY, toggleW, toggleH, 6,
+        GuiRenderPipeline.roundRect(ctx, toggleX, toggleY, toggleW, toggleH, 6,
                 enabled ? 0xFF8A1734 : 0xFF242832);
-        RenderUtil.roundBorder(ctx, toggleX, toggleY, toggleW, toggleH, 6, 0x33FFFFFF);
-        RenderUtil.text(ctx, enabled ? "ENABLED" : "DISABLED", toggleX + 13, toggleY + 8, 0xFFF4F1F3);
-        RenderUtil.roundRect(ctx, resetX, resetY, resetW, resetH, 6, 0xFF242832);
-        RenderUtil.roundBorder(ctx, resetX, resetY, resetW, resetH, 6, 0x33FFFFFF);
-        RenderUtil.text(ctx, "RESET ALL", resetX + 15, resetY + 8, 0xFFD8D1D6);
+        GuiRenderPipeline.roundBorder(ctx, toggleX, toggleY, toggleW, toggleH, 6, 0x33FFFFFF);
+        GuiRenderPipeline.text(ctx, enabled ? "ENABLED" : "DISABLED", toggleX + 13, toggleY + 8, 0xFFF4F1F3);
+        GuiRenderPipeline.roundRect(ctx, resetX, resetY, resetW, resetH, 6, 0xFF242832);
+        GuiRenderPipeline.roundBorder(ctx, resetX, resetY, resetW, resetH, 6, 0x33FFFFFF);
+        GuiRenderPipeline.text(ctx, "RESET ALL", resetX + 15, resetY + 8, 0xFFD8D1D6);
     }
 
     private static int alpha(int color, int value) {
@@ -324,13 +324,13 @@ public final class HudEditorScreen extends Screen {
                 int y = previewY + Math.round(widgetY(i, ClientPreferences.get()) * canvasScale);
                 int w = Math.max(12, Math.round(widgetWidth(i, ClientPreferences.get()) * canvasScale));
                 int h = Math.max(10, Math.round(widgetHeight(i, ClientPreferences.get()) * canvasScale));
-                if (!RenderUtil.inside(mouseX, mouseY, x, y, w, h)) continue;
+                if (!GuiRenderPipeline.inside(mouseX, mouseY, x, y, w, h)) continue;
                 selectedIndex = i;
                 selected = WIDGETS[i];
                 ClientPreferences.get().resetHudPosition(selected);
                 return true;
             }
-            if (RenderUtil.inside(mouseX, mouseY, canvasX, canvasY, canvasW, canvasH)) {
+            if (GuiRenderPipeline.inside(mouseX, mouseY, canvasX, canvasY, canvasW, canvasH)) {
                 ClientPreferences.get().resetHudPosition(selected);
             }
             return true;
@@ -341,7 +341,7 @@ public final class HudEditorScreen extends Screen {
             int y = previewY + Math.round(widgetY(i, ClientPreferences.get()) * canvasScale);
             int w = Math.max(12, Math.round(widgetWidth(i, ClientPreferences.get()) * canvasScale));
             int h = Math.max(10, Math.round(widgetHeight(i, ClientPreferences.get()) * canvasScale));
-            if (RenderUtil.inside(mouseX, mouseY, x, y, w, h)) {
+            if (GuiRenderPipeline.inside(mouseX, mouseY, x, y, w, h)) {
                 selectedIndex = i;
                 selected = WIDGETS[i];
                 dragging = true;
@@ -350,7 +350,7 @@ public final class HudEditorScreen extends Screen {
                 return true;
             }
         }
-        if (RenderUtil.inside(mouseX, mouseY, listX, listY, listW, WIDGETS.length * 31)) {
+        if (GuiRenderPipeline.inside(mouseX, mouseY, listX, listY, listW, WIDGETS.length * 31)) {
             int index = (int) ((mouseY - listY) / 31.0D);
             if (index >= 0 && index < WIDGETS.length) {
                 selectedIndex = index;
@@ -358,16 +358,16 @@ public final class HudEditorScreen extends Screen {
                 return true;
             }
         }
-        if (RenderUtil.inside(mouseX, mouseY, toggleX, toggleY, toggleW, toggleH)) {
+        if (GuiRenderPipeline.inside(mouseX, mouseY, toggleX, toggleY, toggleW, toggleH)) {
             Module module = NecrozDLCClient.MODULES.byId(selected);
             if (module != null) module.toggle();
             return true;
         }
-        if (RenderUtil.inside(mouseX, mouseY, resetX, resetY, resetW, resetH)) {
+        if (GuiRenderPipeline.inside(mouseX, mouseY, resetX, resetY, resetW, resetH)) {
             ClientPreferences.get().resetHudPositions();
             return true;
         }
-        if (RenderUtil.inside(mouseX, mouseY, scaleX, scaleY - 4, scaleW, 20)) {
+        if (GuiRenderPipeline.inside(mouseX, mouseY, scaleX, scaleY - 4, scaleW, 20)) {
             applyScale(mouseX);
             return true;
         }
@@ -398,7 +398,7 @@ public final class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (RenderUtil.inside(mouseX, mouseY, canvasX, canvasY, canvasW, canvasH)) {
+        if (GuiRenderPipeline.inside(mouseX, mouseY, canvasX, canvasY, canvasW, canvasH)) {
             double next = ClientPreferences.get().hudScale(selected) + (verticalAmount > 0 ? 0.05D : -0.05D);
             ClientPreferences.get().setHudScale(selected, Math.max(0.6D, Math.min(1.8D, next)));
             return true;

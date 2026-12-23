@@ -74,7 +74,9 @@ public final class PanicModule extends Module {
         boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();
         Module auraModule = NecrozDLCClient.MODULES.byId("kill_aura");
         if (auraModule instanceof com.necrozd.client.modules.combat.KillAuraModule aura) aura.panicReset();
-        for (Module module : NecrozDLCClient.MODULES.all()) {
+        java.util.List<Module> modules = NecrozDLCClient.MODULES.all();
+        for (int i = modules.size() - 1; i >= 0; i--) {
+            Module module = modules.get(i);
             if (module != this && module.isEnabled()) module.setEnabled(false);
         }
 
@@ -108,6 +110,7 @@ public final class PanicModule extends Module {
 
         RotationManager.reset();
         TargetTracker.clear();
+        com.necrozd.client.util.InventoryActionGuard.reset();
         NecrozDLCClient.EVENTS.clear();
         NecrozDLCClient.resetInputStates();
         Notifications.dismissAll();
@@ -129,8 +132,9 @@ public final class PanicModule extends Module {
 
     @Override
     public void onShutdown() {
-        if (isEnabled()) setEnabled(false);
-        else panicking = false;
+        // Preserve the panic latch through process shutdown. Calling onDisable here
+        // would reload cleared sensitive state and could cause shutdown persistence.
+        if (panicking) recoveryKeyWasPressed = false;
     }
 
     private void deactivate() {

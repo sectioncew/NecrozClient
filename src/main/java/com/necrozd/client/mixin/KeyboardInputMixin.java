@@ -2,11 +2,13 @@ package com.necrozd.client.mixin;
 
 import com.necrozd.client.gui.ClickGuiScreen;
 import com.necrozd.client.modules.movement.GuiMoveModule;
+import com.necrozd.client.modules.player.FreecamModule;
 import com.necrozd.client.util.RotationManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.input.KeyboardInput;
+import net.minecraft.util.PlayerInput;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KeyboardInputMixin {
 
     @Shadow @Final private GameOptions settings;
+    @Unique private static final PlayerInput NECROZD_NO_INPUT = new PlayerInput(false, false, false, false, false, false, false);
 
     @Unique private boolean necrozd$restoreKeys;
     @Unique private boolean necrozd$forward;
@@ -60,6 +63,7 @@ public abstract class KeyboardInputMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void necrozd$restoreGuiKeys(CallbackInfo ci) {
         if (!necrozd$restoreKeys) {
+            if (FreecamModule.isActive()) { necrozd$freezeMovementInput(); return; }
             MinecraftClient client = MinecraftClient.getInstance();
             if (client != null && client.player != null) {
                 RotationManager.correctMovement((net.minecraft.client.input.Input) (Object) this, client.player.getYaw());
@@ -75,10 +79,20 @@ public abstract class KeyboardInputMixin {
         settings.sneakKey.setPressed(necrozd$sneak);
         settings.sprintKey.setPressed(necrozd$sprint);
         necrozd$restoreKeys = false;
+        if (FreecamModule.isActive()) { necrozd$freezeMovementInput(); return; }
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.player != null) {
             RotationManager.correctMovement((net.minecraft.client.input.Input) (Object) this, client.player.getYaw());
         }
+    }
+
+
+    @Unique
+    private void necrozd$freezeMovementInput() {
+        net.minecraft.client.input.Input input = (net.minecraft.client.input.Input) (Object) this;
+        input.movementForward = 0.0F;
+        input.movementSideways = 0.0F;
+        input.playerInput = NECROZD_NO_INPUT;
     }
 
     @Unique

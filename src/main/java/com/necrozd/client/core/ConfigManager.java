@@ -44,9 +44,7 @@ public final class ConfigManager {
         } else {
             memoryOnly = false;
             SafeFiles.setMemoryOnly(false);
-            ConfigProfilesManager.flushMemoryProfiles();
             dirty = true;
-            save();
         }
     }
 
@@ -82,19 +80,9 @@ public final class ConfigManager {
     }
 
     private static boolean loading;
-    private static boolean shutdownHookInstalled;
 
     public static synchronized void load(ModuleManager manager) {
         bound = manager;
-        manager.setPersistenceHook(ConfigManager::markDirty);
-        if (!shutdownHookInstalled) {
-            try {
-                Runtime.getRuntime().addShutdownHook(new Thread(() -> flush(true), "necrozd-config-save"));
-                shutdownHookInstalled = true;
-            } catch (IllegalStateException | SecurityException ignored) {
-                // The normal client shutdown path can still flush the config.
-            }
-        }
         foreignSchema = false;
 
         Path path = memoryOnly ? null : file();
@@ -228,7 +216,7 @@ public final class ConfigManager {
     }
 
     public static void flush(boolean force) {
-        if (!force || bound == null || !dirty) {
+        if (bound == null || (!force && !dirty)) {
             return;
         }
         save();

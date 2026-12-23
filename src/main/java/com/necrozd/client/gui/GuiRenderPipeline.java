@@ -21,9 +21,9 @@ import java.util.Map;
  * com.necrozd.client.util.RenderUtil (это запрещено Java), а обращаемся к нему
  * по полному имени.
  */
-public final class RenderUtil {
+public final class GuiRenderPipeline {
 
-    private RenderUtil() {}
+    private GuiRenderPipeline() {}
 
     // ===== Константы цвета (обновляются refreshTheme) =====
     public static int TEXT = 0xFFF5F5FA;
@@ -61,6 +61,18 @@ public final class RenderUtil {
     public static int scaleAlpha(int argb, float alpha) {
         int a = Math.round(((argb >>> 24) & 0xFF) * Easing.clamp01(alpha));
         return (a << 24) | (argb & 0x00FFFFFF);
+    }
+
+    public static void rect(DrawContext ctx, int x, int y, int width, int height, int color) {
+        if (ctx == null || width <= 0 || height <= 0) return;
+        com.necrozd.client.util.RenderUtil.rect(ctx, x, y, width, height, color);
+    }
+
+    public static void roundedOutline(DrawContext ctx, int x, int y, int width, int height,
+                                      int radius, int thickness, int color) {
+        if (ctx == null || width <= 0 || height <= 0 || thickness <= 0) return;
+        com.necrozd.client.util.RenderUtil.roundedOutline(ctx, x, y, width, height,
+                Math.max(0, radius), thickness, color);
     }
 
     public static int withAlpha(int argb, int alpha) {

@@ -49,6 +49,7 @@ public final class SpeedModule extends Module {
             "Apply speed only when moving forward.",
             "Применять ускорение только при движении вперёд.", false));
 
+    private static final double MAX_HORIZONTAL_ACCELERATION = 0.035D;
     private int jumpTicks = 0;
     private boolean weAppliedSprint = false;
 
@@ -61,7 +62,7 @@ public final class SpeedModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
-        if (client.player == null || client.world == null || client.currentScreen != null) return;
+        if (client == null || client.player == null || client.world == null || client.currentScreen != null) return;
 
         ClientPlayerEntity player = client.player;
         if (player.isSpectator() || player.isRiding()) return;
@@ -104,16 +105,20 @@ public final class SpeedModule extends Module {
         }
 
         if (horizontalSpeed < targetSpeed && horizontalSpeed > 0.001) {
-            double scale = targetSpeed / horizontalSpeed;
+            double nextSpeed = Math.min(targetSpeed, horizontalSpeed + MAX_HORIZONTAL_ACCELERATION);
+            double scale = nextSpeed / horizontalSpeed;
             player.setVelocity(velocity.x * scale, velocity.y, velocity.z * scale);
         } else if (horizontalSpeed <= 0.001 && isMovingInput()) {
             MinecraftClient client = MinecraftClient.getInstance();
             double forward = client.options.forwardKey.isPressed() ? 1.0 : (client.options.backKey.isPressed() ? -1.0 : 0.0);
             double strafe = (client.options.leftKey.isPressed() ? 1.0 : 0.0) - (client.options.rightKey.isPressed() ? 1.0 : 0.0);
             if (forward != 0.0 || strafe != 0.0) {
+                double inputLength = Math.sqrt(forward * forward + strafe * strafe);
+                double stepSpeed = Math.min(targetSpeed, MAX_HORIZONTAL_ACCELERATION);
                 double yaw = Math.toRadians(player.getYaw());
-                double mx = -Math.sin(yaw) * forward * targetSpeed + Math.cos(yaw) * strafe * targetSpeed;
-                double mz = Math.cos(yaw) * forward * targetSpeed + Math.sin(yaw) * strafe * targetSpeed;
+                double f = forward / inputLength, st = strafe / inputLength;
+                double mx = -Math.sin(yaw) * f * stepSpeed + Math.cos(yaw) * st * stepSpeed;
+                double mz = Math.cos(yaw) * f * stepSpeed + Math.sin(yaw) * st * stepSpeed;
                 player.setVelocity(mx, velocity.y, mz);
             }
         }
@@ -154,7 +159,9 @@ public final class SpeedModule extends Module {
         double mz = Math.cos(radians) * forward * spd + Math.sin(radians) * strafe * spd;
 
         Vec3d velocity = player.getVelocity();
-        player.setVelocity(mx, velocity.y, mz);
+        double smoothX = velocity.x + (mx - velocity.x) * 0.35D;
+        double smoothZ = velocity.z + (mz - velocity.z) * 0.35D;
+        player.setVelocity(smoothX, velocity.y, smoothZ);
 
         if (player.isOnGround() && autoJump.get()) {
             player.jump();
@@ -176,6 +183,12 @@ public final class SpeedModule extends Module {
         }
 
         applyVanillaSpeed(player, speedValue);
+    }
+
+    @Override
+    public void onWorldChange() {
+        jumpTicks = 0;
+        weAppliedSprint = false;
     }
 
     @Override

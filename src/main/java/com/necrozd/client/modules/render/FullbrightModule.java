@@ -67,6 +67,7 @@ public final class FullbrightModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return;
         ClientPlayerEntity player = client.player;
         if (player == null) {
             return;

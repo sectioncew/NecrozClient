@@ -53,6 +53,7 @@ public final class NoFriendDamageModule extends Module {
 
     @Override
     public void onTick(MinecraftClient client) {
+        if (client == null || client.player == null || client.world == null) return;
         // Keep static flags in sync when settings are changed from GUI.
         sync();
     }

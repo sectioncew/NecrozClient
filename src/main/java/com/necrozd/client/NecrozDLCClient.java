@@ -5,9 +5,11 @@ import com.necrozd.client.command.MacroManager;
 import com.necrozd.client.command.Commands;
 import com.necrozd.client.core.ClientPreferences;
 import com.necrozd.client.core.ConfigManager;
+import com.necrozd.client.core.ConfigProfilesManager;
 import com.necrozd.client.core.KeySetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleManager;
+import com.necrozd.client.core.ClientBootstrap;
 import com.necrozd.client.event.ClientEventBus;
 import com.necrozd.client.core.Setting;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -74,13 +76,9 @@ public final class NecrozDLCClient implements ClientModInitializer {
         String version = getVersion();
 
         ClientStorage.initialize();
-        registerBuiltInModules();
+        ClientBootstrap.registerModules(MODULES);
 
         ConfigManager.load(MODULES);
-        MODULES.setPersistenceHook(() -> {
-            ConfigManager.markDirty();
-            rebuildModuleKeyBindings();
-        });
         rebuildModuleKeyBindings();
         ClientPreferences preferences = ClientPreferences.get();
         com.necrozd.client.core.Lang.setRussian("ru_ru".equals(preferences.language()));
@@ -93,6 +91,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
         GpsManager.load();
         Commands.registerAll();
 
+        ClientBootstrap.registerRenderLayers();
         EspRenderer.register();
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> necrozd$resetWorldState());
@@ -110,15 +109,15 @@ public final class NecrozDLCClient implements ClientModInitializer {
             }
 
             handleInternalUiKeys(client);
+            if (PanicModule.isPanicking()) return;
             pollModuleKeyBindings(client);
             MacroManager.tick(client);
             SpectateManager.tick(client);
             StaffTracker.tick(client);
 
+            EVENTS.postClientTick(client);
             MODULES.tickAll(client);
 
-            ConfigManager.flush(false);
-            ClientPreferences.get().flush(false);
         });
 
         Identifier hudLayerId = Identifier.of(MOD_ID, "hud");
@@ -128,6 +127,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
                 (context, tickCounter) -> {
                     PerfSampler.INSTANCE.onFrame();
                     MinecraftClient client = MinecraftClient.getInstance();
+                    if (PanicModule.isPanicking()) return;
 
                     if (!(client.currentScreen instanceof ClickGuiScreen)) {
                         MODULES.renderAll(context, tickCounter);
@@ -143,8 +143,10 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MODULES.shutdownAll();
+            if (PanicModule.isPanicking()) return;
             ConfigManager.flush(true);
             ClientPreferences.get().flush(true);
+            if (!ConfigManager.isMemoryOnly()) ConfigProfilesManager.flushMemoryProfiles();
             ClientStorage.saveAll();
         });
 
@@ -263,74 +265,5 @@ public final class NecrozDLCClient implements ClientModInitializer {
         uiKeyState.put(GLFW.GLFW_KEY_RIGHT_SHIFT, pressed);
     }
 
-    private void registerBuiltInModules() {
-        // HUD
-        MODULES.register(new com.necrozd.client.modules.hud.HudModule());
-        MODULES.register(new com.necrozd.client.modules.hud.CoordinatesModule());
-        MODULES.register(new com.necrozd.client.modules.hud.ArrayListModule());
-        MODULES.register(new com.necrozd.client.modules.hud.TargetHudModule());
-        MODULES.register(new com.necrozd.client.modules.hud.KeystrokesModule());
-        MODULES.register(new com.necrozd.client.modules.hud.PotionHudModule());
 
-        // Combat
-        MODULES.register(new com.necrozd.client.modules.combat.NoFriendDamageModule());
-        MODULES.register(new com.necrozd.client.modules.combat.AntiBotModule());
-        MODULES.register(new com.necrozd.client.modules.combat.HitBoxesModule());
-        MODULES.register(new com.necrozd.client.modules.combat.KillAuraModule());
-        MODULES.register(new com.necrozd.client.modules.combat.WindMaceComboModule());
-        MODULES.register(new com.necrozd.client.modules.combat.MaceSwapModule());
-        MODULES.register(new com.necrozd.client.modules.combat.CriticalsModule());
-        MODULES.register(new com.necrozd.client.modules.combat.TargetStrafeModule());
-
-        // Movement
-        MODULES.register(new com.necrozd.client.modules.movement.AutoSprintModule());
-        MODULES.register(new com.necrozd.client.modules.movement.SafeWalkModule());
-        MODULES.register(new com.necrozd.client.modules.movement.ElytraBoostModule());
-        MODULES.register(new com.necrozd.client.modules.movement.GuiMoveModule());
-        MODULES.register(new com.necrozd.client.modules.movement.AutoJumpModule());
-        MODULES.register(new com.necrozd.client.modules.movement.NoJumpDelayModule());
-        MODULES.register(new com.necrozd.client.modules.movement.AirStuckModule());
-        MODULES.register(new com.necrozd.client.modules.movement.SpeedModule());
-        MODULES.register(new com.necrozd.client.modules.movement.FlyModule());
-        MODULES.register(new com.necrozd.client.modules.movement.VelocityModule());
-        MODULES.register(new com.necrozd.client.modules.movement.NoPushModule());
-        MODULES.register(new com.necrozd.client.modules.movement.NoSlowModule());
-
-        // Player
-        MODULES.register(new com.necrozd.client.modules.player.FovChangerModule());
-        MODULES.register(new com.necrozd.client.modules.player.AutoTotemModule());
-        MODULES.register(new com.necrozd.client.modules.player.AutoPotionModule());
-        MODULES.register(new com.necrozd.client.modules.player.AutoArmorModule());
-        MODULES.register(new com.necrozd.client.modules.player.AutoToolModule());
-        MODULES.register(new com.necrozd.client.modules.player.ChestStealerModule());
-        MODULES.register(new com.necrozd.client.modules.player.AutoExpModule());
-        MODULES.register(new com.necrozd.client.modules.player.ItemScrollerModule());
-        MODULES.register(new com.necrozd.client.modules.player.FastPlaceModule());
-        MODULES.register(new com.necrozd.client.modules.player.MiddleClickPearlModule());
-        MODULES.register(new com.necrozd.client.modules.player.MiddleClickFriendModule());
-        MODULES.register(new com.necrozd.client.modules.player.ServerItemsModule());
-        MODULES.register(new com.necrozd.client.modules.player.FreecamModule());
-
-        // Render
-        MODULES.register(new com.necrozd.client.modules.render.FullbrightModule());
-        MODULES.register(new com.necrozd.client.modules.render.NoHurtCamModule());
-        MODULES.register(new com.necrozd.client.modules.render.NoRenderModule());
-        MODULES.register(new com.necrozd.client.modules.render.EspModule());
-        MODULES.register(new com.necrozd.client.modules.render.TargetEspModule());
-        MODULES.register(new com.necrozd.client.modules.render.JumpCirclesModule());
-        MODULES.register(new com.necrozd.client.modules.render.ItemPhysicsModule());
-        MODULES.register(new com.necrozd.client.modules.render.ViewModelModule());
-        MODULES.register(new com.necrozd.client.modules.render.WallhackModule());
-        MODULES.register(new com.necrozd.client.modules.render.StorageEspModule());
-        MODULES.register(new com.necrozd.client.modules.render.TrajectoriesModule());
-
-        // Misc
-        MODULES.register(new com.necrozd.client.modules.misc.OptimizationModule());
-        MODULES.register(new com.necrozd.client.modules.misc.DisablerModule());
-        MODULES.register(new com.necrozd.client.modules.misc.PacketLoggerModule());
-        MODULES.register(new com.necrozd.client.modules.misc.FlagDetectorModule());
-        MODULES.register(new com.necrozd.client.modules.misc.AutoReconnectModule());
-        MODULES.register(new com.necrozd.client.modules.misc.MemoryOnlyModule());
-        MODULES.register(new PanicModule());
-    }
 }

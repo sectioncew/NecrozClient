@@ -18,7 +18,14 @@ public final class AutoExpModule extends Module {
             "Armor durability threshold in percent.", "Порог прочности брони в процентах.", 35, 5, 90, "%"));
     private final BooleanSetting holdUse = add(new BooleanSetting("hold_use", "Hold Use", "Зажатие",
             "Use bottles while the use key is held.", "Использовать бутылочки при зажатой клавише применения.", true));
+    private final BooleanSetting pauseMoving = add(new BooleanSetting("pause_moving", "Pause While Moving", "Пауза при движении",
+            "Only use bottles while standing still.", "Использовать бутылочки только стоя на месте.", false));
+    private final NumberSetting minDelay = add(NumberSetting.ofInt("min_delay", "Minimum Delay", "Минимальная задержка",
+            "Minimum ticks between uses.", "Минимум тиков между применениями.", 2, 1, 10, " ticks"));
+    private final NumberSetting maxDelay = add(NumberSetting.ofInt("max_delay", "Maximum Delay", "Максимальная задержка",
+            "Maximum ticks between uses.", "Максимум тиков между применениями.", 4, 1, 20, " ticks"));
     private int nextUseAge;
+    private long randomState = 0xD1B54A32D192ED03L;
     private int restoreSlot = -1;
     public AutoExpModule() {
         super("auto_exp", "AutoExp", "AutoExp", "Automatically throws experience bottles for armor repair.", "Автоматически использует опыт для починки брони.", ModuleCategory.PLAYER, false);
@@ -33,7 +40,12 @@ public final class AutoExpModule extends Module {
                         && (stack.getMaxDamage() - stack.getDamage()) * 100 / stack.getMaxDamage() <= threshold.getInt()) { requested = true; break; }
             }
         }
-        if (!requested || !InventoryActionGuard.tryAcquire(client)) return;
+        if (!requested) {
+            restore(client);
+            return;
+        }
+        if (pauseMoving.get() && client.player.getVelocity().horizontalLengthSquared() > 0.0025D) return;
+        if (!InventoryActionGuard.tryAcquire(client)) return;
         int slot = -1;
         for (int i = 0; i < 9; i++) if (client.player.getInventory().getStack(i).isOf(Items.EXPERIENCE_BOTTLE)) { slot = i; break; }
         if (slot < 0) return;
@@ -44,8 +56,13 @@ public final class AutoExpModule extends Module {
         }
         client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
         client.player.swingHand(Hand.MAIN_HAND);
-        nextUseAge = client.player.age + 2;
-        if (!requested) restore(client);
+        int min = minDelay.getInt();
+        int max = Math.max(min, maxDelay.getInt());
+        randomState ^= randomState << 13;
+        randomState ^= randomState >>> 7;
+        randomState ^= randomState << 17;
+        nextUseAge = client.player.age + min
+                + (int) Long.remainderUnsigned(randomState, max - min + 1);
     }
     private void restore(MinecraftClient client) {
         if (restoreSlot >= 0 && client.player != null && client.getNetworkHandler() != null) {

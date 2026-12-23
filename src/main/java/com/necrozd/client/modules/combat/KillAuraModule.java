@@ -235,7 +235,7 @@ public final class KillAuraModule extends Module {
         String profile = rotationMode.is("Snap") ? "Snap" : "Smooth";
         RotationManager.request(curYaw + stepYaw,
                 MathHelper.clamp(curPitch + stepPitch, -90.0F, 90.0F),
-                (float) step, silentRotation, profile);
+                (float) step, silentRotation, profile, 100);
 
         // R5: settle gate — no attack tick right after a large turn
         if (Math.abs(stepYaw) > 8.0F) {

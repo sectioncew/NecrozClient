@@ -1,5 +1,6 @@
 package com.necrozd.client.modules.player;
 
+import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
@@ -15,6 +16,10 @@ import net.minecraft.util.Hand;
 
 /** Uses eligible splash buffs from the hotbar with silent, rate-limited downward rotation. */
 public final class AutoPotionModule extends Module {
+    private final BooleanSetting pauseMoving = add(new BooleanSetting(
+            "pause_moving", "Pause While Moving", "Пауза при движении",
+            "Wait until the player stops moving before using a potion.",
+            "Ждать остановки игрока перед использованием зелья.", true));
     private final NumberSetting minDelay = add(NumberSetting.ofInt(
             "min_delay", "Minimum Delay", "Минимальная задержка",
             "Minimum ticks between potion throws.", "Минимум тиков между бросками зелий.", 24, 10, 80, " ticks"));
@@ -44,6 +49,7 @@ public final class AutoPotionModule extends Module {
             cooldown--;
             return;
         }
+        if (pauseMoving.get() && client.player.getVelocity().horizontalLengthSquared() > 0.0025D) return;
         int slot = findEligiblePotion(client);
         if (slot < 0 || !InventoryActionGuard.tryAcquire(client)) return;
 

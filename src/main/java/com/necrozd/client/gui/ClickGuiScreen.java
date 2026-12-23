@@ -124,14 +124,14 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private static int alpha(int color, float progress) {
-        return RenderUtil.withAlpha(color, Math.round(((color >>> 24) & 255) * Easing.clamp01(progress)));
+        return GuiRenderPipeline.withAlpha(color, Math.round(((color >>> 24) & 255) * Easing.clamp01(progress)));
     }
 
     private static int modeRows(ModeSetting mode, int maxWidth) {
         int used = 0;
         int rows = 1;
         for (String value : mode.getModes()) {
-            int chipWidth = Math.min(maxWidth, Math.max(32, RenderUtil.width(value) + 12));
+            int chipWidth = Math.min(maxWidth, Math.max(32, GuiRenderPipeline.width(value) + 12));
             if (used + chipWidth > maxWidth && used > 0) {
                 rows++;
                 used = 0;
@@ -178,37 +178,37 @@ public final class ClickGuiScreen extends Screen {
         int w = Math.max(1, panelW - scale * 2);
         int h = Math.max(1, panelH - scale * 2);
         ctx.fill(0, 0, width, height, alpha(0xB8000000, eased));
-        RenderUtil.shadow(ctx, x + 2, y + 4, w, h, 14, 12, alpha(0xFF000000, eased * 0.55F));
-        RenderUtil.roundRect(ctx, x, y, w, h, 14, alpha(theme.panelBg, eased));
-        RenderUtil.roundBorder(ctx, x, y, w, h, 14, alpha(BORDER, eased));
+        GuiRenderPipeline.shadow(ctx, x + 2, y + 4, w, h, 14, 12, alpha(0xFF000000, eased * 0.55F));
+        GuiRenderPipeline.roundRect(ctx, x, y, w, h, 14, alpha(theme.panelBg, eased));
+        GuiRenderPipeline.roundBorder(ctx, x, y, w, h, 14, alpha(BORDER, eased));
         ctx.fill(x + 16, y + 1, x + w - 16, y + 2, alpha(0x28FFFFFF, eased));
 
         renderSidebar(ctx, mouseX, mouseY, dt, eased, theme);
         renderTopbar(ctx, mouseX, mouseY, eased, theme);
         renderCards(ctx, mouseX, mouseY, dt, eased, theme);
-        RenderUtil.renderRipples(ctx);
+        GuiRenderPipeline.renderRipples(ctx);
     }
 
     private void renderSidebar(DrawContext ctx, int mx, int my, float dt, float alpha, Theme theme) {
         int x = sideX;
         int y = sideY;
-        RenderUtil.roundRect(ctx, x, y, sideW, sideH, 10, ClickGuiScreen.alpha(0xA8111319, alpha));
-        RenderUtil.roundBorder(ctx, x, y, sideW, sideH, 10, ClickGuiScreen.alpha(BORDER, alpha));
+        GuiRenderPipeline.roundRect(ctx, x, y, sideW, sideH, 10, ClickGuiScreen.alpha(0xA8111319, alpha));
+        GuiRenderPipeline.roundBorder(ctx, x, y, sideW, sideH, 10, ClickGuiScreen.alpha(BORDER, alpha));
         HudDraw.logo(ctx, x + 14, y + 12, 24);
-        RenderUtil.text(ctx, "NECROZCLIENT", x + 44, y + 13, ClickGuiScreen.alpha(TEXT, alpha));
-        RenderUtil.text(ctx, theme.name.toUpperCase(Locale.ROOT), x + 44, y + 26, ClickGuiScreen.alpha(MUTED, alpha * 0.9F));
+        GuiRenderPipeline.text(ctx, "NECROZCLIENT", x + 44, y + 13, ClickGuiScreen.alpha(TEXT, alpha));
+        GuiRenderPipeline.text(ctx, theme.name.toUpperCase(Locale.ROOT), x + 44, y + 26, ClickGuiScreen.alpha(MUTED, alpha * 0.9F));
 
         int rowY = y + 52;
         int rowH = 30;
         int selectedY = rowY;
         for (ModuleCategory item : CATEGORIES) {
             float hover = categoryHover.getOrDefault(item, 0.0F);
-            boolean hovered = RenderUtil.inside(mx, my, x + 7, rowY, sideW - 14, rowH);
-            hover = RenderUtil.approach(hover, hovered ? 1.0F : 0.0F, dt, 14.0F);
+            boolean hovered = GuiRenderPipeline.inside(mx, my, x + 7, rowY, sideW - 14, rowH);
+            hover = GuiRenderPipeline.approach(hover, hovered ? 1.0F : 0.0F, dt, 14.0F);
             categoryHover.put(item, hover);
             if (item == category) selectedY = rowY;
             if (item == category || hover > 0.01F) {
-                RenderUtil.roundRect(ctx, x + 7, rowY, sideW - 14, rowH, 7,
+                GuiRenderPipeline.roundRect(ctx, x + 7, rowY, sideW - 14, rowH, 7,
                         ClickGuiScreen.alpha(item == category ? 0x38E11D48 : 0x1FFFFFFF,
                                 alpha * Math.max(item == category ? 1.0F : 0.0F, hover)));
             }
@@ -220,52 +220,52 @@ public final class ClickGuiScreen extends Screen {
                 if (module.isEnabled()) enabled++;
             }
             String label = item.englishName();
-            RenderUtil.text(ctx, label, x + 18, rowY + 10,
+            GuiRenderPipeline.text(ctx, label, x + 18, rowY + 10,
                     ClickGuiScreen.alpha(item == category ? TEXT : MUTED, alpha));
             String count = enabled + "/" + total;
-            int countW = RenderUtil.width(count);
-            RenderUtil.text(ctx, count, x + sideW - 18 - countW, rowY + 10,
+            int countW = GuiRenderPipeline.width(count);
+            GuiRenderPipeline.text(ctx, count, x + sideW - 18 - countW, rowY + 10,
                     ClickGuiScreen.alpha(item == category ? ACCENT_BRIGHT : MUTED, alpha));
             rowY += rowH + 3;
         }
-        indicatorY = RenderUtil.approach(indicatorY, selectedY, dt, 16.0F);
-        RenderUtil.roundRect(ctx, x + 3, Math.round(indicatorY) + 6, 2, 18, 1,
+        indicatorY = GuiRenderPipeline.approach(indicatorY, selectedY, dt, 16.0F);
+        GuiRenderPipeline.roundRect(ctx, x + 3, Math.round(indicatorY) + 6, 2, 18, 1,
                 ClickGuiScreen.alpha(theme.accentTo, alpha));
         int footerY = y + sideH - 34;
-        RenderUtil.text(ctx, "BUILD 0.8.1", x + 12, footerY,
+        GuiRenderPipeline.text(ctx, "BUILD 0.8.1", x + 12, footerY,
                 ClickGuiScreen.alpha(MUTED, alpha * 0.8F));
-        RenderUtil.text(ctx, "FABRIC 1.21.4", x + 12, footerY + 13,
+        GuiRenderPipeline.text(ctx, "FABRIC 1.21.4", x + 12, footerY + 13,
                 ClickGuiScreen.alpha(MUTED, alpha * 0.8F));
     }
 
     private void renderTopbar(DrawContext ctx, int mx, int my, float alpha, Theme theme) {
-        RenderUtil.text(ctx, "MODULES", contentX, panelY + 17, ClickGuiScreen.alpha(TEXT, alpha));
-        RenderUtil.roundRect(ctx, searchX, searchY, searchW, searchH, 7,
+        GuiRenderPipeline.text(ctx, "MODULES", contentX, panelY + 17, ClickGuiScreen.alpha(TEXT, alpha));
+        GuiRenderPipeline.roundRect(ctx, searchX, searchY, searchW, searchH, 7,
                 ClickGuiScreen.alpha(0xFF171A22, alpha));
-        RenderUtil.roundBorder(ctx, searchX, searchY, searchW, searchH, 7,
+        GuiRenderPipeline.roundBorder(ctx, searchX, searchY, searchW, searchH, 7,
                 ClickGuiScreen.alpha(searchFocused ? theme.accentTo : BORDER, alpha));
         String shown = search.isEmpty() ? "Search modules..." : search;
-        RenderUtil.text(ctx, RenderUtil.truncate(shown, searchW - 18), searchX + 9, searchY + 9,
+        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(shown, searchW - 18), searchX + 9, searchY + 9,
                 ClickGuiScreen.alpha(search.isEmpty() ? MUTED : TEXT, alpha));
         if (searchFocused && (System.nanoTime() / 450_000_000L & 1L) == 0L) {
-            int cursor = searchX + 9 + RenderUtil.width(shown) + 1;
+            int cursor = searchX + 9 + GuiRenderPipeline.width(shown) + 1;
             if (cursor < searchX + searchW - 5) ctx.fill(cursor, searchY + 7, cursor + 1, searchY + 19, alpha(TEXT, alpha));
         }
         drawAction(ctx, themeX, actionY, 64, 26, "THEME", mx, my, alpha);
         drawAction(ctx, editorX, actionY, 28, 26, "HUD", mx, my, alpha);
-        RenderUtil.text(ctx, category.englishName().toUpperCase(Locale.ROOT),
+        GuiRenderPipeline.text(ctx, category.englishName().toUpperCase(Locale.ROOT),
                 contentX, panelY + 53, ClickGuiScreen.alpha(MUTED, alpha));
     }
 
     private void drawAction(DrawContext ctx, int x, int y, int w, int h, String label,
                             int mx, int my, float alpha) {
-        boolean hover = RenderUtil.inside(mx, my, x, y, w, h);
-        RenderUtil.roundRect(ctx, x, y, w, h, 7,
+        boolean hover = GuiRenderPipeline.inside(mx, my, x, y, w, h);
+        GuiRenderPipeline.roundRect(ctx, x, y, w, h, 7,
                 ClickGuiScreen.alpha(hover ? 0xFF29202A : 0xFF171A22, alpha));
-        RenderUtil.roundBorder(ctx, x, y, w, h, 7,
+        GuiRenderPipeline.roundBorder(ctx, x, y, w, h, 7,
                 ClickGuiScreen.alpha(hover ? ACCENT_BRIGHT : BORDER, alpha));
-        RenderUtil.text(ctx, RenderUtil.truncate(label, w - 10),
-                x + (w - RenderUtil.width(RenderUtil.truncate(label, w - 10))) / 2,
+        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(label, w - 10),
+                x + (w - GuiRenderPipeline.width(GuiRenderPipeline.truncate(label, w - 10))) / 2,
                 y + (h - 8) / 2, ClickGuiScreen.alpha(hover ? TEXT : MUTED, alpha));
     }
 
@@ -278,7 +278,7 @@ public final class ClickGuiScreen extends Screen {
         int totalHeight = 0;
         for (Module module : visible) {
             CardState state = states.get(module);
-            state.expansion = RenderUtil.approach(state.expansion, state.expanded ? 1.0F : 0.0F, dt, 12.0F);
+            state.expansion = GuiRenderPipeline.approach(state.expansion, state.expanded ? 1.0F : 0.0F, dt, 12.0F);
             int height = cardHeight(module, state, colW);
             int col = rowIndex % columns;
             if (col == 0 && rowIndex > 0) rowY += totalHeight + gap;
@@ -306,54 +306,54 @@ public final class ClickGuiScreen extends Screen {
         if (contentHeight > contentH) {
             int barH = Math.max(24, contentH * contentH / contentHeight);
             int barY = contentY + Math.round((contentH - barH) * (scroll / (float) maxScroll));
-            RenderUtil.roundRect(ctx, contentX + contentW - 2, barY, 2, barH, 1,
+            GuiRenderPipeline.roundRect(ctx, contentX + contentW - 2, barY, 2, barH, 1,
                     ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha * 0.75F));
         }
     }
 
     private void renderCard(DrawContext ctx, Module module, CardState state,
                             int mx, int my, float dt, float alpha, Theme theme) {
-        boolean hovered = RenderUtil.inside(mx, my, state.x, state.y, state.w, 62);
-        state.hover = RenderUtil.approach(state.hover, hovered ? 1.0F : 0.0F, dt, 14.0F);
+        boolean hovered = GuiRenderPipeline.inside(mx, my, state.x, state.y, state.w, 62);
+        state.hover = GuiRenderPipeline.approach(state.hover, hovered ? 1.0F : 0.0F, dt, 14.0F);
         int bg = Easing.mixColor(CARD_BG, CARD_HOVER, Easing.easeOutCubic(state.hover));
-        RenderUtil.roundRect(ctx, state.x, state.y, state.w, state.h, 9, ClickGuiScreen.alpha(bg, alpha));
-        RenderUtil.roundBorder(ctx, state.x, state.y, state.w, state.h, 9,
+        GuiRenderPipeline.roundRect(ctx, state.x, state.y, state.w, state.h, 9, ClickGuiScreen.alpha(bg, alpha));
+        GuiRenderPipeline.roundBorder(ctx, state.x, state.y, state.w, state.h, 9,
                 ClickGuiScreen.alpha(state.hover > 0.1F ? 0x30FFFFFF : BORDER, alpha));
         if (module.isEnabled()) {
-            RenderUtil.roundRect(ctx, state.x + 1, state.y + 9, 3, 42, 1,
+            GuiRenderPipeline.roundRect(ctx, state.x + 1, state.y + 9, 3, 42, 1,
                     ClickGuiScreen.alpha(theme.accentTo, alpha));
         }
-        String name = RenderUtil.truncate(module.getEnglishName(), state.w - 88);
-        RenderUtil.text(ctx, name, state.x + 12, state.y + 10,
+        String name = GuiRenderPipeline.truncate(module.getEnglishName(), state.w - 88);
+        GuiRenderPipeline.text(ctx, name, state.x + 12, state.y + 10,
                 ClickGuiScreen.alpha(module.isEnabled() ? TEXT : 0xFFC7C1C8, alpha));
-        String description = RenderUtil.truncate(module.getDescription(), state.w - 24);
-        RenderUtil.text(ctx, description, state.x + 12, state.y + 27,
+        String description = GuiRenderPipeline.truncate(module.getDescription(), state.w - 24);
+        GuiRenderPipeline.text(ctx, description, state.x + 12, state.y + 27,
                 ClickGuiScreen.alpha(MUTED, alpha * 0.95F));
 
         KeySetting key = module.keybindSetting();
         String bind = binding && bindModule == module ? "PRESS KEY" :
                 key == null || key.isNone() ? "NONE" : key.getKeyName();
-        int bindW = Math.min(72, RenderUtil.width(bind) + 12);
+        int bindW = Math.min(72, GuiRenderPipeline.width(bind) + 12);
         state.bindX = state.x + 11;
         state.bindY = state.y + 43;
         state.bindW = bindW;
         state.bindH = 15;
-        RenderUtil.roundRect(ctx, state.bindX, state.bindY, bindW, 15, 5,
+        GuiRenderPipeline.roundRect(ctx, state.bindX, state.bindY, bindW, 15, 5,
                 ClickGuiScreen.alpha(binding && bindModule == module ? 0x553F1020 : 0xFF20232D, alpha));
-        RenderUtil.text(ctx, RenderUtil.truncate(bind, bindW - 8), state.bindX + 6, state.bindY + 4,
+        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(bind, bindW - 8), state.bindX + 6, state.bindY + 4,
                 ClickGuiScreen.alpha(binding && bindModule == module ? ACCENT_BRIGHT : MUTED, alpha));
 
         state.toggleW = 29;
         state.toggleH = 16;
         state.toggleX = state.x + state.w - state.toggleW - 11;
         state.toggleY = state.y + 10;
-        RenderUtil.roundRect(ctx, state.toggleX, state.toggleY, state.toggleW, state.toggleH, 8,
+        GuiRenderPipeline.roundRect(ctx, state.toggleX, state.toggleY, state.toggleW, state.toggleH, 8,
                 ClickGuiScreen.alpha(module.isEnabled() ? ACCENT : 0xFF343843, alpha));
         int knobX = state.toggleX + (module.isEnabled() ? 15 : 2);
-        RenderUtil.roundRect(ctx, knobX, state.toggleY + 2, 12, 12, 6,
+        GuiRenderPipeline.roundRect(ctx, knobX, state.toggleY + 2, 12, 12, 6,
                 ClickGuiScreen.alpha(0xFFFFFFFF, alpha));
         String more = state.expanded ? "−" : "+";
-        RenderUtil.text(ctx, more, state.x + state.w - 22, state.y + 43,
+        GuiRenderPipeline.text(ctx, more, state.x + state.w - 22, state.y + 43,
                 ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
         if (state.expansion <= 0.01F) return;
 
@@ -376,61 +376,61 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void drawBoolean(DrawContext ctx, CardState state, BooleanSetting setting, int y, float alpha) {
-        RenderUtil.text(ctx, RenderUtil.truncate(setting.getName(), state.w - 64),
+        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(setting.getName(), state.w - 64),
                 state.x + 12, y + 6, ClickGuiScreen.alpha(MUTED, alpha));
         int sx = state.x + state.w - 42;
-        RenderUtil.roundRect(ctx, sx, y + 4, 30, 14, 7,
+        GuiRenderPipeline.roundRect(ctx, sx, y + 4, 30, 14, 7,
                 ClickGuiScreen.alpha(setting.get() ? ACCENT : 0xFF343843, alpha));
-        RenderUtil.roundRect(ctx, sx + (setting.get() ? 16 : 2), y + 6, 10, 10, 5,
+        GuiRenderPipeline.roundRect(ctx, sx + (setting.get() ? 16 : 2), y + 6, 10, 10, 5,
                 ClickGuiScreen.alpha(TEXT, alpha));
     }
 
     private void drawNumber(DrawContext ctx, CardState state, NumberSetting setting, int y, float alpha) {
         String value = setting.format();
-        RenderUtil.text(ctx, RenderUtil.truncate(setting.getName(), state.w - RenderUtil.width(value) - 30),
+        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(setting.getName(), state.w - GuiRenderPipeline.width(value) - 30),
                 state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
-        RenderUtil.text(ctx, value, state.x + state.w - RenderUtil.width(value) - 12, y + 2,
+        GuiRenderPipeline.text(ctx, value, state.x + state.w - GuiRenderPipeline.width(value) - 12, y + 2,
                 ClickGuiScreen.alpha(TEXT, alpha));
         int tx = state.x + 12;
         int tw = state.w - 24;
         int ty = y + 20;
-        RenderUtil.roundRect(ctx, tx, ty, tw, 4, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
+        GuiRenderPipeline.roundRect(ctx, tx, ty, tw, 4, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
         int fill = Math.round((float) setting.getFraction() * tw);
-        if (fill > 0) RenderUtil.roundRect(ctx, tx, ty, fill, 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
-        RenderUtil.roundRect(ctx, tx + fill - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
+        if (fill > 0) GuiRenderPipeline.roundRect(ctx, tx, ty, fill, 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
+        GuiRenderPipeline.roundRect(ctx, tx + fill - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
     }
 
     private void drawRange(DrawContext ctx, CardState state, RangeSetting setting, int y, float alpha) {
         String value = String.format(Locale.ROOT, "%.0f — %.0f", setting.getMinValue(), setting.getMaxValue());
-        RenderUtil.text(ctx, RenderUtil.truncate(setting.getName(), state.w - RenderUtil.width(value) - 30),
+        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(setting.getName(), state.w - GuiRenderPipeline.width(value) - 30),
                 state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
-        RenderUtil.text(ctx, value, state.x + state.w - RenderUtil.width(value) - 12, y + 2,
+        GuiRenderPipeline.text(ctx, value, state.x + state.w - GuiRenderPipeline.width(value) - 12, y + 2,
                 ClickGuiScreen.alpha(TEXT, alpha));
         int tx = state.x + 12, tw = state.w - 24, ty = y + 20;
-        RenderUtil.roundRect(ctx, tx, ty, tw, 4, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
+        GuiRenderPipeline.roundRect(ctx, tx, ty, tw, 4, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
         int left = (int) Math.round(setting.getMinFraction() * tw);
         int right = (int) Math.round(setting.getMaxFraction() * tw);
-        RenderUtil.roundRect(ctx, tx + left, ty, Math.max(1, right - left), 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
-        RenderUtil.roundRect(ctx, tx + left - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
-        RenderUtil.roundRect(ctx, tx + right - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
+        GuiRenderPipeline.roundRect(ctx, tx + left, ty, Math.max(1, right - left), 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
+        GuiRenderPipeline.roundRect(ctx, tx + left - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
+        GuiRenderPipeline.roundRect(ctx, tx + right - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
     }
 
     private int drawMode(DrawContext ctx, CardState state, ModeSetting setting, int y, float alpha) {
-        RenderUtil.text(ctx, setting.getName(), state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
+        GuiRenderPipeline.text(ctx, setting.getName(), state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
         int rowY = y + 17;
         int chipX = state.x + 12;
         int rows = 1;
         for (String value : setting.getModes()) {
-            int chipW = Math.min(state.w - 24, Math.max(32, RenderUtil.width(value) + 12));
+            int chipW = Math.min(state.w - 24, Math.max(32, GuiRenderPipeline.width(value) + 12));
             if (chipX + chipW > state.x + state.w - 12) {
                 chipX = state.x + 12;
                 rowY += 17;
                 rows++;
             }
             boolean selected = setting.get().equals(value);
-            RenderUtil.roundRect(ctx, chipX, rowY, chipW, 14, 6,
+            GuiRenderPipeline.roundRect(ctx, chipX, rowY, chipW, 14, 6,
                     ClickGuiScreen.alpha(selected ? ACCENT : 0xFF242832, alpha));
-            RenderUtil.text(ctx, RenderUtil.truncate(value, chipW - 8), chipX + 6, rowY + 4,
+            GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(value, chipW - 8), chipX + 6, rowY + 4,
                     ClickGuiScreen.alpha(selected ? TEXT : MUTED, alpha));
             chipX += chipW + 4;
         }
@@ -449,20 +449,20 @@ public final class ClickGuiScreen extends Screen {
             finishBinding();
             return true;
         }
-        if (RenderUtil.inside(mx, my, searchX, searchY, searchW, searchH)) {
+        if (GuiRenderPipeline.inside(mx, my, searchX, searchY, searchW, searchH)) {
             searchFocused = true;
             return true;
         }
         searchFocused = false;
-        if (RenderUtil.inside(mx, my, themeX, actionY, 64, 26)) {
+        if (GuiRenderPipeline.inside(mx, my, themeX, actionY, 64, 26)) {
             com.necrozd.client.core.ClientPreferences.get().nextTheme();
             return true;
         }
-        if (RenderUtil.inside(mx, my, editorX, actionY, 28, 26)) {
+        if (GuiRenderPipeline.inside(mx, my, editorX, actionY, 28, 26)) {
             if (client != null) client.setScreen(new HudEditorScreen(null));
             return true;
         }
-        if (RenderUtil.inside(mx, my, sideX, sideY + 52, sideW, sideH - 84)) {
+        if (GuiRenderPipeline.inside(mx, my, sideX, sideY + 52, sideW, sideH - 84)) {
             int index = (int) ((my - (sideY + 52)) / 33.0);
             if (index >= 0 && index < CATEGORIES.length) {
                 category = CATEGORIES[index];
@@ -472,13 +472,13 @@ public final class ClickGuiScreen extends Screen {
         }
         for (Module module : visible) {
             CardState state = states.get(module);
-            if (!RenderUtil.inside(mx, my, state.x, state.y, state.w, state.h)) continue;
-            if (RenderUtil.inside(mx, my, state.bindX, state.bindY, state.bindW, state.bindH)) {
+            if (!GuiRenderPipeline.inside(mx, my, state.x, state.y, state.w, state.h)) continue;
+            if (GuiRenderPipeline.inside(mx, my, state.bindX, state.bindY, state.bindW, state.bindH)) {
                 binding = true;
                 bindModule = module;
                 return true;
             }
-            if (RenderUtil.inside(mx, my, state.toggleX, state.toggleY, state.toggleW, state.toggleH)) {
+            if (GuiRenderPipeline.inside(mx, my, state.toggleX, state.toggleY, state.toggleW, state.toggleH)) {
                 module.toggle();
                 return true;
             }
@@ -491,16 +491,16 @@ public final class ClickGuiScreen extends Screen {
             for (Setting setting : module.getSettings()) {
                 if (setting instanceof KeySetting || !setting.isVisible()) continue;
                 if (setting instanceof BooleanSetting bool) {
-                    if (RenderUtil.inside(mx, my, state.x, sy, state.w, 22)) bool.toggle();
+                    if (GuiRenderPipeline.inside(mx, my, state.x, sy, state.w, 22)) bool.toggle();
                     sy += 22;
                 } else if (setting instanceof NumberSetting number) {
-                    if (RenderUtil.inside(mx, my, state.x + 10, sy + 15, state.w - 20, 13)) {
+                    if (GuiRenderPipeline.inside(mx, my, state.x + 10, sy + 15, state.w - 20, 13)) {
                         draggingSlider = number;
                         applySlider(number, state, mx);
                     }
                     sy += 34;
                 } else if (setting instanceof RangeSetting pair) {
-                    if (RenderUtil.inside(mx, my, state.x + 10, sy + 15, state.w - 20, 13)) {
+                    if (GuiRenderPipeline.inside(mx, my, state.x + 10, sy + 15, state.w - 20, 13)) {
                         draggingRange = pair;
                         double fraction = Math.max(0.0D, Math.min(1.0D, (mx - (state.x + 12)) / Math.max(1.0D, state.w - 24.0D)));
                         draggingRangeMax = Math.abs(fraction - pair.getMaxFraction()) < Math.abs(fraction - pair.getMinFraction());
@@ -508,7 +508,7 @@ public final class ClickGuiScreen extends Screen {
                     }
                     sy += 34;
                 } else if (setting instanceof ModeSetting mode) {
-                    if (RenderUtil.inside(mx, my, state.x, sy, state.w, settingHeight(mode, state.w))) mode.cycle(button == 1 ? -1 : 1);
+                    if (GuiRenderPipeline.inside(mx, my, state.x, sy, state.w, settingHeight(mode, state.w))) mode.cycle(button == 1 ? -1 : 1);
                     sy += settingHeight(mode, state.w);
                 }
             }
@@ -569,7 +569,7 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double horizontalAmount, double verticalAmount) {
-        if (RenderUtil.inside(mx, my, contentX, contentY, contentW, contentH)) {
+        if (GuiRenderPipeline.inside(mx, my, contentX, contentY, contentW, contentH)) {
             scroll = Math.max(0, Math.min(Math.max(0, contentHeight - contentH),
                     scroll - (int) Math.round(verticalAmount * 24.0D)));
         }

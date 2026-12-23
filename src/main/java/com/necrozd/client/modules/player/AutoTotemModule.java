@@ -7,6 +7,7 @@ import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.decoration.EndCrystalEntity;
+import net.minecraft.entity.vehicle.TntMinecartEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -41,7 +42,20 @@ public final class AutoTotemModule extends Module {
             "return_previous", "Return Previous Item", "Вернуть предмет",
             "Restore the displaced offhand item when danger has passed.",
             "Вернуть вытесненный предмет второй руки после опасности.", true));
+    private final NumberSetting minDelay = add(NumberSetting.ofInt(
+            "min_delay", "Minimum Delay", "Минимальная задержка",
+            "Minimum ticks between offhand swaps.", "Минимум тиков между сменами второй руки.", 2, 1, 10, " ticks"));
+    private final NumberSetting maxDelay = add(NumberSetting.ofInt(
+            "max_delay", "Maximum Delay", "Максимальная задержка",
+            "Maximum ticks between offhand swaps.", "Максимум тиков между сменами второй руки.", 4, 1, 20, " ticks"));
+    private final BooleanSetting pauseMoving = add(new BooleanSetting(
+            "pause_moving", "Pause While Moving", "Пауза при движении",
+            "Wait until the player stops moving before swapping.", "Ждать остановки игрока перед сменой предмета.", false));
 
+    private int actionDelay;
+    private int explosionScanCooldown;
+    private boolean explosionNearbyCached;
+    private long randomState = 0x9E3779B97F4A7C15L;
     private int sourceHotbarSlot = -1;
     private ItemStack previousOffhand = ItemStack.EMPTY;
 
@@ -54,6 +68,18 @@ public final class AutoTotemModule extends Module {
 
     @Override
     public void onDisable() {
+        resetState();
+    }
+
+    @Override
+    public void onWorldChange() {
+        resetState();
+    }
+
+    private void resetState() {
+        actionDelay = 0;
+        explosionScanCooldown = 0;
+        explosionNearbyCached = false;
         sourceHotbarSlot = -1;
         previousOffhand = ItemStack.EMPTY;
     }
@@ -68,8 +94,12 @@ public final class AutoTotemModule extends Module {
             restorePrevious(client, player, handler);
             return;
         }
-        if (player.getHealth() > threshold.get() && player.fallDistance < fallDistance.get()
-                && !isExplosionNearby(client, player)) return;
+        if (actionDelay > 0) {
+            actionDelay--;
+            return;
+        }
+        if (pauseMoving.get() && player.isUsingItem() == false
+                && player.getVelocity().horizontalLengthSquared() > 0.0025D) return;
 
         ItemStack offhand = player.getOffHandStack();
         if (offhand.isOf(Items.TOTEM_OF_UNDYING)) return;
@@ -82,18 +112,25 @@ public final class AutoTotemModule extends Module {
         previousOffhand = offhand.copy();
         client.interactionManager.clickSlot(handler.syncId, OFFHAND_CONTAINER_SLOT,
                 hotbarSlot, SlotActionType.SWAP, player);
+        actionDelay = nextDelay();
     }
 
     private boolean isDangerNearby(MinecraftClient client, PlayerEntity player) {
-        return player.getHealth() <= threshold.get()
-                || player.fallDistance >= fallDistance.get()
-                || isExplosionNearby(client, player);
+        if (player.getHealth() <= threshold.get() || player.fallDistance >= fallDistance.get()) return true;
+        if (explosionScanCooldown > 0) {
+            explosionScanCooldown--;
+            return explosionNearbyCached;
+        }
+        explosionNearbyCached = isExplosionNearby(client, player);
+        explosionScanCooldown = 3;
+        return explosionNearbyCached;
     }
 
     private boolean isExplosionNearby(MinecraftClient client, PlayerEntity player) {
         double radius = explosionRange.get();
-        if (!client.world.getEntitiesByClass(EndCrystalEntity.class,
-                player.getBoundingBox().expand(radius), entity -> true).isEmpty()) return true;
+        var dangerBox = player.getBoundingBox().expand(radius);
+        if (!client.world.getEntitiesByClass(EndCrystalEntity.class, dangerBox, entity -> true).isEmpty()) return true;
+        if (!client.world.getEntitiesByClass(TntMinecartEntity.class, dangerBox, entity -> entity.isAlive()).isEmpty()) return true;
 
         BlockPos origin = player.getBlockPos();
         int blocks = (int) Math.ceil(radius);
@@ -119,6 +156,15 @@ public final class AutoTotemModule extends Module {
         return -1;
     }
 
+    private int nextDelay() {
+        int min = minDelay.getInt();
+        int max = Math.max(min, maxDelay.getInt());
+        randomState ^= randomState << 13;
+        randomState ^= randomState >>> 7;
+        randomState ^= randomState << 17;
+        return min + (int) Long.remainderUnsigned(randomState, max - min + 1);
+    }
+
     private void restorePrevious(MinecraftClient client, PlayerEntity player, PlayerScreenHandler handler) {
         if (sourceHotbarSlot < 0) return;
         if (returnPrevious.get()) {
@@ -131,6 +177,7 @@ public final class AutoTotemModule extends Module {
                 if (!InventoryActionGuard.tryAcquire(client)) return;
                 client.interactionManager.clickSlot(handler.syncId, OFFHAND_CONTAINER_SLOT,
                         sourceHotbarSlot, SlotActionType.SWAP, player);
+                actionDelay = nextDelay();
             }
         }
         sourceHotbarSlot = -1;

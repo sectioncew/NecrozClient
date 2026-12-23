@@ -22,6 +22,7 @@ public final class RotationManager {
     private static boolean initialized;
     private static boolean packetInitialized;
     private static boolean returning;
+    private static volatile int activePriority = Integer.MIN_VALUE;
     private static long lastNanos;
 
     private RotationManager() {
@@ -29,6 +30,13 @@ public final class RotationManager {
 
     public static synchronized void request(float yaw, float pitch, float speed,
                                              boolean silentMode, String modeName) {
+        request(yaw, pitch, speed, silentMode, modeName, 0);
+    }
+
+    public static synchronized void request(float yaw, float pitch, float speed,
+                                             boolean silentMode, String modeName, int priority) {
+        if (active && priority < activePriority) return;
+        activePriority = priority;
         MinecraftClient client = MinecraftClient.getInstance();
         if (!packetInitialized && client != null && client.player != null) {
             packetYaw = client.player.getYaw();
@@ -61,6 +69,7 @@ public final class RotationManager {
         returning = returning || (active && silent && packetInitialized);
         active = false;
         silent = false;
+        activePriority = Integer.MIN_VALUE;
         lastNanos = 0L;
     }
 
@@ -86,6 +95,7 @@ public final class RotationManager {
         active = false;
         silent = false;
         returning = false;
+        activePriority = Integer.MIN_VALUE;
         targetYaw = 0.0F;
         targetPitch = 0.0F;
         speedDegPerTick = 35.0F;
@@ -221,15 +231,17 @@ public final class RotationManager {
                                    float speed, String modeName, float deltaSeconds) {
         float yawDelta = MathHelper.wrapDegrees(destinationYaw - packetYaw);
         float pitchDelta = MathHelper.clamp(destinationPitch, -90.0F, 90.0F) - packetPitch;
+        float maxStep = Math.min(90.0F, speed * 20.0F * deltaSeconds);
         if ("Snap".equals(modeName)) {
-            packetYaw += quantizeMouseGrid(yawDelta);
-            packetPitch = MathHelper.clamp(packetPitch + quantizeMouseGrid(pitchDelta), -90.0F, 90.0F);
+            packetYaw += quantizeMouseGrid(MathHelper.clamp(yawDelta, -maxStep, maxStep));
+            packetPitch = MathHelper.clamp(packetPitch
+                    + quantizeMouseGrid(MathHelper.clamp(pitchDelta, -maxStep, maxStep)), -90.0F, 90.0F);
             return;
         }
-        float maxStep = speed * 20.0F * deltaSeconds;
-        float yawLimit = Math.max(maxStep,
-                MathHelper.clamp(Math.abs(yawDelta) * 8.0F * deltaSeconds, 0.0F, maxStep));
-        float pitchLimit = Math.max(maxStep * 0.85F, Math.abs(pitchDelta) * 8.0F * deltaSeconds);
+        float progress = MathHelper.clamp(deltaSeconds * 8.0F, 0.0F, 1.0F);
+        float ease = 1.0F - (1.0F - progress) * (1.0F - progress) * (1.0F - progress);
+        float yawLimit = Math.min(maxStep, Math.abs(yawDelta) * ease);
+        float pitchLimit = Math.min(maxStep, Math.abs(pitchDelta) * ease);
         packetYaw += quantizeMouseGrid(MathHelper.clamp(yawDelta, -yawLimit, yawLimit));
         packetPitch = MathHelper.clamp(packetPitch
                 + quantizeMouseGrid(MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit)), -90.0F, 90.0F);
@@ -250,17 +262,14 @@ public final class RotationManager {
                              float speedPerTick, String modeName, float deltaSeconds) {
         float yawDelta = MathHelper.wrapDegrees(destinationYaw - visualYaw);
         float pitchDelta = MathHelper.clamp(destinationPitch, -90.0F, 90.0F) - visualPitch;
-        if ("Snap".equals(modeName)) {
-            visualYaw = destinationYaw;
-            visualPitch = MathHelper.clamp(destinationPitch, -90.0F, 90.0F);
-            return;
-        }
-        float maxStep = speedPerTick * 20.0F * deltaSeconds;
-        float adaptive = MathHelper.clamp(Math.abs(yawDelta) * 8.0F * deltaSeconds, 0.0F, maxStep);
-        float yawLimit = Math.max(maxStep, adaptive);
-        float pitchLimit = Math.max(maxStep * 0.85F, Math.abs(pitchDelta) * 8.0F * deltaSeconds);
-        visualYaw += MathHelper.clamp(yawDelta, -yawLimit, yawLimit);
-        visualPitch = MathHelper.clamp(visualPitch + MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit),
-                -90.0F, 90.0F);
+        float maxStep = Math.min(90.0F, speedPerTick * 20.0F * deltaSeconds);
+        float normalizedTime = MathHelper.clamp(deltaSeconds * 8.0F, 0.0F, 1.0F);
+        float ease = 1.0F - (1.0F - normalizedTime) * (1.0F - normalizedTime)
+                * (1.0F - normalizedTime);
+        float yawLimit = Math.min(maxStep, Math.abs(yawDelta) * ease);
+        float pitchLimit = Math.min(maxStep, Math.abs(pitchDelta) * ease);
+        visualYaw += quantizeMouseGrid(MathHelper.clamp(yawDelta, -yawLimit, yawLimit));
+        visualPitch = MathHelper.clamp(visualPitch
+                + quantizeMouseGrid(MathHelper.clamp(pitchDelta, -pitchLimit, pitchLimit)), -90.0F, 90.0F);
     }
 }
