@@ -6,7 +6,7 @@ import net.minecraft.client.gui.DrawContext;
 /**
  * Примитивы рисования GUI.
  * Не зависит от темы и от gui-пакета.
- * Для API старого RenderUtil (TEXT, accent, glass...) — см. com.necrozd.client.gui.RenderUtil.
+ * Theme-aware GUI helpers live in gui.GuiRenderPipeline.
  */
 public final class RenderUtil {
 
