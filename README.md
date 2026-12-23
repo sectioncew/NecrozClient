@@ -18,8 +18,10 @@
 ## Возможности
 
 - Bento / Crimson Spider Lily ClickGUI, Splash и Title Screen, HUD и HUD Editor.
-- Combat: единый KillAura, Criticals, MaceSwap, TargetStrafe, WindMaceCombo, фильтрация целей и синхронизация ротаций.
-- Movement / Player: SafeWalk, ElytraBoost, Freecam, автоматизация инвентаря, ServerItems и защита от конфликтующих действий.
+- 62 встроенных модуля в категориях HUD, Combat, Movement, Player, Render и Misc.
+- Единый KillAura с настройками ротации, выбора целей, таймингов атак и синхронизации движения.
+- Combat: Criticals, MaceSwap, TargetStrafe и WindMaceCombo.
+- Player: ServerItems, автоматизация инвентаря, ItemScroller и Freecam.
 - Render: ESP, StorageESP, Wallhack, Trajectories, Tracers, Trails, JumpCircles и HUD-виджеты.
 - ClientStorage в `gameDir/necrozd/`, RAM-first обработка и атомарная запись через SafeFiles.
 - Panic: **F12**, `.panic` или `.unload`; отключение модулей, очистка временного состояния и блокировка биндов до восстановления.
@@ -28,14 +30,24 @@
 
 ## Команды
 
-- `.search` — управление списком блоков для поиска.
-- `.config` / `.cfg` — управление конфигурационными профилями.
-- `.bind` и `.toggle` — бинды и переключение модулей.
-- `.gps` — управление GPS-точками.
-- `.friend`, `.staff`, `.spec`, `.macros` — социальные и клиентские утилиты.
-- `.itembind` — режимы и действия ServerItems.
-- `.set`, `.neural`, `.lang`, `.theme`, `.verify` — настройки, combat-профиль, язык, тема и проверка целостности.
-- `.panic` / `.unload` — Panic; `.help` — справка.
+Все 18 зарегистрированных dot-команд:
+
+- `.panic`, `.unload` — Panic.
+- `.cfg` / `.config` — профили клиента.
+- `.search` — список блоков поиска.
+- `.help` — справка.
+- `.toggle` — переключение модулей.
+- `.friend`, `.staff` — списки игроков.
+- `.verify` — проверка подлинности сборки.
+- `.lang`, `.theme` — язык и тема.
+- `.hudscale` — масштаб HUD.
+- `.spec` — наблюдение за загруженным игроком.
+- `.gps` — GPS-точки.
+- `.macros` — игровые макросы.
+- `.bind` — бинды модулей.
+- `.itembind` — ServerItems.
+- `.set` — изменение настройки модуля.
+- `.neural` — управление адаптивным профилем KillAura.
 
 **Клавиши:** Right Shift — ClickGUI; F12 — Panic (клавиша восстановления настраивается).
 
@@ -50,10 +62,10 @@ Tick/render hot-path не должен выполнять файловый вв�
 Требуется JDK 21. Используется Gradle Wrapper 8.14.9 и Fabric Loom 1.12.7.
 
 ```bash
-./gradlew --no-daemon clean build
+./gradlew --no-daemon --stacktrace clean build releaseArtifact
 ```
 
-GitHub Actions **Build and verify** проверяет сборку и remapped production JAR, а также публикует release artifact и checksum.
+GitHub Actions **Build and verify** проверяет сборку и remapped production JAR, а также публикует release artifact.
 
 ## Установка
 
