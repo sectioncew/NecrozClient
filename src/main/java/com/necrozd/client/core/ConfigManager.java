@@ -64,7 +64,8 @@ public final class ConfigManager {
                     SafeFiles.atomicWrite(currentFile, SafeFiles.readLimited(source, MAX_FILE_BYTES));
                     NecrozDLCClient.LOGGER.info("[necrozd] migrated legacy settings from {} to {}",
                             source, currentFile);
-                } catch (java.nio.file.FileAlreadyExistsException ignored) {
+                } catch (java.nio.file.FileAlreadyExistsException alreadyMigrated) {
+                    NecrozDLCClient.LOGGER.debug("[necrozd] legacy config migration was completed concurrently", alreadyMigrated);
                 } catch (Exception e) {
                     NecrozDLCClient.LOGGER.warn("[necrozd] could not migrate legacy settings", e);
                 }
