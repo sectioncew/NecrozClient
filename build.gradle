@@ -52,6 +52,17 @@ jar {
 }
 
 // Release authenticity checks operate only on Loom's remapped production JAR.
+// Stage exactly the remapped production artifact for CI publication. The staging
+// directory is intentionally separate from Loom's dev and sources outputs.
+tasks.register('releaseArtifact', Copy) {
+    group = 'necrozd'
+    description = 'Stages the single remapped production JAR for release publication.'
+    dependsOn tasks.named('remapJar')
+    from(tasks.named('remapJar').flatMap { it.archiveFile })
+    into(layout.buildDirectory.dir('release'))
+    rename { 'necrozclient-release.jar' }
+}
+
 tasks.register('releaseChecksums') {
     group = 'necrozd'
     description = 'Writes SHA-256 of the remapped release JAR.'
