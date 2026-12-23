@@ -1,6 +1,5 @@
 package com.necrozd.client.modules.render;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.necrozd.client.modules.misc.PanicModule;
 import com.necrozd.client.render.RenderLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -32,12 +31,8 @@ public final class EspRenderer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null || PanicModule.isPanicking()) return;
         float tickDelta = ctx.tickCounter() == null ? 0.0F : ctx.tickCounter().getTickDelta(false);
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.lineWidth(EspModule.enabled ? EspModule.lineWidth : 1.0F);
-        try {
+        // RenderLayer owns its GL setup/teardown. Avoid mutating global RenderSystem
+        // state here: Sodium/Iris may have installed a non-default state for this pass.
             EspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
             TargetEspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
             TracersModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
@@ -53,11 +48,5 @@ public final class EspRenderer {
                 immediate.draw(RenderLayer.getDebugFilledBox());
                 immediate.draw(RenderLayer.getLines());
             }
-        } finally {
-            RenderSystem.lineWidth(1.0F);
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.disableBlend();
-        }
     }
 }

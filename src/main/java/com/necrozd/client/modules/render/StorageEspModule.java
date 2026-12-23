@@ -2,17 +2,17 @@ package com.necrozd.client.modules.render;
 import com.necrozd.client.core.BooleanSetting;import com.necrozd.client.core.NumberSetting;import com.necrozd.client.core.ModuleCategory;import com.necrozd.client.modules.misc.PanicModule;import net.minecraft.block.entity.BlockEntity;import net.minecraft.client.MinecraftClient;import net.minecraft.client.render.*;import net.minecraft.client.util.math.MatrixStack;import net.minecraft.util.math.*;import net.minecraft.world.chunk.*;
 /** Loaded-chunk storage scanner using fixed primitive result buffers. */
 public final class StorageEspModule extends com.necrozd.client.core.Module{
- private static final int CAP=4096;private static final int[] X=new int[CAP],Y=new int[CAP],Z=new int[CAP];private static final byte[] K=new byte[CAP];private static final BlockPos.Mutable POS=new BlockPos.Mutable();private static int count,age,listRevision=-1,scanCursor,scanDiameter,scanBaseX,scanBaseZ,scanCenterX,scanCenterY,scanCenterZ;private static boolean scanning;private static net.minecraft.world.World scanWorld;private static float scanRange=-1;private static volatile boolean active,antiFake=true,tracers=true;private static volatile float range=48;
+ private static final int CAP=4096;private static final int[] X=new int[CAP],Y=new int[CAP],Z=new int[CAP];private static final byte[] K=new byte[CAP];private static final BlockPos.Mutable POS=new BlockPos.Mutable();private static int count,age,listRevision=-1,scanCursor,scanDiameter,scanBaseX,scanBaseZ,scanCenterX,scanCenterY,scanCenterZ,scanCenterChunkX=Integer.MIN_VALUE,scanCenterChunkZ=Integer.MIN_VALUE;private static boolean scanning;private static net.minecraft.world.World scanWorld;private static float scanRange=-1;private static volatile boolean active,antiFake=true,tracers=true;private static volatile float range=48;
  private final NumberSetting r=add(NumberSetting.ofInt("range","Range","Дальность","Scan range.","Дальность сканирования.",48,16,96,"m"));private final BooleanSetting f=add(new BooleanSetting("anti_fake","Anti-Fake Filter","Анти-фейк фильтр","Reject fully enclosed blocks.","Отсеивать замурованные блоки.",true));
  private final BooleanSetting tracerSetting=add(new BooleanSetting("tracers","Tracers","Трейсеры","Draw tracers to found blocks.","Рисовать линии к найденным блокам.",true));
  public StorageEspModule(){super("storage_esp","Storage ESP","Поиск хранилищ","Highlights loaded storage and configured blocks.","Подсвечивает хранилища и выбранные блоки.",ModuleCategory.RENDER,false);}
- @Override public void onEnable(){SearchBlockList.load();sync();age=10;}@Override public void onDisable(){active=false;clearCache();}@Override public void onShutdown(){active=false;clearCache();}@Override public void onWorldChange(){clearCache();scanWorld=null;}
+ @Override public void onEnable(){SearchBlockList.load();sync();age=10;}@Override public void onDisable(){active=false;clearCache();scanWorld=null;}@Override public void onShutdown(){active=false;clearCache();scanWorld=null;}@Override public void onWorldChange(){active=false;clearCache();scanWorld=null;}
  private void sync(){active=isEnabled()&&!PanicModule.isPanicking();range=(float)r.get();antiFake=f.get();tracers=tracerSetting.get();}
  @Override public void onTick(MinecraftClient c){
   sync();
   if(!active||c==null||c.world==null||c.player==null){clearCache();scanWorld=null;return;}
-  int revision=SearchBlockList.revision();
-  if(scanWorld!=c.world||revision!=listRevision||scanRange!=range){scanWorld=c.world;listRevision=revision;scanRange=range;scanning=false;age=10;count=0;}
+  int revision=SearchBlockList.revision();int playerChunkX=c.player.getBlockX()>>4,playerChunkZ=c.player.getBlockZ()>>4;
+  if(scanWorld!=c.world||revision!=listRevision||scanRange!=range||playerChunkX!=scanCenterChunkX||playerChunkZ!=scanCenterChunkZ){scanWorld=c.world;listRevision=revision;scanRange=range;scanCenterChunkX=playerChunkX;scanCenterChunkZ=playerChunkZ;scanning=false;age=10;count=0;scanCursor=0;}
   if(!scanning){if(++age<10)return;age=0;beginScan(c);}
   int processed=0;
   while(processed<2&&scanCursor<scanDiameter*scanDiameter){
@@ -26,7 +26,7 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   count=0;scanCursor=0;int radiusChunks=(int)Math.ceil(range/16.0F);
   scanDiameter=radiusChunks*2+1;scanBaseX=(c.player.getBlockX()>>4)-radiusChunks;
   scanBaseZ=(c.player.getBlockZ()>>4)-radiusChunks;
-  scanCenterX=c.player.getBlockX();scanCenterY=c.player.getBlockY();scanCenterZ=c.player.getBlockZ();
+  scanCenterX=c.player.getBlockX();scanCenterY=c.player.getBlockY();scanCenterZ=c.player.getBlockZ();scanCenterChunkX=scanCenterX>>4;scanCenterChunkZ=scanCenterZ>>4;
   scanning=true;
  }
  private static void scanChunk(MinecraftClient c,int cx,int cz){
@@ -76,5 +76,5 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   out.vertex(e,(float)dx,(float)dy,(float)dz).color(red,green,blue,alpha);
  }
 
- public static void clearCache(){count=0;age=0;listRevision=-1;scanCursor=0;scanDiameter=0;scanning=false;scanRange=-1;}
+ public static void clearCache(){count=0;age=0;listRevision=-1;scanCursor=0;scanDiameter=0;scanning=false;scanRange=-1;scanCenterChunkX=Integer.MIN_VALUE;scanCenterChunkZ=Integer.MIN_VALUE;}
 }
