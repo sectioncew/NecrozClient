@@ -438,7 +438,8 @@ public final class KillAuraModule extends Module {
                 String name = living.getName().getString();
                 if (ignoreFriends.get() && (SocialManager.isFriend(name) || SocialManager.isStaff(name))) continue;
                 if (antiBot.get() && (AntiBotModule.isBot(living)
-                        || client.getNetworkHandler().getPlayerListEntry(playerEntity.getUuid()) == null)) continue;
+                        || (playerEntity.getUuid().version() != 3
+                        && client.getNetworkHandler().getPlayerListEntry(playerEntity.getUuid()) == null))) continue;
             } else if (living instanceof HostileEntity) {
                 if (!monsters.get()) continue;
             } else if (living instanceof net.minecraft.entity.passive.AnimalEntity) {

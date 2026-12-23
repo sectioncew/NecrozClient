@@ -52,6 +52,7 @@ public final class SpeedModule extends Module {
     private static final double MAX_HORIZONTAL_ACCELERATION = 0.035D;
     private int jumpTicks = 0;
     private boolean weAppliedSprint = false;
+    private ClientPlayerEntity sprintOwner;
 
     public SpeedModule() {
         super("speed", "Speed", "Скорость",
@@ -75,6 +76,7 @@ public final class SpeedModule extends Module {
             boolean moving = isMovingInput();
             if (moving && !player.isSprinting() && !player.isSneaking() && !player.horizontalCollision) {
                 player.setSprinting(true);
+                sprintOwner = player;
                 weAppliedSprint = true;
             }
         }
@@ -188,19 +190,19 @@ public final class SpeedModule extends Module {
     @Override
     public void onWorldChange() {
         jumpTicks = 0;
-        weAppliedSprint = false;
+        releaseOwnedSprint();
     }
 
     @Override
     public void onDisable() {
         jumpTicks = 0;
-        if (weAppliedSprint) {
-            MinecraftClient client = MinecraftClient.getInstance();
-            if (client != null && client.player != null) {
-                client.player.setSprinting(false);
-            }
-            weAppliedSprint = false;
-        }
+        releaseOwnedSprint();
+    }
+
+    private void releaseOwnedSprint() {
+        if (weAppliedSprint && sprintOwner != null && sprintOwner.isSprinting()) sprintOwner.setSprinting(false);
+        sprintOwner = null;
+        weAppliedSprint = false;
     }
 
     @Override

@@ -35,6 +35,13 @@ public final class HitBoxesModule extends Module {
     @Override
     public void onDisable() {
         expansion = 0.0D;
+        playersOnly = true;
+    }
+
+    @Override
+    public void onWorldChange() {
+        expansion = 0.0D;
+        playersOnly = true;
     }
 
     @Override

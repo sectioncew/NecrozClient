@@ -31,9 +31,9 @@ public final class InventoryActionGuard {
             return false;
         }
         ClientPlayerEntity player = client.player;
-        if (player.isUsingItem() || !player.isAlive()) {
-            return false;
-        }
+        if (player.isUsingItem() || !player.isAlive()) return false;
+        // Avoid racing user movement with automated slot/container transactions.
+        if (Math.abs(player.forwardSpeed) > 0.01F || Math.abs(player.sidewaysSpeed) > 0.01F) return false;
         if (lastPlayer != player || lastWorld != client.world) {
             lastPlayer = player;
             lastWorld = client.world;

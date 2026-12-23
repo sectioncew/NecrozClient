@@ -255,7 +255,8 @@ public final class RotationManager {
         float f = sensitivity * 0.6F + 0.2F;
         float quantum = f * f * f * 1.2F;
         if (!(quantum > 0.0F) || !Float.isFinite(quantum)) return angle;
-        return Math.round(angle / quantum) * quantum;
+        // Floor to the mouse grid: rounding could exceed the per-tick turn budget.
+        return Math.copySign((float) Math.floor(Math.abs(angle) / quantum) * quantum, angle);
     }
 
     private static void step(float destinationYaw, float destinationPitch,
