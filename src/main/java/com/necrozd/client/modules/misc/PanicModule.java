@@ -15,6 +15,7 @@ import com.necrozd.client.util.GpsManager;
 import com.necrozd.client.util.SpectateManager;
 import com.necrozd.client.util.StaffTracker;
 import com.necrozd.client.util.Notifications;
+import com.necrozd.client.util.SafeFiles;
 import com.necrozd.client.util.RotationManager;
 import com.necrozd.client.util.TargetTracker;
 import net.minecraft.client.MinecraftClient;
@@ -23,6 +24,7 @@ import org.lwjgl.glfw.GLFW;
 public final class PanicModule extends Module {
     private static volatile boolean panicking;
     private static boolean recoveryKeyWasPressed;
+    private static boolean safeFilesMemoryOnlyBeforePanic;
 
     private final KeySetting recoveryKey = add(new KeySetting(
             "unpanic_key", "Unpanic Key", "Клавиша восстановления",
@@ -71,6 +73,8 @@ public final class PanicModule extends Module {
         recoveryKeyWasPressed = client != null && client.getWindow() != null
                 && recoveryCode >= GLFW.GLFW_KEY_SPACE
                 && GLFW.glfwGetKey(client.getWindow().getHandle(), recoveryCode) == GLFW.GLFW_PRESS;
+        safeFilesMemoryOnlyBeforePanic = SafeFiles.isMemoryOnly();
+        SafeFiles.setMemoryOnly(true);
 
         runPanicStep("disable modules", () -> {
             java.util.List<Module> modules = NecrozDLCClient.MODULES.all();
@@ -80,11 +84,6 @@ public final class PanicModule extends Module {
             }
         });
 
-        runPanicStep("preserve MemoryOnly mode", () -> {
-            if (com.necrozd.client.core.ConfigManager.isMemoryOnly()) {
-                com.necrozd.client.core.ConfigManager.setMemoryOnly(true);
-            }
-        });
         if (folderMode.is("Hide")) runPanicStep("hide client folder", ClientStorage::hideRoot);
         else if (folderMode.is("WipeCache")) runPanicStep("wipe temporary cache", ClientStorage::wipeCache);
 
@@ -124,6 +123,8 @@ public final class PanicModule extends Module {
     public void onDisable() {
         panicking = false;
         recoveryKeyWasPressed = false;
+        SafeFiles.setMemoryOnly(safeFilesMemoryOnlyBeforePanic
+                || com.necrozd.client.core.ConfigManager.isMemoryOnly());
         runPanicStep("reload client storage", ClientStorage::reload);
         runPanicStep("reload neural engine", NeuralCombatEngine::load);
         runPanicStep("reload social data", SocialManager::reload);
