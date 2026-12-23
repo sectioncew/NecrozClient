@@ -2,7 +2,6 @@ package com.necrozd.client;
 
 import com.necrozd.client.command.CommandManager;
 import com.necrozd.client.command.MacroManager;
-import com.necrozd.client.command.Commands;
 import com.necrozd.client.core.ClientPreferences;
 import com.necrozd.client.core.ConfigManager;
 import com.necrozd.client.core.ConfigProfilesManager;
@@ -16,7 +15,6 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import com.necrozd.client.gui.ClickGuiScreen;
 import com.necrozd.client.gui.NecrozTitleScreen;
 import com.necrozd.client.gui.theme.ThemeManager;
-import com.necrozd.client.modules.render.EspRenderer;
 import com.necrozd.client.modules.misc.PanicModule;
 import com.necrozd.client.security.IntegrityVerifier;
 import com.necrozd.client.storage.ClientStorage;
@@ -89,10 +87,9 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         MacroManager.load();
         GpsManager.load();
-        Commands.registerAll();
+        ClientBootstrap.registerCommands();
 
         ClientBootstrap.registerRenderLayers();
-        EspRenderer.register();
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> necrozd$resetWorldState());
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
