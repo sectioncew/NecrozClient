@@ -8,7 +8,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
-/** Shared chrome: dim layer, GUI scaling, notifications, persistence on close. */
+/** Shared chrome: dim layer, GUI scaling and notifications. Persistence belongs to explicit commands and client shutdown. */
 public abstract class NecrozBaseScreen extends Screen {
 
     protected NecrozBaseScreen(String title) {
@@ -69,16 +69,12 @@ public abstract class NecrozBaseScreen extends Screen {
     }
 
     protected void closeScreen() {
-        ConfigManager.flush(true);
-        ClientPreferences.get().flush(true);
         if (client != null) {
             client.setScreen(null);
         }
     }
 
     protected void open(Screen screen) {
-        ConfigManager.flush(true);
-        ClientPreferences.get().flush(true);
         if (client != null) {
             client.setScreen(screen);
         }
