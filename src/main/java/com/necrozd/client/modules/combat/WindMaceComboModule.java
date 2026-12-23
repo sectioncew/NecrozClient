@@ -125,7 +125,7 @@ public final class WindMaceComboModule extends Module {
         double bestDistance = 36.0D;
         for (PlayerEntity candidate : client.world.getPlayers()) {
             if (candidate == client.player || !candidate.isAlive() || candidate.isSpectator()
-                    || candidate.isCreative()) continue;
+                    || candidate.isCreative() || NoFriendDamageModule.isProtected(candidate)) continue;
             double distance = candidate.squaredDistanceTo(client.player);
             if (distance < bestDistance) { bestDistance = distance; best = candidate; }
         }
