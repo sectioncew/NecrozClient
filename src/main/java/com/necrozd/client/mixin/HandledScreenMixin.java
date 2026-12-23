@@ -2,6 +2,7 @@ package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.misc.PanicModule;
 import com.necrozd.client.modules.player.ItemScrollerModule;
+import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.screen.ScreenHandler;
@@ -15,6 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Input interception for ItemScroller; vanilla behavior is preserved when the module is off. */
 @Mixin(HandledScreen.class)
 public abstract class HandledScreenMixin {
+    @Inject(method = "removed()V", at = @At("TAIL"))
+    private void necrozd$releaseInventoryReservation(CallbackInfo ci) {
+        InventoryActionGuard.reset();
+    }
+
     @Shadow protected ScreenHandler handler;
     @Shadow protected abstract Slot getSlotAt(double x, double y);
 
