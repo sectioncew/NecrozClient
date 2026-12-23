@@ -8,6 +8,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.input.KeyboardInput;
+import net.minecraft.util.PlayerInput;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,8 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KeyboardInputMixin {
 
     @Shadow @Final private GameOptions settings;
-    @Shadow private boolean jumping;
-    @Shadow private boolean sneaking;
+    @Unique private static final PlayerInput NECROZD_NO_INPUT = new PlayerInput(false, false, false, false, false, false, false);
 
     @Unique private boolean necrozd$restoreKeys;
     @Unique private boolean necrozd$forward;
@@ -92,8 +92,7 @@ public abstract class KeyboardInputMixin {
         net.minecraft.client.input.Input input = (net.minecraft.client.input.Input) (Object) this;
         input.movementForward = 0.0F;
         input.movementSideways = 0.0F;
-        jumping = false;
-        sneaking = false;
+        input.playerInput = NECROZD_NO_INPUT;
     }
 
     @Unique
