@@ -65,69 +65,73 @@ public final class PanicModule extends Module {
     public void onEnable() {
         if (panicking) return;
         panicking = true;
+
         MinecraftClient client = MinecraftClient.getInstance();
         int recoveryCode = recoveryKey.getKeyCode();
         recoveryKeyWasPressed = client != null && client.getWindow() != null
                 && recoveryCode >= GLFW.GLFW_KEY_SPACE
                 && GLFW.glfwGetKey(client.getWindow().getHandle(), recoveryCode) == GLFW.GLFW_PRESS;
 
-        boolean keepMemoryOnly = com.necrozd.client.core.ConfigManager.isMemoryOnly();
-        Module auraModule = NecrozDLCClient.MODULES.byId("kill_aura");
-        if (auraModule instanceof com.necrozd.client.modules.combat.KillAuraModule aura) aura.panicReset();
-        java.util.List<Module> modules = NecrozDLCClient.MODULES.all();
-        for (int i = modules.size() - 1; i >= 0; i--) {
-            Module module = modules.get(i);
-            if (module != this && module.isEnabled()) module.setEnabled(false);
-        }
+        runPanicStep("disable modules", () -> {
+            java.util.List<Module> modules = NecrozDLCClient.MODULES.all();
+            for (int i = modules.size() - 1; i >= 0; i--) {
+                Module module = modules.get(i);
+                if (module != this && module.isEnabled()) module.setEnabled(false);
+            }
+        });
 
-        if (keepMemoryOnly) com.necrozd.client.core.ConfigManager.setMemoryOnly(true);
+        runPanicStep("preserve MemoryOnly mode", () -> {
+            if (com.necrozd.client.core.ConfigManager.isMemoryOnly()) {
+                com.necrozd.client.core.ConfigManager.setMemoryOnly(true);
+            }
+        });
+        if (folderMode.is("Hide")) runPanicStep("hide client folder", ClientStorage::hideRoot);
+        else if (folderMode.is("WipeCache")) runPanicStep("wipe temporary cache", ClientStorage::wipeCache);
 
-        if (folderMode.is("Hide")) {
-            ClientStorage.hideRoot();
-        } else if (folderMode.is("WipeCache")) {
-            ClientStorage.wipeCache();
-        }
-        ClientStorage.clearSensitive();
-        com.necrozd.client.modules.render.SearchBlockList.clearMemory();
-        com.necrozd.client.modules.render.StorageEspModule.clearCache();
-        com.necrozd.client.modules.render.TrajectoriesModule.clearCache();
-        AutoReconnectModule.cancel();
-        NeuralCombatEngine.reset();
-        SocialManager.clearInMemory();
-        MacroManager.clearInMemory();
-        GpsManager.clearInMemory();
-        SpectateManager.stop();
-        StaffTracker.clear();
+        runPanicStep("clear storage memory", ClientStorage::clearSensitive);
+        runPanicStep("clear search list", com.necrozd.client.modules.render.SearchBlockList::clearMemory);
+        runPanicStep("clear storage ESP cache", com.necrozd.client.modules.render.StorageEspModule::clearCache);
+        runPanicStep("clear trajectory cache", com.necrozd.client.modules.render.TrajectoriesModule::clearCache);
+        runPanicStep("cancel reconnect", AutoReconnectModule::cancel);
+        runPanicStep("reset neural engine", NeuralCombatEngine::reset);
+        runPanicStep("clear social memory", SocialManager::clearInMemory);
+        runPanicStep("clear macro memory", MacroManager::clearInMemory);
+        runPanicStep("clear GPS memory", GpsManager::clearInMemory);
+        runPanicStep("stop spectating", SpectateManager::stop);
+        runPanicStep("clear staff tracker", StaffTracker::clear);
 
-        if (client != null && client.inGameHud != null) {
-            client.inGameHud.getChatHud().clear(true);
-        }
+        runPanicStep("clear chat", () -> {
+            if (client != null && client.inGameHud != null) {
+                client.inGameHud.getChatHud().clear(true);
+            }
+        });
+        runPanicStep("close client screens", () -> {
+            if (client != null && (client.currentScreen instanceof ClickGuiScreen
+                    || client.currentScreen instanceof HudEditorScreen)) {
+                client.setScreen(null);
+            }
+        });
 
-        if (client != null && (client.currentScreen instanceof ClickGuiScreen
-                || client.currentScreen instanceof HudEditorScreen)) {
-            client.setScreen(null);
-        }
-
-        RotationManager.reset();
-        TargetTracker.clear();
-        com.necrozd.client.util.InventoryActionGuard.reset();
-        NecrozDLCClient.EVENTS.clear();
-        NecrozDLCClient.resetInputStates();
-        Notifications.dismissAll();
+        runPanicStep("reset rotation", RotationManager::reset);
+        runPanicStep("clear target tracker", TargetTracker::clear);
+        runPanicStep("reset inventory guard", com.necrozd.client.util.InventoryActionGuard::reset);
+        runPanicStep("clear event listeners", NecrozDLCClient.EVENTS::clear);
+        runPanicStep("reset input states", NecrozDLCClient::resetInputStates);
+        runPanicStep("dismiss notifications", Notifications::dismissAll);
     }
 
     @Override
     public void onDisable() {
         panicking = false;
         recoveryKeyWasPressed = false;
-        ClientStorage.reload();
-        NeuralCombatEngine.load();
-        SocialManager.reload();
-        MacroManager.load();
-        GpsManager.load();
-        RotationManager.reset();
-        TargetTracker.clear();
-        NecrozDLCClient.resetInputStates();
+        runPanicStep("reload client storage", ClientStorage::reload);
+        runPanicStep("reload neural engine", NeuralCombatEngine::load);
+        runPanicStep("reload social data", SocialManager::reload);
+        runPanicStep("reload macros", MacroManager::load);
+        runPanicStep("reload GPS data", GpsManager::load);
+        runPanicStep("reset rotation after recovery", RotationManager::reset);
+        runPanicStep("clear targets after recovery", TargetTracker::clear);
+        runPanicStep("reset input after recovery", NecrozDLCClient::resetInputStates);
     }
 
     @Override
@@ -141,5 +145,14 @@ public final class PanicModule extends Module {
         panicking = false;
         setEnabled(false);
         Notifications.dismissAll();
+    }
+
+    private static void runPanicStep(String step, Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException exception) {
+            NecrozDLCClient.LOGGER.error("[necrozd] Panic cleanup step '{}' failed; remaining cleanup will continue",
+                    step, exception);
+        }
     }
 }
