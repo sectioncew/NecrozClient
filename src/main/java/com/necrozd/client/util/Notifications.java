@@ -48,7 +48,15 @@ public final class Notifications {
         if (handle != null) {
             dismiss(handle);
         }
+        if (com.necrozd.client.modules.misc.PanicModule.isPanicking()) {
+            if (handle != null) dismiss(handle);
+            return null;
+        }
         synchronized (ENTRIES) {
+            if (com.necrozd.client.modules.misc.PanicModule.isPanicking()) {
+                if (handle != null) dismiss(handle);
+                return null;
+            }
             NotificationEntry existing = BY_TITLE.get(title);
             long now = Util.getMeasuringTimeMs();
             if (existing != null) {
