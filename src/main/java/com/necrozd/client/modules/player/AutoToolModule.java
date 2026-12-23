@@ -5,12 +5,15 @@ import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 
 public final class AutoToolModule extends Module {
+    private ClientPlayerEntity slotOwner;
+    private int originalSlot = -1;
 
     private final BooleanSetting onlyTools = add(new BooleanSetting(
             "only_tools", "Only tools", "Только инструменты",

@@ -6,6 +6,7 @@ import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.util.InventoryActionGuard;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.util.Hand;
@@ -27,6 +28,7 @@ public final class AutoExpModule extends Module {
     private int nextUseAge;
     private long randomState = 0xD1B54A32D192ED03L;
     private int restoreSlot = -1;
+    private ClientPlayerEntity slotOwner;
     public AutoExpModule() {
         super("auto_exp", "AutoExp", "AutoExp", "Automatically throws experience bottles for armor repair.", "Автоматически использует опыт для починки брони.", ModuleCategory.PLAYER, false);
     }
@@ -49,7 +51,7 @@ public final class AutoExpModule extends Module {
         int slot = -1;
         for (int i = 0; i < 9; i++) if (client.player.getInventory().getStack(i).isOf(Items.EXPERIENCE_BOTTLE)) { slot = i; break; }
         if (slot < 0) return;
-        if (restoreSlot < 0) restoreSlot = client.player.getInventory().selectedSlot;
+        if (restoreSlot < 0) { restoreSlot = client.player.getInventory().selectedSlot; slotOwner = client.player; }
         if (client.player.getInventory().selectedSlot != slot) {
             client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
             client.player.getInventory().selectedSlot = slot;
@@ -65,11 +67,15 @@ public final class AutoExpModule extends Module {
                 + (int) Long.remainderUnsigned(randomState, max - min + 1);
     }
     private void restore(MinecraftClient client) {
-        if (restoreSlot >= 0 && client.player != null && client.getNetworkHandler() != null) {
-            client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(restoreSlot));
-            client.player.getInventory().selectedSlot = restoreSlot;
+        ClientPlayerEntity owner = slotOwner;
+        if (restoreSlot >= 0 && owner != null) {
+            if (client != null && client.player == owner && client.getNetworkHandler() != null) {
+                client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(restoreSlot));
+            }
+            owner.getInventory().selectedSlot = restoreSlot;
         }
         restoreSlot = -1;
+        slotOwner = null;
     }
     @Override public void onDisable() { restore(MinecraftClient.getInstance()); nextUseAge = 0; }
     @Override public void onWorldChange() { restore(MinecraftClient.getInstance()); nextUseAge = 0; }
