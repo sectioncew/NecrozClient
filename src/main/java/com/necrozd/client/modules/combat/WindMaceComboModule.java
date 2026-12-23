@@ -10,6 +10,7 @@ import com.necrozd.client.modules.misc.PanicModule;
 import com.necrozd.client.util.InventoryActionGuard;
 import com.necrozd.client.util.RotationManager;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
@@ -51,6 +52,7 @@ public final class WindMaceComboModule extends Module {
     private int stageAge;
     private boolean keyWasDown;
     private PlayerEntity target;
+    private ClientPlayerEntity slotOwner;
 
     public WindMaceComboModule() {
         super("wind_mace_combo", "WindMaceCombo", "Комбо Заряд ветра + Булава",
@@ -77,6 +79,7 @@ public final class WindMaceComboModule extends Module {
             maceSlot = findSlot(client, Items.MACE);
             if (windSlot < 0 || maceSlot < 0 || !InventoryActionGuard.tryAcquire(client)) return;
             restoreSlot = client.player.getInventory().selectedSlot;
+            slotOwner = client.player;
             select(client, windSlot);
             RotationManager.request(client.player.getYaw(), (float) silentPitch.get(),
                     180.0F, true, "Snap");
@@ -149,7 +152,7 @@ public final class WindMaceComboModule extends Module {
     }
 
     private void finish(MinecraftClient client) {
-        if (returnWeapon.get() && restoreSlot >= 0) select(client, restoreSlot);
+        restoreOwnedSlot(client);
         RotationManager.clearTarget();
         stage = 0;
         windSlot = maceSlot = restoreSlot = -1;
@@ -157,15 +160,24 @@ public final class WindMaceComboModule extends Module {
     }
 
     private void reset(MinecraftClient client) {
-        if (client != null && client.player != null && !PanicModule.isPanicking()
-                && returnWeapon.get() && restoreSlot >= 0)
-            select(client, restoreSlot);
+        if (!PanicModule.isPanicking()) restoreOwnedSlot(client);
         RotationManager.clearTarget();
         stage = 0;
         windSlot = maceSlot = restoreSlot = -1;
         stageAge = 0;
         target = null;
+        slotOwner = null;
         keyWasDown = false;
+    }
+
+    private void restoreOwnedSlot(MinecraftClient client) {
+        ClientPlayerEntity owner = slotOwner;
+        if (!returnWeapon.get() || restoreSlot < 0 || owner == null) return;
+        if (client != null && client.player == owner && client.getNetworkHandler() != null) {
+            select(client, restoreSlot);
+        } else {
+            owner.getInventory().selectedSlot = restoreSlot;
+        }
     }
 
     @Override public void onDisable() { reset(MinecraftClient.getInstance()); }
