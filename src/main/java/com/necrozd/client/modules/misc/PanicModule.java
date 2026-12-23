@@ -139,7 +139,10 @@ public final class PanicModule extends Module {
     public void onShutdown() {
         // Preserve the panic latch through process shutdown. Calling onDisable here
         // would reload cleared sensitive state and could cause shutdown persistence.
-        if (panicking) recoveryKeyWasPressed = false;
+        if (panicking) {
+            SafeFiles.setMemoryOnly(true);
+            recoveryKeyWasPressed = false;
+        }
     }
 
     private void deactivate() {
