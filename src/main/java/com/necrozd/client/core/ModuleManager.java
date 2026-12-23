@@ -256,6 +256,7 @@ public final class ModuleManager {
         com.necrozd.client.util.InventoryActionGuard.reset();
         com.necrozd.client.modules.render.StorageEspModule.clearCache();
         com.necrozd.client.modules.render.TrajectoriesModule.clearCache();
+        com.necrozd.client.util.Notifications.dismissAll();
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && (client.currentScreen instanceof com.necrozd.client.gui.ClickGuiScreen
                 || client.currentScreen instanceof com.necrozd.client.gui.HudEditorScreen)) {
