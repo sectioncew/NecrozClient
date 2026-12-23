@@ -1,100 +1,73 @@
 # NecrozClient
 
-**Necrozd** is a client-side Minecraft mod for **Minecraft 1.21.4**, built with **Fabric** and **Java 21**.
+**Necrozd** — клиентский мод для **Minecraft 1.21.4**, построенный на **Fabric** и **Java 21**.
 
-| Property | Value |
+| Свойство | Значение |
 |---|---|
 | Minecraft | 1.21.4 |
-| Loader / API | Fabric Loader, Fabric API |
+| Fabric Loader | 0.20.1 |
+| Fabric API | 0.119.4+1.21.4 |
 | Java | 21 |
-| Gradle | 8.12 |
+| Gradle Wrapper | 8.14.9 |
+| Fabric Loom | 1.12.7 |
 | Mod ID | `necrozd` |
-| Main package | `com.necrozd.client` |
+| Package | `com.necrozd.client` |
 
-The project is multiplayer-first. Runtime behavior uses the client and the server-synchronized game state; it does not depend on an integrated/single-player server.
+Проект ориентирован на multiplayer: логика работает с клиентом и синхронизированным состоянием мира/сервера, без зависимости от интегрированного сервера.
 
-## Features
+## Возможности
 
-### Interface and HUD
-- **Bento / Crimson Spider Lily ClickGUI**: compact modular interface with search, categories, module settings, theme support and configurable GUI scale.
-- **HUD Editor**: drag-and-drop widget layout, resizing, grid snapping, reset controls and normalized positions that survive resolution changes. Magnetic snapping helps align widgets cleanly.
-- HUD modules include target information, armor, effects, coordinates, key states, FPS and performance information.
+- Bento / Crimson Spider Lily ClickGUI, Splash и Title Screen, HUD и HUD Editor.
+- Combat: единый KillAura, Criticals, MaceSwap, TargetStrafe, WindMaceCombo, фильтрация целей и синхронизация ротаций.
+- Movement / Player: SafeWalk, ElytraBoost, Freecam, автоматизация инвентаря, ServerItems и защита от конфликтующих действий.
+- Render: ESP, StorageESP, Wallhack, Trajectories, Tracers, Trails, JumpCircles и HUD-виджеты.
+- ClientStorage в `gameDir/necrozd/`, RAM-first обработка и атомарная запись через SafeFiles.
+- Panic: **F12**, `.panic` или `.unload`; отключение модулей, очистка временного состояния и блокировка биндов до восстановления.
 
-### Storage and safety
-- **ClientStorage** keeps client data under `gameDir/necrozd/`, with validated configuration data and atomic file replacement through the safe-file layer.
-- The runtime is RAM-first: tick/render hot paths avoid disk access; persistent writes are performed outside those paths.
-- **Panic mode** can be activated with **F12**, `.panic`, or `.unload`. Its layered response isolates in-memory client state and hides the client data directory while active. Panic behavior is a local privacy/visibility measure, not a guarantee that files or process memory are forensically erased.
+Полный перечень зарегистрированных модулей и команд: [docs/MODULES_OVERVIEW.md](docs/MODULES_OVERVIEW.md). Архитектура боевой системы: [docs/STAGE_10.md](docs/STAGE_10.md).
 
-### Commands
-Dot commands are available through the in-game command interface, with Tab completion:
+## Команды
 
-- `.cfg` — configuration management
-- `.friend` — friend list
-- `.staff` — staff list/tools
-- `.spec` — spectator utilities
-- `.macros` — macro management
-- `.bind` — keyboard and mouse bindings (including LMB / RMB / MMB and MOUSE4–MOUSE8)
-- `.itembind mode <normal|smart|maximum>` — ServerItems operating mode
-- `.itembind auto <item> <on|off>` — per-item automation toggle
-- `.itembind` — ServerItems action bindings
-- `.gps` — waypoint/navigation utilities
-- `.neural` — adaptive combat profile status and management
-- `.help` — command help
+- `.search` — управление списком блоков для поиска.
+- `.config` / `.cfg` — управление конфигурационными профилями.
+- `.bind` и `.toggle` — бинды и переключение модулей.
+- `.gps` — управление GPS-точками.
+- `.friend`, `.staff`, `.spec`, `.macros` — социальные и клиентские утилиты.
+- `.itembind` — режимы и действия ServerItems.
+- `.set`, `.neural`, `.lang`, `.theme`, `.verify` — настройки, combat-профиль, язык, тема и проверка целостности.
+- `.panic` / `.unload` — Panic; `.help` — справка.
 
-### Combat and network synchronization
-- Unified **KillAura** combat module replaces the former NeuroAura, AimAssist and TriggerBot cards. Rotation profiles include Neural, Smooth, Snap and TriggerOnly, with configurable aim speed, overshoot, micro-jitter and Silent / Focused / Off movement correction.
-- KillAura exposes attack/rotation ranges, Smart Fall Crits, player/invisible/mob targeting and wall-visibility controls. Friend and AntiBot checks remain part of target validation.
-- Sprint Reset offers Legit, Fast, Rage and Off modes; server presets select Legit for Funtime / SpookyTime / Legit, Fast for HolyWorld / PvP and Rage for Blatant.
-- RotationManager quantizes packet rotation deltas to the current Minecraft mouse-sensitivity grid. Legacy neuro_aura, aim_assist and trigger_bot profile/bind identifiers resolve to kill_aura.
-- FlagDetector remains an internal system controller and is intentionally omitted from the ClickGUI module cards.
-- Target tracking and TargetHUD support invisible players, with an explicit visibility indicator.
-- TargetHUD can read server-published below-name **Scoreboard HP**, falling back to entity health when no usable score is available.
-- **360° Movement Fix** preserves the intended world-space movement direction while silent rotations are active.
-- **ServerItems** provides server-specific item actions with keyboard/mouse binds; inventory actions are paced and synchronized through normal client interaction packets.
-- **NeuralCombatEngine** is an adaptive, RAM-first controller used by KillAura. It updates bounded model parameters during runtime; loading and saving the profile are explicit operations.
+**Клавиши:** Right Shift — ClickGUI; F12 — Panic (клавиша восстановления настраивается).
 
-### Stage 8B — Recon and quality of life
-- **Storage ESP** scans loaded chunks only, highlights storage block entities and configured blocks, supports a 16–96 block range and Anti-Fake filtering.
-- **.search** manages block identifiers with add/remove/list/clear/reset, Tab completion and atomic persistence at `gameDir/necrozd/data/search_blocks.json`.
-- **Trajectories** renders predicted paths for active projectile entities and marks block impact positions; Wind Charge impact radius is configurable.
-- **Auto Reconnect** adds a configurable 1–30 second reconnect countdown with Reconnect Now and Cancel controls; ban/invalid-name disconnects are excluded.
+## MemoryOnly и хранение
 
-### ServerItems mode controls (Stage 8 foundation)
-- ServerItems now exposes Normal / Smart / Maximum mode selection, per-item automation toggles and per-item HP, enemy-distance and cooldown settings.
-- Existing manual key/mouse actions remain paced through InventoryActionGuard in Normal and Maximum; Smart suppresses manual action polling and retains the opt-in nearby-invisible-player Explicit Dust trigger.
-- Bundle extraction is exposed as a persisted setting; automated bundle-content extraction and the remaining Stage 8 combat/recon modules are not yet enabled in this increment.
+MemoryOnly запрещает файловые записи через SafeFiles и удерживает изменения конфигурации/профилей в оперативной памяти. После выключения режима накопленные данные могут быть сохранены атомарно. Это не удаляет уже существующие файлы и не гарантирует очистку памяти процесса.
 
-## Build
+Tick/render hot-path не должен выполнять файловый ввод-вывод. Постоянные записи выполняются вне горячих циклов через SafeFiles.
 
-Requirements: **JDK 21** and the Gradle wrapper included in the repository.
+## Сборка
 
-On a local machine:
+Требуется JDK 21. Используется Gradle Wrapper 8.14.9 и Fabric Loom 1.12.7.
 
 ```bash
 ./gradlew --no-daemon clean build
 ```
 
-On Windows:
+GitHub Actions **Build and verify** проверяет сборку и remapped production JAR, а также публикует release artifact и checksum.
 
-```powershell
-.gradlew.bat --no-daemon clean build
-```
+## Установка
 
-The same build is checked by GitHub Actions using `.github/workflows/build.yml`. Open a pull request or push a change to run the repository CI workflow. Download the generated JAR from the workflow artifact when the workflow publishes one.
+1. Установите Minecraft 1.21.4 и Fabric Loader 0.20.1.
+2. Добавьте Fabric API 0.119.4+1.21.4.
+3. Поместите JAR NecrozClient в каталог `mods/`.
+4. Запустите Fabric-профиль.
 
-## Install
-
-1. Install Minecraft 1.21.4 with Fabric Loader.
-2. Launch the game once so the instance directories are created.
-3. Copy the built NecrozClient JAR into that instance's `mods` directory.
-4. Ensure a compatible Fabric API version is also present.
-5. Start the Fabric profile.
-
-## Project layout
+## Проект
 
 - Mod ID: `necrozd`
 - Java package: `com.necrozd.client`
 - Client data: `gameDir/necrozd/`
-- Build system: Gradle 8.12 with Fabric Loom 1.10.1
+- Composition root: `ClientBootstrap`
+- Регистрация: типизированные `Registry<T>` и `ClientEventBus`
 
-See [CHANGELOG.md](CHANGELOG.md) for the Stage 1–7.1B development summary, [SCOPE.md](SCOPE.md) for project boundaries, and [SECURITY.md](SECURITY.md) for the security policy.
+См. [CHANGELOG.md](CHANGELOG.md), [SCOPE.md](SCOPE.md) и [SECURITY.md](SECURITY.md).
