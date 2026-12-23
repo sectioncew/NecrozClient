@@ -1,6 +1,6 @@
 # NecrozClient — справочник модулей
 
-Срез регистрации: `ClientBootstrap.registerModules()` на базе main `5a620f6`. В композиционном корне перечислено **63 регистрации Module** (HUD 6, Combat 8, Movement 12, Player 13, Render 17, Misc 7). Источник истины — код регистрации; если число изменится, этот справочник нужно синхронизировать. `neuro_aura`, `aim_assist` и `trigger_bot` — legacy ID-алиасы `kill_aura`, а не отдельные классы модулей.
+Срез регистрации: `ClientBootstrap.registerModules()` на базе main `5a620f6`. В композиционном корне перечислено **62 регистрации Module** (HUD 6, Combat 8, Movement 12, Player 13, Render 16, Misc 7). Источник истины — код регистрации; если число изменится, этот справочник нужно синхронизировать. `neuro_aura`, `aim_assist` и `trigger_bot` — legacy ID-алиасы `kill_aura`, а не отдельные классы модулей.
 
 ## HUD
 
