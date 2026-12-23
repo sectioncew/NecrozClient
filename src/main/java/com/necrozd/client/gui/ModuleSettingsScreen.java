@@ -1,7 +1,6 @@
 package com.necrozd.client.gui;
 
 import com.necrozd.client.core.BooleanSetting;
-import com.necrozd.client.core.ClientPreferences;
 import com.necrozd.client.core.ConfigManager;
 import com.necrozd.client.core.Lang;
 import com.necrozd.client.core.KeySetting;
@@ -428,7 +427,6 @@ public final class ModuleSettingsScreen extends NecrozBaseScreen {
     @Override
     protected void closeScreen() {
         commitNumeric();
-        ClientPreferences.get().flush(true);
         super.closeScreen();
     }
 }
