@@ -42,13 +42,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
       - name: Build remapped mod JAR
-        run: ./gradlew --no-daemon --stacktrace clean build
-      - name: Upload remapped production JAR
+        run: ./gradlew --no-daemon --stacktrace clean releaseArtifact
+      - name: Upload the single remapped production JAR
         uses: actions/upload-artifact@v7.0.2
         with:
           name: necrozd-client-${{ github.sha }}
-          path: |
-            build/libs/*.jar
-            !build/libs/*-dev.jar
-            !build/libs/*-sources.jar
+          path: build/release/necrozclient-release.jar
           if-no-files-found: error
