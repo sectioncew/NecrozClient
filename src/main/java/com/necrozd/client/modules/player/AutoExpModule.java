@@ -34,7 +34,11 @@ public final class AutoExpModule extends Module {
     }
     @Override public void onTick(MinecraftClient client) {
         if (client == null || client.player == null || client.world == null || client.interactionManager == null
-                || client.currentScreen != null || client.player.age < nextUseAge) return;
+                || client.player.age < nextUseAge) return;
+        if (client.currentScreen != null) {
+            restore(client);
+            return;
+        }
         boolean requested = holdUse.get() && client.options.useKey.isPressed();
         if (!requested && lowDurability.get()) {
             for (var stack : client.player.getInventory().armor) {
@@ -47,7 +51,7 @@ public final class AutoExpModule extends Module {
             return;
         }
         if (pauseMoving.get() && client.player.getVelocity().horizontalLengthSquared() > 0.0025D) return;
-        if (!InventoryActionGuard.tryAcquire(client)) return;
+        if (!InventoryActionGuard.tryAcquire(client, !pauseMoving.get())) return;
         int slot = -1;
         for (int i = 0; i < 9; i++) if (client.player.getInventory().getStack(i).isOf(Items.EXPERIENCE_BOTTLE)) { slot = i; break; }
         if (slot < 0) return;

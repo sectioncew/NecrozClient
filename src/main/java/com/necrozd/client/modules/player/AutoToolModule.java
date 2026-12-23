@@ -7,6 +7,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -30,16 +31,45 @@ public final class AutoToolModule extends Module {
     @Override
     public void onTick(MinecraftClient client) {
         if (client == null || client.player == null || client.world == null || client.interactionManager == null) return;
-        if (!client.options.attackKey.isPressed()) return;
+        if (!client.options.attackKey.isPressed()) { restore(client); return; }
         HitResult hit = client.crosshairTarget;
-        if (!(hit instanceof BlockHitResult blockHit)) return;
+        if (!(hit instanceof BlockHitResult blockHit)) { restore(client); return; }
         BlockPos pos = blockHit.getBlockPos();
         BlockState state = client.world.getBlockState(pos);
-        if (state.isAir()) return;
+        if (state.isAir()) { restore(client); return; }
 
         int bestSlot = findBestSlot(client, state);
         if (bestSlot == -1 || bestSlot == client.player.getInventory().selectedSlot) return;
         client.player.getInventory().selectedSlot = bestSlot;
+    }
+
+    private void selectSlot(MinecraftClient client, int slot) {
+        if (client.getNetworkHandler() != null) {
+            client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
+        }
+        client.player.getInventory().selectedSlot = slot;
+    }
+
+    private void restore(MinecraftClient client) {
+        ClientPlayerEntity owner = slotOwner;
+        if (owner != null && originalSlot >= 0) {
+            if (client != null && client.player == owner && client.getNetworkHandler() != null) {
+                client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(originalSlot));
+            }
+            owner.getInventory().selectedSlot = originalSlot;
+        }
+        slotOwner = null;
+        originalSlot = -1;
+    }
+
+    @Override
+    public void onDisable() {
+        restore(MinecraftClient.getInstance());
+    }
+
+    @Override
+    public void onWorldChange() {
+        restore(MinecraftClient.getInstance());
     }
 
     private int findBestSlot(MinecraftClient client, BlockState state) {
