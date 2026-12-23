@@ -3,24 +3,17 @@ package com.necrozd.client.modules.misc;
 import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
-import com.necrozd.client.util.SafeFiles;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
-import java.io.IOException;
-import java.nio.file.Path;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
-/** Bounded RAM packet trace. Persistence happens only during normal client shutdown. */
+/** Bounded RAM-only packet trace. Disabling the module discards the trace. */
 public final class PacketLoggerModule extends Module {
     private static final int CAPACITY = 2048;
     private static final String[] LINES = new String[CAPACITY];
-    private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
     private static volatile boolean active;
     private static volatile String filter = "All";
     private static int next;
@@ -33,8 +26,8 @@ public final class PacketLoggerModule extends Module {
 
     public PacketLoggerModule() {
         super("packet_logger", "Packet Logger", "Логгер пакетов",
-                "Keeps a bounded outgoing packet trace in RAM and writes it on client shutdown.",
-                "Хранит ограниченный журнал исходящих пакетов в RAM и сохраняет его при закрытии клиента.",
+                "Keeps a bounded outgoing packet trace in RAM while enabled.",
+                "Хранит ограниченный журнал исходящих пакетов в RAM, пока модуль включён.",
                 ModuleCategory.MISC, false);
     }
 
@@ -47,12 +40,18 @@ public final class PacketLoggerModule extends Module {
     @Override
     public void onDisable() {
         active = false;
+        clearBuffer();
     }
 
     @Override
     public void onShutdown() {
-        active = false;
-        flushOnShutdown();
+        onDisable();
+    }
+
+    private static synchronized void clearBuffer() {
+        java.util.Arrays.fill(LINES, null);
+        next = 0;
+        size = 0;
     }
 
     public static synchronized void log(Packet<?> packet) {
@@ -60,28 +59,10 @@ public final class PacketLoggerModule extends Module {
         String kind = classify(packet);
         if (kind == null || (!"All".equals(filter) && !filter.equalsIgnoreCase(kind))) return;
 
-        String line = LocalDateTime.now().format(TS) + " [" + kind + "] "
-                + packet.getClass().getSimpleName() + " " + safeToString(packet);
+        String line = "[" + kind + "] " + packet.getClass().getSimpleName() + " " + safeToString(packet);
         LINES[next] = line;
         next = (next + 1) % CAPACITY;
         if (size < CAPACITY) size++;
-    }
-
-    private static synchronized void flushOnShutdown() {
-        if (size == 0 || SafeFiles.isMemoryOnly()) return;
-        StringBuilder output = new StringBuilder(size * 96);
-        output.append("=== NECROZD PACKET TRACE ===\n");
-        int start = size == CAPACITY ? next : 0;
-        for (int i = 0; i < size; i++) {
-            String line = LINES[(start + i) % CAPACITY];
-            if (line != null) output.append(line).append('\n');
-        }
-        Path file = FabricLoader.getInstance().getGameDir().resolve("necrozd").resolve("packets.log");
-        try {
-            SafeFiles.atomicWrite(file, output.toString());
-        } catch (IOException ignored) {
-            // Diagnostics must never interrupt client shutdown.
-        }
     }
 
     private static String classify(Packet<?> packet) {
