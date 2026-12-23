@@ -1,5 +1,6 @@
 package com.necrozd.client.gui;
 
+import com.necrozd.client.core.ClientPreferences;
 import com.necrozd.client.util.Notifications;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
