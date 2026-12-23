@@ -8,6 +8,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 
 /** Legit auto-jump: sends the normal jump input while moving forward. */
 public final class AutoJumpModule extends Module {
+    private ClientPlayerEntity jumpOwner;
 
     private final BooleanSetting onlyForward = add(new BooleanSetting(
             "only_forward", "Only Forward", "Only Forward",
@@ -39,5 +40,17 @@ public final class AutoJumpModule extends Module {
             return;
         }
         player.setJumping(true);
+        jumpOwner = player;
+    }
+
+    @Override
+    public void onDisable() {
+        if (jumpOwner != null) jumpOwner.setJumping(false);
+        jumpOwner = null;
+    }
+
+    @Override
+    public void onWorldChange() {
+        onDisable();
     }
 }

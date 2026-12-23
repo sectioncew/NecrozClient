@@ -42,6 +42,6 @@ public final class FlagDetectorModule extends Module {
             default -> false;
         };
     }
-    public static void clearPause(){ pauseUntil=0L; }
+    public static void clearPause(){ pauseUntil=0L; lastCorrection=0L; }
     @Override public void onDisable(){ clearPause(); }
 }

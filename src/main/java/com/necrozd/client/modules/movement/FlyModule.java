@@ -40,6 +40,7 @@ public final class FlyModule extends Module {
     private long lastAntiKickTime = 0L;
     private boolean warned;
     private boolean abilitiesSaved;
+    private ClientPlayerEntity abilitiesOwner;
     private double velocityX, velocityY, velocityZ;
     private boolean savedAllowFlying;
     private boolean savedFlying;
@@ -121,7 +122,8 @@ public final class FlyModule extends Module {
     private void saveAbilities() {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || abilitiesSaved) return;
-        var abilities = client.player.getAbilities();
+        abilitiesOwner = client.player;
+        var abilities = abilitiesOwner.getAbilities();
         savedAllowFlying = abilities.allowFlying;
         savedFlying = abilities.flying;
         savedFlySpeed = abilities.getFlySpeed();
@@ -131,13 +133,15 @@ public final class FlyModule extends Module {
     private void restoreAbilities() {
         if (!abilitiesSaved) return;
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.player != null) {
-            var abilities = client.player.getAbilities();
+        ClientPlayerEntity owner = abilitiesOwner;
+        if (owner != null) {
+            var abilities = owner.getAbilities();
             abilities.allowFlying = savedAllowFlying;
             abilities.flying = savedFlying;
             abilities.setFlySpeed(savedFlySpeed);
-            client.player.sendAbilitiesUpdate();
+            if (client != null && client.player == owner && client.world != null) owner.sendAbilitiesUpdate();
         }
+        abilitiesOwner = null;
         abilitiesSaved = false;
     }
 

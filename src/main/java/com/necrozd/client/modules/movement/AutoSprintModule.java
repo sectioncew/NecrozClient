@@ -35,6 +35,7 @@ public final class AutoSprintModule extends Module {
             "Останавливать бег при получении урона.", false));
 
     private boolean appliedSprint;
+    private ClientPlayerEntity sprintOwner;
 
     public AutoSprintModule() {
         super("auto_sprint", "Auto Sprint", "Авто-бег",
@@ -68,24 +69,32 @@ public final class AutoSprintModule extends Module {
 
         if (canSprint && !player.isSprinting()) {
             player.setSprinting(true);
+            sprintOwner = player;
             appliedSprint = true;
         } else if (!canSprint && appliedSprint) {
             player.setSprinting(false);
+            sprintOwner = null;
             appliedSprint = false;
         }
     }
 
     @Override
     public void onWorldChange() {
-        appliedSprint = false;
+        releaseOwnedSprint();
     }
 
     @Override
     public void onDisable() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (appliedSprint && client != null && client.player != null) {
-            client.player.setSprinting(false);
+        releaseOwnedSprint();
+    }
+
+    private void releaseOwnedSprint() {
+        // Keep the original player reference: onWorldChange may run after the
+        // client has already switched to a new player/world instance.
+        if (appliedSprint && sprintOwner != null && sprintOwner.isSprinting()) {
+            sprintOwner.setSprinting(false);
         }
+        sprintOwner = null;
         appliedSprint = false;
     }
 }

@@ -11,6 +11,7 @@ import net.minecraft.entity.player.PlayerEntity;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -104,7 +105,16 @@ public final class AntiBotModule extends Module {
             else SUSPICIOUS_SPEED.remove(uuid);
         }
 
-        // Bound long-lived sessions without allocating a temporary set/iterator each tick.
+        // Expire departed entities so reconnects and dimension changes cannot retain stale UUID samples.
+        Iterator<Map.Entry<UUID, Position>> samples = PREVIOUS_POSITIONS.entrySet().iterator();
+        while (samples.hasNext()) {
+            Map.Entry<UUID, Position> sample = samples.next();
+            if (age - sample.getValue().lastSeenAge > 40) {
+                SUSPICIOUS_SPEED.remove(sample.getKey());
+                samples.remove();
+            }
+        }
+        // Keep memory bounded even on servers with unusually large player lists.
         if (PREVIOUS_POSITIONS.size() > 2048) clearSamples();
     }
 
@@ -136,7 +146,9 @@ public final class AntiBotModule extends Module {
             var handler = client.getNetworkHandler();
             entry = handler == null ? null : handler.getPlayerListEntry(uuid);
         }
-        if (checkTab && entry == null) return true;
+        // Offline-mode UUIDs are name-based (version 3); their tab entries may be
+        // absent or delayed even for legitimate players. Do not classify them by tab absence alone.
+        if (checkTab && entry == null && uuid.version() != 3) return true;
         if (entry != null && entry.getProfile().getId() != null
                 && !uuid.equals(entry.getProfile().getId())) return true;
         if (checkPing && entry != null

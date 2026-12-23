@@ -1,5 +1,7 @@
 package com.necrozd.client.modules.combat;
 
+import com.necrozd.client.modules.combat.NoFriendDamageModule;
+
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
@@ -433,12 +435,14 @@ public final class KillAuraModule extends Module {
             if (living instanceof ArmorStandEntity) continue;
             if (!living.isAlive()) continue;
             if (living instanceof PlayerEntity playerEntity) {
-                if (!players.get() || (living.isInvisible() && !invisibles.get())) continue;
+                if (!players.get() || (living.isInvisible() && !invisibles.get())
+                        || NoFriendDamageModule.isProtected(living)) continue;
                 if (!naked.get() && playerEntity.getArmor() <= 0) continue;
                 String name = living.getName().getString();
                 if (ignoreFriends.get() && (SocialManager.isFriend(name) || SocialManager.isStaff(name))) continue;
                 if (antiBot.get() && (AntiBotModule.isBot(living)
-                        || client.getNetworkHandler().getPlayerListEntry(playerEntity.getUuid()) == null)) continue;
+                        || (playerEntity.getUuid().version() != 3
+                        && client.getNetworkHandler().getPlayerListEntry(playerEntity.getUuid()) == null))) continue;
             } else if (living instanceof HostileEntity) {
                 if (!monsters.get()) continue;
             } else if (living instanceof net.minecraft.entity.passive.AnimalEntity) {

@@ -1,7 +1,7 @@
 package com.necrozd.client.core;
 
+import com.necrozd.client.command.Commands;
 import com.necrozd.client.modules.render.EspRenderer;
-
 import com.necrozd.client.modules.misc.PanicModule;
 
 /**
@@ -15,6 +15,12 @@ public final class ClientBootstrap {
     /** Registers built-in world render layers in deterministic order. */
     public static void registerRenderLayers() {
         EspRenderer.registerLayers();
+        EspRenderer.register();
+    }
+
+    /** Registers the complete built-in command set through the typed command registry. */
+    public static void registerCommands() {
+        Commands.registerAll();
     }
 
     public static void registerModules(ModuleManager modules) {

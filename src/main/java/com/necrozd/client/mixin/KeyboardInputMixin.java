@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Temporarily feeds movement keys to vanilla input while a supported GUI is open. */
 @Mixin(KeyboardInput.class)
@@ -33,6 +34,14 @@ public abstract class KeyboardInputMixin {
     @Unique private boolean necrozd$jump;
     @Unique private boolean necrozd$sneak;
     @Unique private boolean necrozd$sprint;
+
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+    private void necrozd$isolateFreecamInput(CallbackInfo ci) {
+        if (!FreecamModule.isActive()) return;
+        necrozd$restoreKeys = false;
+        necrozd$freezeMovementInput();
+        ci.cancel();
+    }
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void necrozd$enableGuiMovement(CallbackInfo ci) {

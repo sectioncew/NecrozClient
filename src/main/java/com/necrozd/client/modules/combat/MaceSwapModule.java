@@ -4,6 +4,7 @@ import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
 
@@ -13,6 +14,7 @@ public final class MaceSwapModule extends Module {
             "Restore the previously selected hotbar slot.", "Вернуть предыдущий слот хотбара.", true));
     private int originalSlot = -1;
     private int maceSlot = -1;
+    private ClientPlayerEntity slotOwner;
 
     public MaceSwapModule() {
         super("mace_swap", "MaceSwap", "MaceSwap", "Selects a mace for falling attacks.", "Выбирает булаву для удара при падении.", ModuleCategory.COMBAT, false);
@@ -24,7 +26,7 @@ public final class MaceSwapModule extends Module {
         if (fallingAttack) {
             if (maceSlot < 0) maceSlot = findMace(client);
             if (maceSlot >= 0) {
-                if (originalSlot < 0) originalSlot = client.player.getInventory().selectedSlot;
+                if (originalSlot < 0) { originalSlot = client.player.getInventory().selectedSlot; slotOwner = client.player; }
                 select(client, maceSlot);
             }
         } else if (originalSlot >= 0) {
@@ -43,7 +45,20 @@ public final class MaceSwapModule extends Module {
         client.getNetworkHandler().sendPacket(new UpdateSelectedSlotC2SPacket(slot));
         client.player.getInventory().selectedSlot = slot;
     }
-    private void reset() { originalSlot = -1; maceSlot = -1; }
+    private void reset() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientPlayerEntity owner = slotOwner;
+        if (restore.get() && owner != null && originalSlot >= 0) {
+            if (client != null && client.player == owner && client.getNetworkHandler() != null) {
+                select(client, originalSlot);
+            } else {
+                owner.getInventory().selectedSlot = originalSlot;
+            }
+        }
+        originalSlot = -1;
+        maceSlot = -1;
+        slotOwner = null;
+    }
     @Override public void onDisable() { reset(); }
     @Override public void onWorldChange() { reset(); }
 }

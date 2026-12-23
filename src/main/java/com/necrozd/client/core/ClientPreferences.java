@@ -322,7 +322,9 @@ public final class ClientPreferences {
                             else if (el.getAsJsonPrimitive().isNumber()) data.put(key, el.getAsDouble());
                             else if (el.getAsJsonPrimitive().isString()) data.put(key, el.getAsString());
                         }
-                    } catch (RuntimeException ignored) { }
+                    } catch (RuntimeException exception) {
+                        LOGGER.debug("Ignoring invalid UI preference value for '{}'.", key, exception);
+                    }
                 }
             }
 
@@ -365,13 +367,17 @@ public final class ClientPreferences {
                     try {
                         double sv = scales.get(id).getAsDouble();
                         if (Double.isFinite(sv)) hudScales.put(id, Math.max(0.60, Math.min(1.80, sv)));
-                    } catch (RuntimeException ignored) { }
+                    } catch (RuntimeException exception) {
+                        LOGGER.debug("Ignoring invalid HUD scale for '{}'.", id, exception);
+                    }
                 }
             }
             int hudLayoutVersion = 0;
             try {
                 if (json.has("hudLayoutVersion")) hudLayoutVersion = json.get("hudLayoutVersion").getAsInt();
-            } catch (RuntimeException ignored) { }
+            } catch (RuntimeException exception) {
+                LOGGER.debug("Ignoring invalid HUD layout version.", exception);
+            }
             if (json.has("hud") && json.get("hud").isJsonObject()) {
                 JsonObject hud = json.getAsJsonObject("hud");
                 for (String id : hud.keySet()) {
@@ -383,7 +389,9 @@ public final class ClientPreferences {
                         if (Double.isFinite(x) && Double.isFinite(y)) {
                             hudPositions.put(id, new HudPosition(Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))));
                         }
-                    } catch (RuntimeException ignored) { }
+                    } catch (RuntimeException exception) {
+                        LOGGER.debug("Ignoring invalid HUD position for '{}'.", id, exception);
+                    }
                 }
             }
             if (hudLayoutVersion < HUD_LAYOUT_VERSION) {

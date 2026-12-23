@@ -4,8 +4,10 @@ import com.necrozd.client.NecrozDLCClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
+import com.necrozd.client.event.ClientEventBus;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public abstract class Module implements Tickable, Renderable, Lifecycle, SettingContainer, HudElement {
 
@@ -91,7 +93,8 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
                     value ? "reverted" : "forced disabled", e);
         }
         // A reverted lifecycle callback is not a state change: do not persist it.
-        if (!value) {
+        if (!enabled) {
+            // Also clean up subscriptions if onEnable failed after registering listeners.
             NecrozDLCClient.EVENTS.unsubscribeOwner(this);
         }
         if (enabled != previous) {
@@ -106,6 +109,12 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
 
     public final synchronized void toggle() {
         setEnabled(!enabled);
+    }
+
+    /** Subscribes this module to the typed tick bus; the owner token is removed on disable. */
+    protected final ClientEventBus.Subscription subscribeClientTick(
+            int priority, Consumer<ClientEventBus.ClientTick> listener) {
+        return NecrozDLCClient.EVENTS.subscribeClientTick(this, priority, listener);
     }
 
     @Override
