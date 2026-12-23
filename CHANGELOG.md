@@ -1,66 +1,73 @@
 # Changelog
 
-## Stage 8B — Recon and quality of life
-- Added Storage ESP for loaded storage block entities and configured blocks, with 16–96 block range and Anti-Fake filtering.
+## Release line — Minecraft 1.21.4
+
+This file records the implemented repository milestones. The current source of truth for registered features is `ClientBootstrap.registerModules()`; the current command source of truth is `Commands.registerAll()` and `SearchCommand`.
+
+### Stage 11 — release audit and documentation
+- Audited historical branches and pull requests against the release baseline.
+- Consolidated the module inventory and documented the current architecture and release toolchain.
+
+### Stage 10 — combat core
+- Consolidated combat targeting and attack scheduling in the single registered `KillAura` module.
+- Added configurable CPS/delay scheduling, 1.9+ cooldown-aware timing, target validation, shield handling and sprint reset.
+- Added vanilla mouse-sensitivity GCD quantization and Strict MoveFix in `RotationManager`.
+- Legacy combat identifiers are compatibility aliases only; they do not represent separately registered modules.
+
+### Stage 9 — client reliability and quality of life
+- Hardened Panic lifecycle and reset behavior.
+- Added ItemScroller inventory interaction controls and Criticals modes.
+- Preserved the existing ClickGUI, HUD, HUD Editor and configuration workflows.
+
+### Stage 8B — reconnaissance and quality of life
+- Added StorageESP for loaded storage block entities and configured blocks, with range and Anti-Fake filtering.
 - Added `.search add/remove/list/clear/reset`, Tab completion and atomic JSON persistence in `gameDir/necrozd/data/search_blocks.json`.
-- Added trajectory prediction and impact markers for active projectile entities, with configurable Wind Charge radius.
-- Added Auto Reconnect countdown controls and exclusions for ban / invalid nickname disconnects.
+- Added projectile trajectory prediction and impact markers.
+- Added AutoReconnect countdown controls and exclusions for ban / invalid nickname disconnects.
 
+### Stage 8A — special items
+- Added Bundle special-item handling and WindMaceCombo.
+- Expanded ServerItems automation with configurable item actions and safety pacing.
 
-## Stage 8 — ServerItems mode controls (foundation increment)
-
+### Stage 8 — ServerItems mode controls
 - Added Normal / Smart / Maximum mode selection to ServerItems.
-- Added per-item automation toggles and configurable HP, enemy-distance and cooldown settings for all seven special-item actions.
+- Added per-item automation toggles and configurable health, enemy-distance and cooldown settings.
 - Added `.itembind mode <normal|smart|maximum>` and `.itembind auto <item> <on|off>`, including Tab completion and help text.
-- Preserved InventoryActionGuard pacing for manual actions. Smart mode currently retains the opt-in invisible-player Explicit Dust trigger.
-- Added the Bundle Extract preference, but bundle-content extraction, WindMaceCombo, Trajectories, StorageESP/.search and AutoReconnect remain outstanding and are not represented as implemented.
+- Preserved InventoryActionGuard pacing for manual actions.
 
-
-
-## Stage 7.1B — Unified combat center and runtime cleanup
-
-- Consolidated NeuroAura, AimAssist and TriggerBot registration into the single kill_aura Combat module with Neural / Smooth / Snap / TriggerOnly rotation profiles and grouped rotation, combat and target controls.
-- Added Legit / Fast / Rage / Off sprint-reset modes and mapped Funtime, SpookyTime, HolyWorld, Legit, PvP, Blatant and Default presets to their configured sprint-reset behavior.
+### Stage 7.1B — unified combat center and runtime cleanup
+- Consolidated the former combat feature identifiers into the single `KillAura` module with Neural / Smooth / Snap / TriggerOnly rotation profiles and grouped rotation, combat and target controls.
+- Added Legit / Fast / Rage / Off sprint-reset modes and updated server presets.
 - Added mouse-sensitivity GCD quantization to packet rotation deltas in RotationManager.
-- Preserved legacy combat IDs for JSON profile loading, module lookup and .bind; TargetTracker now exposes one shared combat target.
+- Preserved legacy profile identifiers as compatibility aliases and exposed one shared combat target.
 - Hid FlagDetector from ClickGUI while retaining its internal correction/pause service and Panic reset lifecycle.
-- Updated the project feature summary and retained the existing UI, HUD, storage and multiplayer-first foundations.
 
-This changelog summarizes the repository milestones. It is a feature-level overview rather than an exhaustive list of every commit.
-
-## Stage 5 — Combat and network synchronization
-
+### Stage 5 — combat and network synchronization
 - Added invisible-player awareness to target tracking, combat targeting, tracers and TargetHUD.
 - Added TargetHUD support for server-published below-name Scoreboard HP, with a safe fallback to entity health.
-- Added silent-rotation movement correction with Silent, Focused and Off modes (360° Movement Fix).
+- Added silent-rotation movement correction with Silent, Focused and Off modes.
 - Paced inventory interactions and synchronized them through the client interaction manager.
-- Added the adaptive `NeuralCombatEngine` for NeuroAura, with bounded in-memory adaptation and explicit profile load/save/reset/status commands.
-- Added the `.neural` dot command.
+- Added the adaptive NeuralCombatEngine profile used by KillAura and the `.neural` management command.
 
-## Stage 4 — Client workflow and dot commands
-
-- Expanded the dot-command system for configuration, friends, staff, spectator utilities, macros, key bindings, GPS/waypoints and help.
+### Stage 4 — client workflow and dot commands
+- Expanded dot commands for configuration, friends, staff, spectator utilities, macros, key bindings, GPS/waypoints and help.
 - Added command discovery and Tab-based completion.
-- Connected command workflows to the client-side managers and persistent client storage.
+- Connected command workflows to client-side managers and persistent client storage.
 
-## Stage 3 — Rendering and runtime performance
-
-- Improved render-path efficiency with reusable/ring-buffered rendering data.
+### Stage 3 — rendering and runtime performance
+- Improved render-path efficiency with reusable and ring-buffered rendering data.
 - Reduced transient allocations in frequently rendered HUD and visual components.
 - Kept tick/render work RAM-first and moved persistence out of hot paths.
 
-## Stage 2 — Client foundation and interface
-
-- Consolidated the client architecture, module registration and configuration lifecycle.
+### Stage 2 — client foundation and interface
+- Consolidated client architecture, module registration and configuration lifecycle.
 - Expanded the ClickGUI and HUD presentation, including Bento / Crimson Spider Lily styling.
-- Added the HUD Editor workflow with drag, resize, grid/magnetic snapping and persistent normalized layouts.
-- Added the client storage foundation under `gameDir/necrozd/`.
+- Added HUD Editor workflows with drag, resize, grid/magnetic snapping and persistent normalized layouts.
+- Added client storage under `gameDir/necrozd/`.
 
-## Stage 1 — Initial client structure
-
+### Stage 1 — initial client structure
 - Established the Fabric client project for Minecraft 1.21.4 and Java 21.
-- Introduced the modular feature architecture, settings, event handling and initial HUD/UI components.
-- Added the baseline build and configuration structure.
+- Introduced modular features, settings, event handling and initial HUD/UI components.
 
 ## Earlier version notes
 
