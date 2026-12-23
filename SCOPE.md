@@ -8,13 +8,14 @@ The repository contains the complete client implementation and is maintained as 
 
 ## Maintained areas
 
-- Modular client features, settings, lifecycle and configuration management.
+- 62 built-in modules registered by `ClientBootstrap.registerModules()`, grouped into HUD, Combat, Movement, Player, Render and Misc.
+- Combat is consolidated in the registered `KillAura` module; historical combat IDs are compatibility aliases, not separate modules.
+- Dot commands are registered by `Commands.registerAll()`, with block search provided by `SearchCommand`. See `docs/MODULES_OVERVIEW.md` for the maintained inventory.
 - Bento / Crimson Spider Lily ClickGUI and HUD Editor, including layout alignment, snapping and persistence.
 - RAM-first ClientStorage rooted at `gameDir/necrozd/`, with safe and atomic persistence.
 - Panic activation and cleanup paths (F12, `.panic`, `.unload`).
-- Dot-command workflows and Tab completion.
 - HUD and target tracking, including invisible-player presentation and server-published Scoreboard HP.
-- Rotation/movement synchronization, inventory packet pacing and the adaptive NeuroAura combat controller.
+- Rotation/movement synchronization, inventory packet pacing and the adaptive combat profile used by KillAura.
 - Rendering performance and allocation discipline in tick/render hot paths.
 
 ## Engineering constraints
@@ -29,11 +30,16 @@ The repository contains the complete client implementation and is maintained as 
 ## Build baseline
 
 - Minecraft 1.21.4
-- Fabric Loader and Fabric API
+- Fabric Loader 0.20.1
+- Fabric API 0.119.4+1.21.4
 - Java 21
-- Gradle 8.12
-- Fabric Loom 1.10.1
+- Gradle Wrapper 8.14.9
+- Fabric Loom 1.12.7
 - Mod ID `necrozd`
 - Package `com.necrozd.client`
 
-Build verification is performed by `.github/workflows/build.yml`.
+Build verification is performed by `.github/workflows/build.yml` using:
+
+```bash
+./gradlew --no-daemon --stacktrace clean build releaseArtifact
+```
