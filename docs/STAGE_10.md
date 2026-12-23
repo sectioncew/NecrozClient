@@ -2,11 +2,10 @@
 
 ## Scope and module ownership
 
-Stage 10 consolidates combat automation in the existing `KillAuraModule`. The
-`ModuleManager` intentionally aliases legacy IDs `neuro_aura`, `aim_assist`,
-and `trigger_bot` to `kill_aura`; there are no separate TriggerBot or AimAssist
-classes registered in this project. Empty duplicate modules are deliberately
-not introduced.
+Stage 10 consolidates combat behavior in the single registered `KillAuraModule`.
+The module registry maintains compatibility aliases for historical combat
+identifiers, all resolving to `kill_aura`. There are no separately registered
+modules for the former combat feature names.
 
 ## KillAura settings
 
