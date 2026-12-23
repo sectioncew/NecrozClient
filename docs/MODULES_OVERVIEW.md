@@ -1,0 +1,128 @@
+# NecrozClient — справочник модулей и команд
+
+Источник истины: `ClientBootstrap.registerModules()`, `Commands.registerAll()` и `SearchCommand`. Проверено на ветке `release/final-consolidation`.
+
+## Модули
+
+Всего **62 регистрации Module**.
+
+### HUD — 6
+
+- HudModule
+- CoordinatesModule
+- ArrayListModule
+- TargetHudModule
+- KeystrokesModule
+- PotionHudModule
+
+### Combat — 8
+
+- NoFriendDamageModule
+- AntiBotModule
+- HitBoxesModule
+- KillAuraModule
+- WindMaceComboModule
+- MaceSwapModule
+- CriticalsModule
+- TargetStrafeModule
+
+### Movement — 12
+
+- AutoSprintModule
+- SafeWalkModule
+- ElytraBoostModule
+- GuiMoveModule
+- AutoJumpModule
+- NoJumpDelayModule
+- AirStuckModule
+- SpeedModule
+- FlyModule
+- VelocityModule
+- NoPushModule
+- NoSlowModule
+
+### Player — 13
+
+- FovChangerModule
+- AutoTotemModule
+- AutoPotionModule
+- AutoArmorModule
+- AutoToolModule
+- ChestStealerModule
+- AutoExpModule
+- ItemScrollerModule
+- FastPlaceModule
+- MiddleClickPearlModule
+- MiddleClickFriendModule
+- ServerItemsModule
+- FreecamModule
+
+### Render — 16
+
+- FullbrightModule
+- NoHurtCamModule
+- NoRenderModule
+- EspModule
+- TargetEspModule
+- JumpCirclesModule
+- ItemPhysicsModule
+- ViewModelModule
+- WallhackModule
+- StorageEspModule
+- TrajectoriesModule
+- TracersModule
+- TrailsModule
+- ChinaHatModule
+- ParticlesModule
+- BlockOverlayModule
+
+### Misc — 7
+
+- OptimizationModule
+- DisablerModule
+- PacketLoggerModule
+- FlagDetectorModule
+- AutoReconnectModule
+- MemoryOnlyModule
+- PanicModule
+
+Historical combat identifiers are compatibility aliases to the single `KillAuraModule`; they are not separate module registrations.
+
+## Dot-команды
+
+Командный префикс — точка. Зарегистрированные команды (18):
+
+- `.panic`, `.unload` — включить Panic.
+- `.cfg` / `.config` — профили: save, load, delete, list, info, preset, dir, reset.
+- `.search` — add, remove, list, clear, reset.
+- `.help` — список команд или справка по выбранной команде.
+- `.toggle` — переключить модуль.
+- `.friend` — add, remove, list, clear.
+- `.staff` — add, remove, list, clear.
+- `.verify` — статус проверки подлинности сборки.
+- `.lang` — ru, en, next.
+- `.theme` — выбрать тему, next, list.
+- `.hudscale` — масштаб HUD-виджета.
+- `.spec` — наблюдение за загруженным игроком, off.
+- `.gps` — add, remove, set, off, list.
+- `.macros` — add, remove, list, clear.
+- `.bind` — назначение, просмотр и очистка биндов.
+- `.itembind` — режимы ServerItems, автоматизация и бинды предметов.
+- `.set` — изменить настройку модуля.
+- `.neural` — status, load, save, reset для адаптивного профиля KillAura.
+
+## Горячие клавиши
+
+- **Right Shift** — ClickGUI.
+- **F12** — Panic; клавиша восстановления настраивается в Panic.
+- HUD Editor открывается из ClickGUI.
+
+## Build baseline
+
+Minecraft 1.21.4, Fabric Loader 0.20.1, Fabric API 0.119.4+1.21.4, JDK 21, Gradle Wrapper 8.14.9, Fabric Loom 1.12.7.
+
+```bash
+./gradlew --no-daemon --stacktrace clean build releaseArtifact
+```
+
+GitHub Actions workflow **Build and verify** builds and validates the remapped production JAR.
