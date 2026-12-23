@@ -93,7 +93,8 @@ public abstract class Module implements Tickable, Renderable, Lifecycle, Setting
                     value ? "reverted" : "forced disabled", e);
         }
         // A reverted lifecycle callback is not a state change: do not persist it.
-        if (!value) {
+        if (!enabled) {
+            // Also clean up subscriptions if onEnable failed after registering listeners.
             NecrozDLCClient.EVENTS.unsubscribeOwner(this);
         }
         if (enabled != previous) {
