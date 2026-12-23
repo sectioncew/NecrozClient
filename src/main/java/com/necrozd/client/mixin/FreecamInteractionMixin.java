@@ -2,6 +2,7 @@ package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.player.FreecamModule;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.ActionResult;
@@ -35,7 +36,7 @@ public abstract class FreecamInteractionMixin {
     }
 
     @Inject(method = "interactBlock", at = @At("HEAD"), cancellable = true)
-    private void necrozd$blockFreecamBlockInteract(PlayerEntity player, Hand hand, BlockHitResult hit,
+    private void necrozd$blockFreecamBlockInteract(ClientPlayerEntity player, Hand hand, BlockHitResult hit,
                                                     CallbackInfoReturnable<ActionResult> cir) {
         if (FreecamModule.isActive()) cir.setReturnValue(ActionResult.PASS);
     }
