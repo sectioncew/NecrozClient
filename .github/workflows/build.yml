@@ -42,7 +42,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
       - name: Build remapped mod JAR
-        run: ./gradlew --no-daemon --stacktrace clean build releaseArtifact
+        run: ./gradlew --no-daemon --no-build-cache --stacktrace clean build releaseArtifact
       - name: Upload the single remapped production JAR
         uses: actions/upload-artifact@v7.0.2
         with:
