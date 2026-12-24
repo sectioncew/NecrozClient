@@ -4,7 +4,7 @@
 
 ## Модули
 
-Всего **63 регистрации Module**.
+Всего **66 регистраций Module**.
 
 ### HUD — 6
 
@@ -28,7 +28,10 @@
 - CriticalsModule
 - TargetStrafeModule
 
-### Movement — 12
+### Movement — 14
+
+- ScaffoldModule
+- ElytraTargetModule
 
 - AutoSprintModule
 - SafeWalkModule
@@ -59,7 +62,9 @@
 - ServerItemsModule
 - FreecamModule
 
-### Render — 16
+### Render — 17
+
+- CosmeticsModule
 
 - FullbrightModule
 - NoHurtCamModule
@@ -110,7 +115,7 @@
 - `.bind` — назначение, просмотр и очистка биндов.
 - `.itembind` — режимы ServerItems, автоматизация и бинды предметов.
 - `.set` — изменить настройку модуля.
-- `.neural` — status, load, save, reset для адаптивного профиля KillAura.
+- `.neuro` (`.neural`) — create, train, list, info, delete, active для RAM-профилей нейроротации KillAura.
 
 ## Горячие клавиши
 
