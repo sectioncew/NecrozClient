@@ -38,6 +38,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.combat.HitBoxesModule());
         modules.register(new com.necrozd.client.modules.combat.KillAuraModule());
         modules.register(new com.necrozd.client.modules.combat.AimAssistModule());
+        modules.register(new com.necrozd.client.modules.combat.TriggerBotModule());
         modules.register(new com.necrozd.client.modules.combat.WindMaceComboModule());
         modules.register(new com.necrozd.client.modules.combat.MaceSwapModule());
         modules.register(new com.necrozd.client.modules.combat.CriticalsModule());
