@@ -49,7 +49,7 @@ public final class TriggerBotModule extends Module {
                     && client.getNetworkHandler().getPlayerListEntry(player.getUuid()) == null) return;
         }
         if (client.player.getAttackCooldownProgress(0.5F) < 0.92F) return;
-        if (onlyCriticals.get() && (!client.player.isFalling()
+        if (onlyCriticals.get() && (client.player.isOnGround()
                 || client.player.fallDistance <= 0.08F || client.player.isTouchingWater()
                 || client.player.isInLava() || client.player.isClimbing()
                 || client.player.hasVehicle() || client.player.isGliding())) return;
