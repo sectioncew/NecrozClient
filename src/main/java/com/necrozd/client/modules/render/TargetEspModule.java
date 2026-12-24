@@ -78,6 +78,7 @@ public final class TargetEspModule extends Module {
 
         Vec3d cam = camera.getPos();
         Box box = target.getBoundingBox();
+        if (!WorldRenderUtil.isVisible(box)) return;
         double offsetX = MathHelper.lerp(tickDelta, target.lastRenderX, target.getX()) - target.getX();
         double offsetY = MathHelper.lerp(tickDelta, target.lastRenderY, target.getY()) - target.getY();
         double offsetZ = MathHelper.lerp(tickDelta, target.lastRenderZ, target.getZ()) - target.getZ();
