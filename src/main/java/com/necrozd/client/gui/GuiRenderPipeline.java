@@ -157,7 +157,9 @@ public final class GuiRenderPipeline {
         if (ctx == null || w <= 0 || h <= 0) return;
         if ((w >= 360 || h >= 300)
                 && RoundedShader.drawFourCorner(ctx, x, y, w, h, r, topLeft, topRight, bottomLeft, bottomRight)) return;
-        com.necrozd.client.util.RenderUtil.roundedRectGradient(ctx, x, y, w, h, r, topLeft, bottomLeft);
+        int fallbackTop = Easing.mixColor(topLeft, topRight, 0.5F);
+        int fallbackBottom = Easing.mixColor(bottomLeft, bottomRight, 0.5F);
+        com.necrozd.client.util.RenderUtil.roundedRectGradient(ctx, x, y, w, h, r, fallbackTop, fallbackBottom);
     }
 
     public static void hairline(DrawContext ctx, int x, int y, int w, int from, int to) {
@@ -185,9 +187,9 @@ public final class GuiRenderPipeline {
         int a = Math.min(255, Math.max(0, opacityPercent));
         int top = (a << 24) | (ROW_BG & 0x00FFFFFF);
         int bot = ((int) (a * 0.75f) << 24) | (Easing.mixColor(ROW_BG, 0x000000, 0.4f) & 0x00FFFFFF);
-        com.necrozd.client.util.RenderUtil.roundedRectGradient(ctx, x, y, w, h, r, top, bot);
+        roundGradient(ctx, x, y, w, h, r, top, bot);
         int border = (Math.min(255, a + 20) << 24) | (TRACK & 0x00FFFFFF);
-        com.necrozd.client.util.RenderUtil.roundedOutline(ctx, x, y, w, h, r, 1, border);
+        roundBorder(ctx, x, y, w, h, r, border);
 
         // Thin inner highlight and a neon hairline: this is what separates glass from a flat box.
         if (h > 6 && w > 8) {
