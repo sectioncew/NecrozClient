@@ -30,6 +30,7 @@ public final class KawaseBlur {
     private static int[] framebuffers = new int[2];
     private static int[] textures = new int[2];
     private static int targetWidth, targetHeight, sourceWidth, sourceHeight;
+    private static int failedTargetWidth, failedTargetHeight;
     private static int program, vao, vbo, textureUniform, texelUniform, offsetUniform;
     private static boolean attempted, available, targetsFailed;
 
@@ -123,13 +124,14 @@ public final class KawaseBlur {
             h = Math.max(1, height / scale);
         }
         if (w == targetWidth && h == targetHeight && framebuffers[0] != 0) return true;
-        if (w == targetWidth && h == targetHeight && targetsFailed) return false;
+        if (targetsFailed && w == failedTargetWidth && h == failedTargetHeight) return false;
         int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         deleteTargets();
         targetsFailed = false;
+        failedTargetWidth = failedTargetHeight = 0;
         targetWidth = w;
         targetHeight = h;
         try {
@@ -156,6 +158,8 @@ public final class KawaseBlur {
         } catch (RuntimeException | LinkageError error) {
             deleteTargets();
             targetsFailed = true;
+            failedTargetWidth = w;
+            failedTargetHeight = h;
             NecrozDLCClient.LOGGER.warn("Unable to allocate low-resolution blur targets", error);
             return false;
         } finally {
@@ -259,6 +263,7 @@ public final class KawaseBlur {
         available = false;
         attempted = false;
         targetsFailed = false;
+        failedTargetWidth = failedTargetHeight = 0;
     }
 
     private static final class GL12Compat {
