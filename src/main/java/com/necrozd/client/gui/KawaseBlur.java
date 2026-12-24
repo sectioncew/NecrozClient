@@ -8,6 +8,7 @@ import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
@@ -44,7 +45,6 @@ public final class KawaseBlur {
 
         int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int previousViewportX = GL11.glGetInteger(GL11.GL_VIEWPORT);
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArray = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
@@ -102,7 +102,7 @@ public final class KawaseBlur {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArray);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
             GL13.glActiveTexture(previousActive);
-            GL11.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+            GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
             GL11.glDepthMask(depthMask);
             setEnabled(GL11.GL_BLEND, blend);
             setEnabled(GL11.GL_DEPTH_TEST, depth);
@@ -156,12 +156,15 @@ public final class KawaseBlur {
         if (available) return true;
         if (attempted) return false;
         attempted = true;
+        int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         try {
             int vs = compile(GL20.GL_VERTEX_SHADER, readShader("kawase.vsh"));
             int fs = compile(GL20.GL_FRAGMENT_SHADER, readShader("kawase.fsh"));
             program = GL20.glCreateProgram();
             GL20.glAttachShader(program, vs);
             GL20.glAttachShader(program, fs);
+            GL20.glBindAttribLocation(program, 0, "Position");
             GL20.glLinkProgram(program);
             GL20.glDeleteShader(vs);
             GL20.glDeleteShader(fs);
@@ -180,7 +183,6 @@ public final class KawaseBlur {
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, QUAD_BUFFER, GL15.GL_STATIC_DRAW);
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, 2 * Float.BYTES, 0L);
-            GL30.glBindVertexArray(0);
             available = true;
             return true;
         } catch (Exception | LinkageError error) {
@@ -188,6 +190,9 @@ public final class KawaseBlur {
             attempted = true;
             NecrozDLCClient.LOGGER.warn("Unable to initialize Kawase shader", error);
             return false;
+        } finally {
+            GL30.glBindVertexArray(previousVao);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         }
     }
 
