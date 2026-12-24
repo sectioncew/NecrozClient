@@ -76,5 +76,5 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   out.vertex(e,(float)dx,(float)dy,(float)dz).color(red,green,blue,alpha);
  }
 
- public static void clearCache(){count=0;age=0;listRevision=-1;scanCursor=0;scanDiameter=0;scanning=false;scanRange=-1;scanCenterChunkX=Integer.MIN_VALUE;scanCenterChunkZ=Integer.MIN_VALUE;}
+ public static void clearCache(){for(int i=0;i<count;i++)BOUNDS[i]=null;count=0;age=0;listRevision=-1;scanCursor=0;scanDiameter=0;scanning=false;scanRange=-1;scanCenterChunkX=Integer.MIN_VALUE;scanCenterChunkZ=Integer.MIN_VALUE;}
 }
