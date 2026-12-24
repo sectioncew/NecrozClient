@@ -366,6 +366,8 @@ public final class ClickGuiScreen extends Screen {
                 ClickGuiScreen.alpha(MUTED, alpha * 0.95F));
 
         KeySetting key = module.keybindSetting();
+        state.bindSpring.setTarget(binding && bindModule == module ? 1.0F : 0.0F);
+        float bindProgress = state.bindSpring.update(dt);
         String bind = binding && bindModule == module ? "PRESS KEY" :
                 key == null || key.isNone() ? "NONE" : key.getKeyName();
         int bindW = Math.min(72, GuiRenderPipeline.width(bind) + 12);
@@ -374,9 +376,9 @@ public final class ClickGuiScreen extends Screen {
         state.bindW = bindW;
         state.bindH = 15;
         GuiRenderPipeline.roundRect(ctx, state.bindX, state.bindY, bindW, 15, 5,
-                ClickGuiScreen.alpha(binding && bindModule == module ? 0x553F1020 : 0xFF20232D, alpha));
+                ClickGuiScreen.alpha(Easing.mixColor(0xFF20232D, 0xFF3F1020, bindProgress), alpha));
         GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(bind, bindW - 8), state.bindX + 6, state.bindY + 4,
-                ClickGuiScreen.alpha(binding && bindModule == module ? ACCENT_BRIGHT : MUTED, alpha));
+                ClickGuiScreen.alpha(Easing.mixColor(MUTED, ACCENT_BRIGHT, bindProgress), alpha));
 
         state.toggleW = 29;
         state.toggleH = 16;
@@ -487,7 +489,7 @@ public final class ClickGuiScreen extends Screen {
             GuiRenderPipeline.roundRect(ctx, chipX, rowY, chipW, 14, 6,
                     ClickGuiScreen.alpha(Easing.mixColor(0xFF242832, ACCENT, selectedWeight), alpha));
             GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(value, chipW - 8), chipX + 6, rowY + 4,
-                    ClickGuiScreen.alpha(selected ? TEXT : MUTED, alpha));
+                    ClickGuiScreen.alpha(Easing.mixColor(MUTED, TEXT, selectedWeight), alpha));
             chipX += chipW + 4;
             modeIndex++;
         }
