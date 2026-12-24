@@ -49,8 +49,11 @@ public final class AimAssistModule extends Module {
             RotationManager.clearTarget();
             return;
         }
-        if (clickOnly.get() && !client.options.attackKey.isPressed()) return;
-        if (onlyWeapon.get() && !isWeapon(client)) return;
+        if ((clickOnly.get() && !client.options.attackKey.isPressed())
+                || (onlyWeapon.get() && !isWeapon(client))) {
+            RotationManager.clearTarget();
+            return;
+        }
 
         LivingEntity target = findTarget(client);
         if (target == null) {
@@ -81,8 +84,13 @@ public final class AimAssistModule extends Module {
         for (Entity entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity living) || living == client.player
                     || !living.isAlive() || living.isInvisible()) continue;
-            if (living instanceof PlayerEntity player
-                    && SocialManager.isFriend(player.getGameProfile().getName())) continue;
+            if (living instanceof PlayerEntity player) {
+                String name = player.getGameProfile().getName();
+                if (SocialManager.isFriend(name) || SocialManager.isStaff(name)
+                        || AntiBotModule.isBot(player)) continue;
+                if (client.getNetworkHandler() != null
+                        && client.getNetworkHandler().getPlayerListEntry(player.getUuid()) == null) continue;
+            }
             double distance = living.squaredDistanceTo(client.player);
             if (distance > bestDistance) continue;
             Vec3d direction = living.getBoundingBox().getCenter().subtract(client.player.getEyePos()).normalize();
