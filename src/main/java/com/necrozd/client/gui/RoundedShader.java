@@ -1,6 +1,7 @@
 package com.necrozd.client.gui;
 
 import com.necrozd.client.NecrozDLCClient;
+import com.necrozd.client.modules.misc.PanicModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.opengl.GL14;
@@ -37,7 +38,7 @@ public final class RoundedShader {
 
     public static boolean draw(DrawContext context, int x, int y, int width, int height,
                                int radius, int fill, int outline, int borderWidth) {
-        if (width <= 0 || height <= 0 || !ensureInitialized()) return false;
+        if (PanicModule.isPanicking() || width <= 0 || height <= 0 || !ensureInitialized()) return false;
         context.draw();
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
