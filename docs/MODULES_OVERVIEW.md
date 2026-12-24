@@ -1,6 +1,6 @@
 # NecrozClient — справочник модулей и команд
 
-Источник истины: `ClientBootstrap.registerModules()`, `Commands.registerAll()` и `SearchCommand`. Проверено на ветке `release/final-consolidation`.
+Источник истины: `ClientBootstrap.registerModules()`, `Commands.registerAll()` и `SearchCommand`. Обновлено для ветки `feat/modern-1.21-combat-cosmetics`.
 
 ## Модули
 
@@ -15,12 +15,13 @@
 - KeystrokesModule
 - PotionHudModule
 
-### Combat — 8
+### Combat — 9
 
 - NoFriendDamageModule
 - AntiBotModule
 - HitBoxesModule
 - KillAuraModule
+- AimAssistModule
 - WindMaceComboModule
 - MaceSwapModule
 - CriticalsModule
@@ -76,17 +77,16 @@
 - ParticlesModule
 - BlockOverlayModule
 
-### Misc — 7
+### Misc — 6
 
 - OptimizationModule
 - DisablerModule
-- PacketLoggerModule
 - FlagDetectorModule
 - AutoReconnectModule
 - MemoryOnlyModule
 - PanicModule
 
-Historical combat identifiers are compatibility aliases to the single `KillAuraModule`; they are not separate module registrations.
+`AimAssistModule` предназначен для легитной видимой доводки; `Aim Height` находится только в нём. `PacketLoggerModule` снят с публичной регистрации ClickGUI; его RAM-only трассировщик остаётся внутренним диагностическим классом. Исторические combat identifiers остаются совместимыми алиасами `KillAuraModule`.
 
 ## Dot-команды
 
