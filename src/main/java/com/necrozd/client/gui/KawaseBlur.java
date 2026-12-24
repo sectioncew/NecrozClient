@@ -35,7 +35,9 @@ public final class KawaseBlur {
 
     private KawaseBlur() { }
 
-    public static void renderBackdrop() {
+    public static void renderBackdrop(float intensity) {
+        intensity = Math.max(0.0F, Math.min(1.0F, intensity));
+        if (intensity <= 0.01F) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || PanicModule.isPanicking() || client.getFramebuffer() == null) return;
         Framebuffer main = client.getFramebuffer();
@@ -81,7 +83,7 @@ public final class KawaseBlur {
                 int target = 1 - source;
                 GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffers[target]);
                 GL11.glViewport(0, 0, targetWidth, targetHeight);
-                GL20.glUniform1f(offsetUniform, 0.75F + pass * 0.5F);
+                GL20.glUniform1f(offsetUniform, (0.75F + pass * 0.5F) * intensity);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[source]);
                 GL11.glDrawArrays(GL11.GL_TRIANGLE_STRIP, 0, 4);
                 source = target;
