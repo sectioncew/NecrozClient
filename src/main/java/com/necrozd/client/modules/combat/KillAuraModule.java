@@ -80,9 +80,11 @@ public final class KillAuraModule extends Module {
     private final BooleanSetting unpressShield = add(new BooleanSetting(
             "unpress_shield", "Unpress Shield", "Отжатие щита", "Temporarily release your active shield before attacking.",
             "Временно отпускать собственный щит перед атакой.", true));
-    private final BooleanSetting resetSprint = add(new BooleanSetting(
-            "reset_sprint", "Reset Sprint", "Сброс спринта", "Stop sprinting before an attack and restore it afterwards.",
-            "Останавливать спринт перед ударом и восстанавливать после.", true));
+    private final ModeSetting resetSprint = add(new ModeSetting(
+            "reset_sprint", "Sprint Reset", "Сброс спринта",
+            "Choose no reset, a legitimate W-Tap, or an explicit packet reset.",
+            "Выберите отключение, легитный W-Tap или пакетный сброс.",
+            1, "None", "Legit", "Packet"));
     private final ModeSetting rotationMode = add(new ModeSetting(
             "rotation_mode", "Rotation Mode", "Режим ротации", "Silent, visible smooth, snap, or disabled rotation.",
             "Тихая, видимая плавная, резкая или отключённая ротация.", 0, "Silent", "Smooth", "Snap", "None"));
@@ -261,10 +263,8 @@ public final class KillAuraModule extends Module {
         Vec3d eye = MinecraftClient.getInstance().player.getEyePos();
         double x = MathHelper.clamp(eye.x, box.minX, box.maxX);
         double z = MathHelper.clamp(eye.z, box.minZ, box.maxZ);
-        double y = aimPoint.is("Head") ? box.maxY - 0.12D
-                : aimPoint.is("Chest") ? box.minY + box.getLengthY() * 0.68D
-                : MathHelper.clamp(eye.y, box.minY + 0.05D, box.maxY - 0.05D);
-        if (aimPoint.is("Smart")) {
+        double y = MathHelper.clamp(eye.y, box.minY + 0.05D, box.maxY - 0.05D);
+        {
             Vec3d point = new Vec3d(x, y, z);
             if (clientWorldBlocked(eye, point)) {
                 double chestY = box.minY + box.getLengthY() * 0.62D;
@@ -321,10 +321,13 @@ public final class KillAuraModule extends Module {
         }
 
         boolean sprinting = client.player.isSprinting();
-        if (resetSprint.get() && sprinting) {
-            client.player.setSprinting(false);
-            client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
-                    client.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
+        if (!resetSprint.is("None") && sprinting) {
+            if (resetSprint.is("Legit")) {
+                client.player.setSprinting(false);
+            } else {
+                client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
+                        client.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
+            }
         }
         client.interactionManager.attackEntity(client.player, target);
         client.player.swingHand(Hand.MAIN_HAND);
@@ -335,10 +338,12 @@ public final class KillAuraModule extends Module {
             client.player.getInventory().selectedSlot = restore;
             client.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket(restore));
         }
-        if (sprinting && resetSprint.get() && canRestoreSprint(client)) {
+        if (sprinting && !resetSprint.is("None") && canRestoreSprint(client)) {
             client.player.setSprinting(true);
-            client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
-                    client.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
+            if (resetSprint.is("Packet")) {
+                client.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
+                        client.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
+            }
         }
         if (shieldHand != null && client.options.useKey.isPressed()) {
             client.interactionManager.interactItem(client.player, shieldHand);
