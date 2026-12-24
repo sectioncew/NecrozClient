@@ -22,6 +22,7 @@ public final class TrailsModule extends Module {
     private static final double[] Y = new double[CAPACITY];
     private static final double[] Z = new double[CAPACITY];
     private static final long[] TIME = new long[CAPACITY];
+    private static final net.minecraft.util.math.Box[] SEGMENT_BOUNDS = new net.minecraft.util.math.Box[CAPACITY];
     private static int first;
     private static int count;
 
@@ -108,6 +109,15 @@ public final class TrailsModule extends Module {
                 Y[index] = y;
                 Z[index] = z;
                 TIME[index] = now;
+                if (last >= 0) {
+                    double margin = 0.15D;
+                    SEGMENT_BOUNDS[index] = new net.minecraft.util.math.Box(
+                            Math.min(X[last], x) - margin, Math.min(Y[last], y) - margin, Math.min(Z[last], z) - margin,
+                            Math.max(X[last], x) + margin, Math.max(Y[last], y) + margin, Math.max(Z[last], z) + margin);
+                } else {
+                    SEGMENT_BOUNDS[index] = new net.minecraft.util.math.Box(
+                            x - 0.15D, y - 0.15D, z - 0.15D, x + 0.15D, y + 0.15D, z + 0.15D);
+                }
                 count++;
             }
         }
@@ -117,6 +127,7 @@ public final class TrailsModule extends Module {
         synchronized (LOCK) {
             first = 0;
             count = 0;
+            for (int i = 0; i < CAPACITY; i++) SEGMENT_BOUNDS[i] = null;
         }
     }
 
@@ -149,6 +160,7 @@ public final class TrailsModule extends Module {
             int segment = 0;
             for (int i = 1; i < count; i++) {
                 int current = (first + i) % CAPACITY;
+                if (!WorldRenderUtil.isVisible(SEGMENT_BOUNDS[current])) { previous = current; continue; }
                 segment++;
                 drawSegment(entry, lines,
                         X[previous] - cameraX, Y[previous] - cameraY, Z[previous] - cameraZ,
