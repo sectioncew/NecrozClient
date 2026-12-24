@@ -4,7 +4,7 @@
 
 ## Модули
 
-Всего **62 регистрации Module**.
+Всего **63 регистрации Module**.
 
 ### HUD — 6
 
@@ -15,13 +15,14 @@
 - KeystrokesModule
 - PotionHudModule
 
-### Combat — 9
+### Combat — 10
 
 - NoFriendDamageModule
 - AntiBotModule
 - HitBoxesModule
 - KillAuraModule
 - AimAssistModule
+- TriggerBotModule
 - WindMaceComboModule
 - MaceSwapModule
 - CriticalsModule
