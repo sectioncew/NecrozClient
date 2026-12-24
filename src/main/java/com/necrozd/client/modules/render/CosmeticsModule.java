@@ -6,6 +6,8 @@ import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.gui.Palette;
+import com.necrozd.client.social.SocialManager;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.RenderLayer;
@@ -23,6 +25,7 @@ public final class CosmeticsModule extends Module {
     private static volatile float scale = 0.85F;
     private static volatile boolean friends;
     private static volatile int accent = Palette.ACCENT_TO;
+    private static volatile long animationTick;
 
     private final ModeSetting wings = add(new ModeSetting(
             "wings", "Wings", "Крылья", "Choose the animated wing silhouette.",
@@ -47,14 +50,15 @@ public final class CosmeticsModule extends Module {
     }
 
     @Override public void onEnable() { sync(); }
-    @Override public void onDisable() { active = false; }
+    @Override public void onDisable() { active = false; animationTick = 0L; }
     @Override public void onShutdown() { onDisable(); }
-    @Override public void onWorldChange() { active = false; }
+    @Override public void onWorldChange() { animationTick = 0L; }
 
     @Override
     public void onTick(MinecraftClient client) {
         sync();
         if (client == null || client.player == null || client.world == null) active = false;
+        else animationTick++;
     }
 
     private void sync() {
@@ -74,9 +78,23 @@ public final class CosmeticsModule extends Module {
         if (!active || matrices == null || consumers == null || camera == null) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null) return;
+        MatrixStack.Entry entry = matrices.peek();
+        VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
+        long phase = animationTick;
+        renderPlayer(client.player, client.player, camera, tickDelta, entry, lines, phase);
+        if (!friends) return;
+        for (PlayerEntity player : client.world.getPlayers()) {
+            if (player == client.player || player.isRemoved()
+                    || !SocialManager.isFriend(player.getGameProfile().getName())) continue;
+            renderPlayer(player, client.player, camera, tickDelta, entry, lines, phase);
+        }
+    }
 
+    private static void renderPlayer(PlayerEntity subject, PlayerEntity localPlayer,
+                                     Camera camera, float tickDelta, MatrixStack.Entry entry,
+                                     VertexConsumer lines, long phase) {
         Vec3d cam = camera.getPos();
-        Vec3d pos = client.player.getLerpedPos(tickDelta);
+        Vec3d pos = subject.getLerpedPos(tickDelta);
         double x = pos.x - cam.x;
         double y = pos.y - cam.y;
         double z = pos.z - cam.z;
@@ -85,20 +103,17 @@ public final class CosmeticsModule extends Module {
                 pos.z - 0.8D*s, pos.x + 1.4D*s,
                 pos.y + 2.8D*s, pos.z + 0.8D*s)) return;
 
-        MatrixStack.Entry entry = matrices.peek();
-        VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
-        long now = System.currentTimeMillis();
-        double flap = Math.sin(now / 310.0D) * 0.12D;
-        if (client.player.isGliding()) flap += 0.32D;
-        else if (!client.player.isOnGround()) flap += 0.12D;
-        else if (client.player.forwardSpeed > 0.05F) flap += 0.08D;
+        double flap = Math.sin(phase / 18.6D) * 0.12D;
+        if (subject.isGliding()) flap += 0.32D;
+        else if (!subject.isOnGround()) flap += 0.12D;
+        else if (subject.forwardSpeed > 0.05F) flap += 0.08D;
 
         if (!"Off".equals(wingStyle)) {
-            drawWing(entry, lines, x, y, z, -1.0D, flap, s, wingStyle, now);
-            drawWing(entry, lines, x, y, z, 1.0D, flap, s, wingStyle, now);
+            drawWing(entry, lines, x, y, z, -1.0D, flap, s, wingStyle, phase);
+            drawWing(entry, lines, x, y, z, 1.0D, flap, s, wingStyle, phase);
         }
-        if (halo) drawHalo(entry, lines, x, y + client.player.getHeight() + 0.16D, z, s, now);
-        if (aura) drawAura(entry, lines, x, y + 0.06D, z, s, now);
+        if (halo) drawHalo(entry, lines, x, y + subject.getHeight() + 0.16D, z, s, phase);
+        if (aura) drawAura(entry, lines, x, y + 0.06D, z, s, phase);
     }
 
     private static void drawWing(MatrixStack.Entry entry, VertexConsumer out, double x, double y, double z,
