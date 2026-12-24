@@ -45,6 +45,8 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.combat.TargetStrafeModule());
 
         // Movement
+        modules.register(new com.necrozd.client.modules.movement.ScaffoldModule());
+        modules.register(new com.necrozd.client.modules.movement.ElytraTargetModule());
         modules.register(new com.necrozd.client.modules.movement.AutoSprintModule());
         modules.register(new com.necrozd.client.modules.movement.SafeWalkModule());
         modules.register(new com.necrozd.client.modules.movement.ElytraBoostModule());
