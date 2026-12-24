@@ -12,7 +12,6 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Box;
 
 public final class JumpCirclesModule extends Module {
 
@@ -22,7 +21,6 @@ public final class JumpCirclesModule extends Module {
     private static final double[] CIRCLE_Y = new double[CIRCLE_CAPACITY];
     private static final double[] CIRCLE_Z = new double[CIRCLE_CAPACITY];
     private static final long[] CIRCLE_TIME = new long[CIRCLE_CAPACITY];
-    private static final Box[] CIRCLE_BOUNDS = new Box[CIRCLE_CAPACITY];
     private static final int SEGMENTS = 48;
     private static final double[] SEGMENT_COS = new double[SEGMENTS];
     private static final double[] SEGMENT_SIN = new double[SEGMENTS];
@@ -119,9 +117,6 @@ public final class JumpCirclesModule extends Module {
                 CIRCLE_Y[index] = client.player.getY() + 0.04D;
                 CIRCLE_Z[index] = client.player.getZ();
                 CIRCLE_TIME[index] = now;
-                double cx = CIRCLE_X[index], cy = CIRCLE_Y[index], cz = CIRCLE_Z[index];
-                CIRCLE_BOUNDS[index] = new Box(cx - 4.1D, cy - 0.15D, cz - 4.1D,
-                        cx + 4.1D, cy + 0.15D, cz + 4.1D);
                 circleCount++;
             }
         }
@@ -141,7 +136,6 @@ public final class JumpCirclesModule extends Module {
 
     public static void clear() {
         synchronized (CIRCLE_LOCK) {
-            if (circleCount > 0) for (int i = 0; i < CIRCLE_CAPACITY; i++) CIRCLE_BOUNDS[i] = null;
             firstCircle = 0;
             circleCount = 0;
         }
@@ -165,7 +159,10 @@ public final class JumpCirclesModule extends Module {
             int segments = 48;
             for (int circle = 0; circle < circleCount; circle++) {
                 int index = (firstCircle + circle) % CIRCLE_CAPACITY;
-                if (!WorldRenderUtil.isVisible(CIRCLE_BOUNDS[index])) continue;
+                double boundRadius = radius + 0.1D;
+                if (!WorldRenderUtil.isVisible(CIRCLE_X[index] - boundRadius, CIRCLE_Y[index] - 0.15D,
+                        CIRCLE_Z[index] - boundRadius, CIRCLE_X[index] + boundRadius,
+                        CIRCLE_Y[index] + 0.15D, CIRCLE_Z[index] + boundRadius)) continue;
                 float t = Easing.clamp01((float) (now - CIRCLE_TIME[index] + tickDelta * 50.0F) / lifetime);
                 float ringRadius = radius * Easing.easeOutCubic(t);
                 float alpha = (1.0F - Easing.easeInCubic(t)) * 0.82F;
