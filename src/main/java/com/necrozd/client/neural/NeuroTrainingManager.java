@@ -34,7 +34,7 @@ public final class NeuroTrainingManager {
     private static double orbit;
 
     static {
-        PROFILES.put("default", new Profile(0, 0.28D, 0.42D, 0.0D));
+        PROFILES.put("default", new Profile(0, 0.28D, 0.42D, 0.0D, 0.0D));
     }
 
     private NeuroTrainingManager() {}
@@ -75,7 +75,7 @@ public final class NeuroTrainingManager {
     public static void tick(MinecraftClient client) {
         if (trainingProfile == null) return;
         if (client == null || client.player == null || client.world == null
-                || bot == null || bot.getWorld() != client.world) {
+                || client.currentScreen != null || bot == null || bot.getWorld() != client.world) {
             stop(client);
             return;
         }
@@ -129,7 +129,8 @@ public final class NeuroTrainingManager {
             double gcdAccuracy = gcdSamples == 0 ? 0.0D : gcdHits / gcdSamples;
             double learnedGain = clamp(0.20D + Math.min(0.18D, avgAcceleration * 0.002D), 0.12D, 0.42D);
             double learnedDamping = clamp(0.54D - Math.min(0.22D, gcdAccuracy * 0.18D), 0.28D, 0.62D);
-            PROFILES.put(trainingProfile, new Profile(tick, learnedGain, learnedDamping, gcdAccuracy));
+            double averageSpeed = tick == 0 ? 0.0D : (yawTravel + pitchTravel) / tick;
+            PROFILES.put(trainingProfile, new Profile(tick, learnedGain, learnedDamping, gcdAccuracy, averageSpeed));
             activeProfile = trainingProfile;
         }
         trainingProfile = null;
@@ -173,7 +174,8 @@ public final class NeuroTrainingManager {
     public static String info(String rawName) {
         Profile p = PROFILES.get(normalize(rawName));
         if (p == null) return null;
-        return normalize(rawName) + ": ticks=" + p.ticks + ", gain="
+        return normalize(rawName) + ": ticks=" + p.ticks + ", speed="
+                + String.format(Locale.ROOT, "%.2f°/tick", p.averageSpeed) + ", gain="
                 + String.format(Locale.ROOT, "%.3f", p.gain) + ", damping="
                 + String.format(Locale.ROOT, "%.3f", p.damping) + ", GCD="
                 + String.format(Locale.ROOT, "%.1f%%", p.gcdAccuracy * 100.0D);
@@ -195,5 +197,5 @@ public final class NeuroTrainingManager {
     private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
-    private record Profile(long ticks, double gain, double damping, double gcdAccuracy) {}
+    private record Profile(long ticks, double gain, double damping, double gcdAccuracy, double averageSpeed) {}
 }
