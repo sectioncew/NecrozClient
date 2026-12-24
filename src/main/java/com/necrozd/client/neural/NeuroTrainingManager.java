@@ -42,7 +42,7 @@ public final class NeuroTrainingManager {
     public static boolean create(String rawName) {
         String name = normalize(rawName);
         if (!valid(name) || PROFILES.containsKey(name)) return false;
-        PROFILES.put(name, new Profile(0, 0.28D, 0.42D, 0.0D));
+        PROFILES.put(name, new Profile(0, 0.28D, 0.42D, 0.0D, 0.0D));
         return true;
     }
 
