@@ -37,6 +37,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.combat.AntiBotModule());
         modules.register(new com.necrozd.client.modules.combat.HitBoxesModule());
         modules.register(new com.necrozd.client.modules.combat.KillAuraModule());
+        modules.register(new com.necrozd.client.modules.combat.AimAssistModule());
         modules.register(new com.necrozd.client.modules.combat.WindMaceComboModule());
         modules.register(new com.necrozd.client.modules.combat.MaceSwapModule());
         modules.register(new com.necrozd.client.modules.combat.CriticalsModule());
@@ -92,7 +93,6 @@ public final class ClientBootstrap {
         // Misc
         modules.register(new com.necrozd.client.modules.misc.OptimizationModule());
         modules.register(new com.necrozd.client.modules.misc.DisablerModule());
-        modules.register(new com.necrozd.client.modules.misc.PacketLoggerModule());
         modules.register(new com.necrozd.client.modules.misc.FlagDetectorModule());
         modules.register(new com.necrozd.client.modules.misc.AutoReconnectModule());
         modules.register(new com.necrozd.client.modules.misc.MemoryOnlyModule());
