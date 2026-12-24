@@ -50,6 +50,7 @@ public final class WallhackRenderer {
                 if (!(entity instanceof LivingEntity living)) continue;
                 if (entity == client.player) continue;
                 if (!entity.isAlive()) continue;
+                if (!WorldRenderUtil.isVisible(entity.getBoundingBox())) continue;
 
                 double distSq = entity.squaredDistanceTo(client.player);
                 if (distSq > maxDistanceSquared) continue;
