@@ -97,12 +97,13 @@ public final class KillAuraModule extends Module {
             "Ждать фазу падения только в воздухе; земля и особые условия не блокируют обычные удары.", true));
     private final BooleanSetting mobs = add(new BooleanSetting(
             "mobs", "Animals", "Животные", "Include passive animals.", "Учитывать мирных животных.", false));
-    private final BooleanSetting throughWalls = add(new BooleanSetting(
-            "through_walls", "ThroughWalls", "Сквозь стены", "Allow limited attacks through blocks.",
-            "Разрешить ограниченные удары сквозь блоки.", false));
-    private final NumberSetting wallRange = add(NumberSetting.ofDouble(
-            "wall_range", "WallRange", "Дистанция сквозь стены", "Maximum attack distance without line of sight.",
-            "Максимальная дистанция удара без прямой видимости.", 2.50, 2.50, 6.00, 0.05, "m")).visibleWhen(throughWalls);
+    private final BooleanSetting wallCheck = add(new BooleanSetting(
+            "wall_check", "Wall Check", "Проверка стен", "Require a clear line of sight to the target.",
+            "Требовать прямую видимость цели.", true));
+    private final BooleanSetting pauseOnUse = add(new BooleanSetting(
+            "pause_on_use", "Pause On Use", "Пауза при использовании",
+            "Pause combat while eating, drinking, blocking or using an item.",
+            "Приостанавливать бой во время еды, питья, блока или использования предмета.", true));
     private final ModeSetting aimPoint = add(new ModeSetting(
             "aim_point", "AimPoint", "Точка прицеливания", "Select the hitbox aim point.",
             "Выбор точки на хитбоксе.", 0, "Smart", "Head", "Chest", "Nearest"));
@@ -152,7 +153,7 @@ public final class KillAuraModule extends Module {
     public void onTick(MinecraftClient client) {
         if (client == null || client.player == null || client.world == null
                 || client.interactionManager == null || client.currentScreen != null
-                || client.player.isDead()) {
+                || client.player.isDead() || (pauseOnUse.get() && client.player.isUsingItem())) {
             resetState();
             return;
         }
@@ -298,7 +299,7 @@ public final class KillAuraModule extends Module {
         Vec3d eye = client.player.getEyePos();
         double distance = eye.distanceTo(hit.getPos());
         boolean visible = canSee(client, eye, target);
-        double allowed = visible ? range.get() : (throughWalls.get() ? wallRange.get() : 0.0D);
+        double allowed = visible ? range.get() : 0.0D;
         if (distance > allowed) { scheduleNextClick(); return; }
 
         Hand shieldHand = null;
@@ -455,7 +456,7 @@ public final class KillAuraModule extends Module {
             } else continue;
             if (living.distanceTo(client.player) > range.get() + rotateRange.get()) continue;
             boolean visible = canSee(client, eye, living);
-            if (!visible && !throughWalls.get()) continue;
+            if (wallCheck.get() && !visible) continue;
             float angle = Math.abs(angleFromCrosshair(client, living));
             if (angle > fovLimit && target != living) continue;
             double score = switch (sortMode.get()) {
