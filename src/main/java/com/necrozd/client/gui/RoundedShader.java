@@ -101,6 +101,7 @@ public final class RoundedShader {
     public static boolean drawGradient(DrawContext context, int x, int y, int width, int height,
                                        int radius, int top, int bottom) {
         if (width <= 0 || height <= 0 || !ensureInitialized()) return false;
+        context.draw();
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
@@ -196,6 +197,8 @@ public final class RoundedShader {
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, 2 * Float.BYTES, 0L);
             GL30.glBindVertexArray(0);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+            GL30.glBindVertexArray(previousVao);
             available = true;
             return true;
         } catch (Exception | LinkageError error) {
