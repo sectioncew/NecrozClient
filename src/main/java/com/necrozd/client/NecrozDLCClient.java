@@ -140,6 +140,8 @@ public final class NecrozDLCClient implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MODULES.shutdownAll();
+            com.necrozd.client.gui.KawaseBlur.shutdown();
+            com.necrozd.client.gui.RoundedShader.shutdown();
             if (PanicModule.isPanicking()) return;
             ConfigManager.flush(true);
             ClientPreferences.get().flush(true);

@@ -13,6 +13,9 @@ import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.util.Easing;
 import com.necrozd.client.util.HudDraw;
+import com.necrozd.client.util.SpringAnimation;
+import com.necrozd.client.util.CubicBezier;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -22,6 +25,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -54,8 +58,11 @@ public final class ClickGuiScreen extends Screen {
     private int themeX, editorX, actionY;
     private int contentX, contentY, contentW, contentH;
     private int scroll;
+    private float scrollPosition;
+    private float scrollVelocity;
     private int contentHeight;
     private float openProgress;
+    private final SpringAnimation openSpring = new SpringAnimation(0.0F, 210.0F, 27.0F);
     private float indicatorY;
     private long lastFrameNs;
     private boolean closing;
@@ -64,6 +71,19 @@ public final class ClickGuiScreen extends Screen {
         boolean expanded;
         float hover;
         float expansion;
+        final SpringAnimation expansionSpring = new SpringAnimation(0.0F, 230.0F, 29.0F);
+        final SpringAnimation toggleSpring = new SpringAnimation(0.0F, 260.0F, 30.0F);
+        final SpringAnimation bindSpring = new SpringAnimation(0.0F, 180.0F, 24.0F);
+        final Map<Setting, SpringAnimation> settingAnimations = new IdentityHashMap<>();
+        final Map<Setting, SpringAnimation> secondaryAnimations = new IdentityHashMap<>();
+
+        SpringAnimation animation(Setting setting, float initial) {
+            return settingAnimations.computeIfAbsent(setting, key -> new SpringAnimation(initial, 250.0F, 29.0F));
+        }
+
+        SpringAnimation secondaryAnimation(Setting setting, float initial) {
+            return secondaryAnimations.computeIfAbsent(setting, key -> new SpringAnimation(initial, 250.0F, 29.0F));
+        }
         int x, y, w, h;
         int bindX, bindY, bindW, bindH;
         int toggleX, toggleY, toggleW, toggleH;
@@ -96,7 +116,10 @@ public final class ClickGuiScreen extends Screen {
         contentW = panelW - sideW - 38;
         contentH = panelH - 84;
         scroll = 0;
+        scrollPosition = 0.0F;
+        scrollVelocity = 0.0F;
         openProgress = 0.0F;
+        openSpring.snap(0.0F);
         lastFrameNs = 0L;
         closing = false;
         searchFocused = false;
@@ -121,6 +144,8 @@ public final class ClickGuiScreen extends Screen {
             }
         }
         scroll = 0;
+        scrollPosition = 0.0F;
+        scrollVelocity = 0.0F;
     }
 
     private static int alpha(int color, float progress) {
@@ -164,8 +189,10 @@ public final class ClickGuiScreen extends Screen {
         float dt = lastFrameNs == 0L ? 0.016F : Math.min(0.05F, (now - lastFrameNs) / 1_000_000_000.0F);
         lastFrameNs = now;
         float targetOpen = closing ? 0.0F : 1.0F;
-        openProgress = Easing.smoothApproach(openProgress, targetOpen, Math.min(1.0F, dt * 10.0F));
-        float eased = Easing.easeOutCubic(openProgress);
+        openSpring.setTarget(targetOpen);
+        openProgress = openSpring.update(dt);
+        float eased = CubicBezier.EASE_OUT.transform(openProgress);
+        KawaseBlur.renderBackdrop(eased);
         if (closing && openProgress <= 0.002F) {
             if (client != null) client.setScreen(null);
             return;
@@ -270,6 +297,11 @@ public final class ClickGuiScreen extends Screen {
     }
 
     private void renderCards(DrawContext ctx, int mx, int my, float dt, float alpha, Theme theme) {
+        scrollPosition += scrollVelocity * dt;
+        scrollVelocity *= (float) Math.exp(-9.0F * dt);
+        if (Math.abs(scrollVelocity) < 3.0F) scrollVelocity = 0.0F;
+        int previousMaxScroll = Math.max(0, contentHeight - contentH);
+        scrollPosition = Math.max(0.0F, Math.min(previousMaxScroll, scrollPosition));
         int gap = 10;
         int columns = contentW < 240 ? 1 : 2;
         int colW = Math.max(110, (contentW - gap * (columns - 1)) / columns);
@@ -278,19 +310,20 @@ public final class ClickGuiScreen extends Screen {
         int totalHeight = 0;
         for (Module module : visible) {
             CardState state = states.get(module);
-            state.expansion = GuiRenderPipeline.approach(state.expansion, state.expanded ? 1.0F : 0.0F, dt, 12.0F);
+            state.expansionSpring.setTarget(state.expanded ? 1.0F : 0.0F);
+            state.expansion = state.expansionSpring.update(dt);
             int height = cardHeight(module, state, colW);
             int col = rowIndex % columns;
             if (col == 0 && rowIndex > 0) rowY += totalHeight + gap;
             if (col == 0) totalHeight = height;
             else totalHeight = Math.max(totalHeight, height);
             state.x = contentX + col * (colW + gap);
-            state.y = rowY - scroll;
+            state.y = rowY - Math.round(scrollPosition);
             state.w = colW;
             state.h = height;
             rowIndex++;
         }
-        contentHeight = rowIndex == 0 ? 0 : rowY + totalHeight - contentY + scroll;
+        contentHeight = rowIndex == 0 ? 0 : rowY + totalHeight - contentY;
         ctx.enableScissor(contentX, contentY, contentX + contentW, contentY + contentH);
         try {
             for (Module module : visible) {
@@ -302,10 +335,12 @@ public final class ClickGuiScreen extends Screen {
             ctx.disableScissor();
         }
         int maxScroll = Math.max(0, contentHeight - contentH);
-        scroll = Math.max(0, Math.min(maxScroll, scroll));
+        if (scrollPosition < 0.0F) { scrollPosition = 0.0F; scrollVelocity = Math.max(0.0F, scrollVelocity); }
+        if (scrollPosition > maxScroll) { scrollPosition = maxScroll; scrollVelocity = Math.min(0.0F, scrollVelocity); }
+        scroll = Math.round(scrollPosition);
         if (contentHeight > contentH) {
             int barH = Math.max(24, contentH * contentH / contentHeight);
-            int barY = contentY + Math.round((contentH - barH) * (scroll / (float) maxScroll));
+            int barY = contentY + Math.round((contentH - barH) * (scrollPosition / (float) maxScroll));
             GuiRenderPipeline.roundRect(ctx, contentX + contentW - 2, barY, 2, barH, 1,
                     ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha * 0.75F));
         }
@@ -331,6 +366,8 @@ public final class ClickGuiScreen extends Screen {
                 ClickGuiScreen.alpha(MUTED, alpha * 0.95F));
 
         KeySetting key = module.keybindSetting();
+        state.bindSpring.setTarget(binding && bindModule == module ? 1.0F : 0.0F);
+        float bindProgress = state.bindSpring.update(dt);
         String bind = binding && bindModule == module ? "PRESS KEY" :
                 key == null || key.isNone() ? "NONE" : key.getKeyName();
         int bindW = Math.min(72, GuiRenderPipeline.width(bind) + 12);
@@ -339,17 +376,20 @@ public final class ClickGuiScreen extends Screen {
         state.bindW = bindW;
         state.bindH = 15;
         GuiRenderPipeline.roundRect(ctx, state.bindX, state.bindY, bindW, 15, 5,
-                ClickGuiScreen.alpha(binding && bindModule == module ? 0x553F1020 : 0xFF20232D, alpha));
+                ClickGuiScreen.alpha(Easing.mixColor(0xFF20232D, 0xFF3F1020, bindProgress), alpha));
         GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(bind, bindW - 8), state.bindX + 6, state.bindY + 4,
-                ClickGuiScreen.alpha(binding && bindModule == module ? ACCENT_BRIGHT : MUTED, alpha));
+                ClickGuiScreen.alpha(Easing.mixColor(MUTED, ACCENT_BRIGHT, bindProgress), alpha));
 
         state.toggleW = 29;
         state.toggleH = 16;
         state.toggleX = state.x + state.w - state.toggleW - 11;
         state.toggleY = state.y + 10;
+        state.toggleSpring.setTarget(module.isEnabled() ? 1.0F : 0.0F);
+        float toggleProgress = state.toggleSpring.update(dt);
+        int toggleColor = Easing.mixColor(0xFF343843, ACCENT, toggleProgress);
         GuiRenderPipeline.roundRect(ctx, state.toggleX, state.toggleY, state.toggleW, state.toggleH, 8,
-                ClickGuiScreen.alpha(module.isEnabled() ? ACCENT : 0xFF343843, alpha));
-        int knobX = state.toggleX + (module.isEnabled() ? 15 : 2);
+                ClickGuiScreen.alpha(toggleColor, alpha));
+        int knobX = state.toggleX + 2 + Math.round(toggleProgress * 13.0F);
         GuiRenderPipeline.roundRect(ctx, knobX, state.toggleY + 2, 12, 12, 6,
                 ClickGuiScreen.alpha(0xFFFFFFFF, alpha));
         String more = state.expanded ? "−" : "+";
@@ -361,31 +401,37 @@ public final class ClickGuiScreen extends Screen {
         for (Setting setting : module.getSettings()) {
             if (setting instanceof KeySetting || !setting.isVisible()) continue;
             if (setting instanceof BooleanSetting bool) {
-                drawBoolean(ctx, state, bool, sy, alpha * state.expansion);
+                drawBoolean(ctx, state, bool, sy, dt, alpha * state.expansion);
                 sy += 22;
             } else if (setting instanceof NumberSetting number) {
-                drawNumber(ctx, state, number, sy, alpha * state.expansion);
+                drawNumber(ctx, state, number, sy, dt, alpha * state.expansion);
                 sy += 34;
             } else if (setting instanceof RangeSetting pair) {
-                drawRange(ctx, state, pair, sy, alpha * state.expansion);
+                drawRange(ctx, state, pair, sy, dt, alpha * state.expansion);
                 sy += 34;
             } else if (setting instanceof ModeSetting mode) {
-                sy += drawMode(ctx, state, mode, sy, alpha * state.expansion);
+                sy += drawMode(ctx, state, mode, sy, dt, alpha * state.expansion);
             }
         }
     }
 
-    private void drawBoolean(DrawContext ctx, CardState state, BooleanSetting setting, int y, float alpha) {
+    private void drawBoolean(DrawContext ctx, CardState state, BooleanSetting setting, int y, float dt, float alpha) {
+        SpringAnimation animation = state.animation(setting, setting.get() ? 1.0F : 0.0F);
+        animation.setTarget(setting.get() ? 1.0F : 0.0F);
+        float progress = animation.update(dt);
         GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(setting.getName(), state.w - 64),
                 state.x + 12, y + 6, ClickGuiScreen.alpha(MUTED, alpha));
         int sx = state.x + state.w - 42;
         GuiRenderPipeline.roundRect(ctx, sx, y + 4, 30, 14, 7,
-                ClickGuiScreen.alpha(setting.get() ? ACCENT : 0xFF343843, alpha));
-        GuiRenderPipeline.roundRect(ctx, sx + (setting.get() ? 16 : 2), y + 6, 10, 10, 5,
+                ClickGuiScreen.alpha(Easing.mixColor(0xFF343843, ACCENT, progress), alpha));
+        GuiRenderPipeline.roundRect(ctx, sx + 2 + Math.round(progress * 14.0F), y + 6, 10, 10, 5,
                 ClickGuiScreen.alpha(TEXT, alpha));
     }
 
-    private void drawNumber(DrawContext ctx, CardState state, NumberSetting setting, int y, float alpha) {
+    private void drawNumber(DrawContext ctx, CardState state, NumberSetting setting, int y, float dt, float alpha) {
+        SpringAnimation animation = state.animation(setting, (float) setting.getFraction());
+        animation.setTarget((float) setting.getFraction());
+        float animatedFraction = Easing.clamp01(animation.update(dt));
         String value = setting.format();
         GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(setting.getName(), state.w - GuiRenderPipeline.width(value) - 30),
                 state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
@@ -395,12 +441,18 @@ public final class ClickGuiScreen extends Screen {
         int tw = state.w - 24;
         int ty = y + 20;
         GuiRenderPipeline.roundRect(ctx, tx, ty, tw, 4, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
-        int fill = Math.round((float) setting.getFraction() * tw);
+        int fill = Math.round(animatedFraction * tw);
         if (fill > 0) GuiRenderPipeline.roundRect(ctx, tx, ty, fill, 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
         GuiRenderPipeline.roundRect(ctx, tx + fill - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
     }
 
-    private void drawRange(DrawContext ctx, CardState state, RangeSetting setting, int y, float alpha) {
+    private void drawRange(DrawContext ctx, CardState state, RangeSetting setting, int y, float dt, float alpha) {
+        SpringAnimation minAnimation = state.animation(setting, (float) setting.getMinFraction());
+        SpringAnimation maxAnimation = state.secondaryAnimation(setting, (float) setting.getMaxFraction());
+        minAnimation.setTarget((float) setting.getMinFraction());
+        maxAnimation.setTarget((float) setting.getMaxFraction());
+        float animatedMin = Easing.clamp01(minAnimation.update(dt));
+        float animatedMax = Easing.clamp01(maxAnimation.update(dt));
         String value = String.format(Locale.ROOT, "%.0f — %.0f", setting.getMinValue(), setting.getMaxValue());
         GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(setting.getName(), state.w - GuiRenderPipeline.width(value) - 30),
                 state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
@@ -408,18 +460,23 @@ public final class ClickGuiScreen extends Screen {
                 ClickGuiScreen.alpha(TEXT, alpha));
         int tx = state.x + 12, tw = state.w - 24, ty = y + 20;
         GuiRenderPipeline.roundRect(ctx, tx, ty, tw, 4, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
-        int left = (int) Math.round(setting.getMinFraction() * tw);
-        int right = (int) Math.round(setting.getMaxFraction() * tw);
+        int left = (int) Math.round(animatedMin * tw);
+        int right = (int) Math.round(animatedMax * tw);
         GuiRenderPipeline.roundRect(ctx, tx + left, ty, Math.max(1, right - left), 4, 2, ClickGuiScreen.alpha(ACCENT_BRIGHT, alpha));
         GuiRenderPipeline.roundRect(ctx, tx + left - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
         GuiRenderPipeline.roundRect(ctx, tx + right - 3, ty - 3, 7, 10, 4, ClickGuiScreen.alpha(TEXT, alpha));
     }
 
-    private int drawMode(DrawContext ctx, CardState state, ModeSetting setting, int y, float alpha) {
+    private int drawMode(DrawContext ctx, CardState state, ModeSetting setting, int y, float dt, float alpha) {
+        int selectedIndex = setting.getModes().indexOf(setting.get());
+        SpringAnimation selection = state.animation(setting, Math.max(0, selectedIndex));
+        selection.setTarget(Math.max(0, selectedIndex));
+        float animatedSelection = selection.update(dt);
         GuiRenderPipeline.text(ctx, setting.getName(), state.x + 12, y + 2, ClickGuiScreen.alpha(MUTED, alpha));
         int rowY = y + 17;
         int chipX = state.x + 12;
         int rows = 1;
+        int modeIndex = 0;
         for (String value : setting.getModes()) {
             int chipW = Math.min(state.w - 24, Math.max(32, GuiRenderPipeline.width(value) + 12));
             if (chipX + chipW > state.x + state.w - 12) {
@@ -427,12 +484,14 @@ public final class ClickGuiScreen extends Screen {
                 rowY += 17;
                 rows++;
             }
+            float selectedWeight = Easing.clamp01(1.0F - Math.abs(modeIndex - animatedSelection));
             boolean selected = setting.get().equals(value);
             GuiRenderPipeline.roundRect(ctx, chipX, rowY, chipW, 14, 6,
-                    ClickGuiScreen.alpha(selected ? ACCENT : 0xFF242832, alpha));
+                    ClickGuiScreen.alpha(Easing.mixColor(0xFF242832, ACCENT, selectedWeight), alpha));
             GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(value, chipW - 8), chipX + 6, rowY + 4,
-                    ClickGuiScreen.alpha(selected ? TEXT : MUTED, alpha));
+                    ClickGuiScreen.alpha(Easing.mixColor(MUTED, TEXT, selectedWeight), alpha));
             chipX += chipW + 4;
+            modeIndex++;
         }
         return 22 + rows * 17;
     }
@@ -570,8 +629,8 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double horizontalAmount, double verticalAmount) {
         if (GuiRenderPipeline.inside(mx, my, contentX, contentY, contentW, contentH)) {
-            scroll = Math.max(0, Math.min(Math.max(0, contentHeight - contentH),
-                    scroll - (int) Math.round(verticalAmount * 24.0D)));
+            scrollVelocity = Math.max(-2200.0F, Math.min(2200.0F,
+                    scrollVelocity - (float) verticalAmount * 900.0F));
         }
         return true;
     }
@@ -619,6 +678,21 @@ public final class ClickGuiScreen extends Screen {
     private void finishBinding() {
         binding = false;
         bindModule = null;
+    }
+
+    public static void panicCleanup() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.currentScreen instanceof ClickGuiScreen gui) {
+            gui.closing = true;
+            gui.openSpring.snap(0.0F);
+            gui.openProgress = 0.0F;
+            gui.draggingSlider = null;
+            gui.draggingRange = null;
+            gui.binding = false;
+            gui.bindModule = null;
+            client.setScreen(null);
+        }
+        GuiRenderPipeline.clearTransientState();
     }
 
     public void requestClose() {

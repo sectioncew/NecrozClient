@@ -33,6 +33,8 @@ public final class EspRenderer {
         float tickDelta = ctx.tickCounter() == null ? 0.0F : ctx.tickCounter().getTickDelta(false);
         // RenderLayer owns its GL setup/teardown. Avoid mutating global RenderSystem
         // state here: Sodium/Iris may have installed a non-default state for this pass.
+        WorldRenderUtil.setFrustum(ctx.frustum());
+        try {
             EspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
             TargetEspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
             TracersModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
@@ -48,5 +50,8 @@ public final class EspRenderer {
                 immediate.draw(RenderLayer.getDebugFilledBox());
                 immediate.draw(RenderLayer.getLines());
             }
+        } finally {
+            WorldRenderUtil.clearFrustum();
+        }
     }
 }

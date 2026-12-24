@@ -3,6 +3,10 @@ package com.necrozd.client.modules.render;
 import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.Frustum;
+import net.minecraft.util.math.Box;
+import org.joml.FrustumIntersection;
+import com.necrozd.client.mixin.FrustumAccessor;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -10,6 +14,35 @@ import net.minecraft.client.util.math.MatrixStack;
 final class WorldRenderUtil {
 
     private WorldRenderUtil() { }
+
+    private static Frustum activeFrustum;
+
+    static void setFrustum(Frustum frustum) {
+        activeFrustum = frustum;
+    }
+
+    static void clearFrustum() {
+        activeFrustum = null;
+    }
+
+    static boolean isVisible(Box bounds) {
+        return bounds == null || isVisible(bounds.minX, bounds.minY, bounds.minZ,
+                bounds.maxX, bounds.maxY, bounds.maxZ);
+    }
+
+    /** Tests an AABB directly against the cached JOML frustum without constructing Box objects. */
+    static boolean isVisible(double minX, double minY, double minZ,
+                             double maxX, double maxY, double maxZ) {
+        Frustum frustum = activeFrustum;
+        if (frustum == null) return true;
+        FrustumIntersection intersection = ((FrustumAccessor) (Object) frustum).necrozd$getFrustumIntersection();
+        double cameraX = frustum.getX();
+        double cameraY = frustum.getY();
+        double cameraZ = frustum.getZ();
+        return intersection.testAab((float) (minX - cameraX), (float) (minY - cameraY),
+                (float) (minZ - cameraZ), (float) (maxX - cameraX),
+                (float) (maxY - cameraY), (float) (maxZ - cameraZ));
+    }
 
     static boolean ready(MatrixStack matrices, Object consumers, Camera camera) {
         return matrices != null && consumers != null && camera != null;

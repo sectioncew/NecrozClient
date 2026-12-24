@@ -148,6 +148,13 @@ public final class TrailsModule extends Module {
             int segment = 0;
             for (int i = 1; i < count; i++) {
                 int current = (first + i) % CAPACITY;
+                if (!WorldRenderUtil.isVisible(
+                        Math.min(X[previous], X[current]) - trailSize, Math.min(Y[previous], Y[current]) - trailSize,
+                        Math.min(Z[previous], Z[current]) - trailSize, Math.max(X[previous], X[current]) + trailSize,
+                        Math.max(Y[previous], Y[current]) + trailSize, Math.max(Z[previous], Z[current]) + trailSize)) {
+                    previous = current;
+                    continue;
+                }
                 segment++;
                 drawSegment(entry, lines,
                         X[previous] - cameraX, Y[previous] - cameraY, Z[previous] - cameraZ,
@@ -156,7 +163,10 @@ public final class TrailsModule extends Module {
                 previous = current;
             }
 
-            if (appendCurrent) {
+            if (appendCurrent && WorldRenderUtil.isVisible(
+                    Math.min(X[last], smoothX) - trailSize, Math.min(Y[last], smoothY) - trailSize,
+                    Math.min(Z[last], smoothZ) - trailSize, Math.max(X[last], smoothX) + trailSize,
+                    Math.max(Y[last], smoothY) + trailSize, Math.max(Z[last], smoothZ) + trailSize)) {
                 segment++;
                 drawSegment(entry, lines,
                         X[last] - cameraX, Y[last] - cameraY, Z[last] - cameraZ,

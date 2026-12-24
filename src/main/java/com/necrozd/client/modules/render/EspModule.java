@@ -119,6 +119,7 @@ public final class EspModule extends Module {
 
         for (Entity entity : client.world.getEntities()) {
             if (entity == null || entity == client.player || !entity.isAlive()) continue;
+            if (!WorldRenderUtil.isVisible(entity.getBoundingBox())) continue;
             float colorT = colorPosition(entity);
             if (colorT < 0.0F) continue;
             int color = useThemeColors ? WorldRenderUtil.themeColor(colorT) : pickColor(entity);

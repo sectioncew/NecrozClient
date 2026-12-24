@@ -136,16 +136,30 @@ public final class GuiRenderPipeline {
 
     // ===== Примитивы (делегаты в util.RenderUtil по FQN) =====
     public static void roundRect(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        if (ctx == null || w <= 0 || h <= 0) return;
+        if ((w >= 360 || h >= 300) && RoundedShader.draw(ctx, x, y, w, h, r, color, 0, 0)) return;
         com.necrozd.client.util.RenderUtil.roundedRect(ctx, x, y, w, h, r, color);
     }
 
     public static void roundBorder(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        if (ctx == null || w <= 0 || h <= 0) return;
+        if ((w >= 360 || h >= 300) && RoundedShader.draw(ctx, x, y, w, h, r, 0, color, 1)) return;
         com.necrozd.client.util.RenderUtil.roundedOutline(ctx, x, y, w, h, r, 1, color);
     }
 
     public static void roundGradient(DrawContext ctx, int x, int y, int w, int h, int r,
                                      int top, int bottom) {
-        com.necrozd.client.util.RenderUtil.roundedRectGradient(ctx, x, y, w, h, r, top, bottom);
+        roundGradient4(ctx, x, y, w, h, r, top, top, bottom, bottom);
+    }
+
+    public static void roundGradient4(DrawContext ctx, int x, int y, int w, int h, int r,
+                                      int topLeft, int topRight, int bottomLeft, int bottomRight) {
+        if (ctx == null || w <= 0 || h <= 0) return;
+        if ((w >= 360 || h >= 300)
+                && RoundedShader.drawFourCorner(ctx, x, y, w, h, r, topLeft, topRight, bottomLeft, bottomRight)) return;
+        int fallbackTop = Easing.mixColor(topLeft, topRight, 0.5F);
+        int fallbackBottom = Easing.mixColor(bottomLeft, bottomRight, 0.5F);
+        com.necrozd.client.util.RenderUtil.roundedRectGradient(ctx, x, y, w, h, r, fallbackTop, fallbackBottom);
     }
 
     public static void hairline(DrawContext ctx, int x, int y, int w, int from, int to) {
@@ -173,9 +187,9 @@ public final class GuiRenderPipeline {
         int a = Math.min(255, Math.max(0, opacityPercent));
         int top = (a << 24) | (ROW_BG & 0x00FFFFFF);
         int bot = ((int) (a * 0.75f) << 24) | (Easing.mixColor(ROW_BG, 0x000000, 0.4f) & 0x00FFFFFF);
-        com.necrozd.client.util.RenderUtil.roundedRectGradient(ctx, x, y, w, h, r, top, bot);
+        roundGradient(ctx, x, y, w, h, r, top, bot);
         int border = (Math.min(255, a + 20) << 24) | (TRACK & 0x00FFFFFF);
-        com.necrozd.client.util.RenderUtil.roundedOutline(ctx, x, y, w, h, r, 1, border);
+        roundBorder(ctx, x, y, w, h, r, border);
 
         // Thin inner highlight and a neon hairline: this is what separates glass from a flat box.
         if (h > 6 && w > 8) {
@@ -190,6 +204,9 @@ public final class GuiRenderPipeline {
     /** Soft drop shadow. Delegates to the primitive renderer instead of silently doing nothing. */
     public static void shadow(DrawContext ctx, int x, int y, int width, int height,
                               int radius, int softness, int color) {
+        if (ctx == null || width <= 0 || height <= 0) return;
+        if ((width >= 360 || height >= 300)
+                && RoundedShader.drawShadow(ctx, x, y, width, height, radius, color, softness)) return;
         com.necrozd.client.util.RenderUtil.shadow(ctx, x, y, width, height, radius, softness, color);
     }
 
@@ -256,5 +273,12 @@ public final class GuiRenderPipeline {
 
     public static void endScissor(DrawContext ctx) {
         ctx.disableScissor();
+    }
+
+    /** Clears transient UI animation state when the GUI is force-closed or Panic is activated. */
+    public static void clearTransientState() {
+        RIPPLES.clear();
+        ANIM.clear();
+        ANIM_TIME.clear();
     }
 }

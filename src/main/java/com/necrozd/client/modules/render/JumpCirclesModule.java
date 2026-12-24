@@ -159,6 +159,10 @@ public final class JumpCirclesModule extends Module {
             int segments = 48;
             for (int circle = 0; circle < circleCount; circle++) {
                 int index = (firstCircle + circle) % CIRCLE_CAPACITY;
+                double boundRadius = radius + 0.1D;
+                if (!WorldRenderUtil.isVisible(CIRCLE_X[index] - boundRadius, CIRCLE_Y[index] - 0.15D,
+                        CIRCLE_Z[index] - boundRadius, CIRCLE_X[index] + boundRadius,
+                        CIRCLE_Y[index] + 0.15D, CIRCLE_Z[index] + boundRadius)) continue;
                 float t = Easing.clamp01((float) (now - CIRCLE_TIME[index] + tickDelta * 50.0F) / lifetime);
                 float ringRadius = radius * Easing.easeOutCubic(t);
                 float alpha = (1.0F - Easing.easeInCubic(t)) * 0.82F;

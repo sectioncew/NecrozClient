@@ -176,6 +176,7 @@ public final class HudEditorScreen extends Screen {
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         float open = Easing.easeOutCubic(Math.min(1.0F,
                 (Util.getMeasuringTimeMs() - openTime) / 180.0F));
+        KawaseBlur.renderBackdrop(open);
         Theme theme = ThemeManager.current();
         ClientPreferences prefs = ClientPreferences.get();
         screenWidth = Math.max(1, ctx.getScaledWindowWidth());

@@ -12,7 +12,7 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   sync();
   if(!active||c==null||c.world==null||c.player==null){clearCache();scanWorld=null;return;}
   int revision=SearchBlockList.revision();int playerChunkX=c.player.getBlockX()>>4,playerChunkZ=c.player.getBlockZ()>>4;
-  if(scanWorld!=c.world||revision!=listRevision||scanRange!=range||playerChunkX!=scanCenterChunkX||playerChunkZ!=scanCenterChunkZ){scanWorld=c.world;listRevision=revision;scanRange=range;scanCenterChunkX=playerChunkX;scanCenterChunkZ=playerChunkZ;scanning=false;age=10;count=0;scanCursor=0;}
+  if(scanWorld!=c.world||revision!=listRevision||scanRange!=range||playerChunkX!=scanCenterChunkX||playerChunkZ!=scanCenterChunkZ){scanWorld=c.world;listRevision=revision;scanRange=range;scanCenterChunkX=playerChunkX;scanCenterChunkZ=playerChunkZ;scanning=false;age=10;clearResults();scanCursor=0;}
   if(!scanning){if(++age<10)return;age=0;beginScan(c);}
   int processed=0;
   while(processed<2&&scanCursor<scanDiameter*scanDiameter){
@@ -21,9 +21,9 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   }
   if(scanCursor>=scanDiameter*scanDiameter)scanning=false;
  }
- private static void add(BlockPos p,byte k){if(count>=CAP)return;X[count]=p.getX();Y[count]=p.getY();Z[count]=p.getZ();K[count]=k;count++;}
+ private static void add(BlockPos p,byte k){if(count>=CAP)return;int x=p.getX(),y=p.getY(),z=p.getZ();X[count]=x;Y[count]=y;Z[count]=z;K[count]=k;count++;}
  private static void beginScan(MinecraftClient c){
-  count=0;scanCursor=0;int radiusChunks=(int)Math.ceil(range/16.0F);
+  clearResults();scanCursor=0;int radiusChunks=(int)Math.ceil(range/16.0F);
   scanDiameter=radiusChunks*2+1;scanBaseX=(c.player.getBlockX()>>4)-radiusChunks;
   scanBaseZ=(c.player.getBlockZ()>>4)-radiusChunks;
   scanCenterX=c.player.getBlockX();scanCenterY=c.player.getBlockY();scanCenterZ=c.player.getBlockZ();scanCenterChunkX=scanCenterX>>4;scanCenterChunkZ=scanCenterZ>>4;
@@ -50,7 +50,7 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   }
  }
  private static boolean enclosed(MinecraftClient c,BlockPos p){return !c.world.getBlockState(p.up()).isAir()&&!c.world.getBlockState(p.down()).isAir()&&!c.world.getBlockState(p.north()).isAir()&&!c.world.getBlockState(p.south()).isAir()&&!c.world.getBlockState(p.east()).isAir()&&!c.world.getBlockState(p.west()).isAir();}
- public static void render(MatrixStack m,VertexConsumerProvider cp,Camera cam){if(!active||PanicModule.isPanicking()||!WorldRenderUtil.ready(m,cp,cam))return;MinecraftClient c=MinecraftClient.getInstance();if(c==null||c.player==null||c.world==null)return;Vec3d v=cam.getPos();VertexConsumer out=cp.getBuffer(RenderLayer.getLines());VertexConsumer fill=cp.getBuffer(RenderLayer.getDebugFilledBox());MatrixStack.Entry e=m.peek();for(int i=0;i<count;i++){double x=X[i],y=Y[i],z=Z[i],d=c.player.squaredDistanceTo(x+.5,y+.5,z+.5);if(d>range*range)continue;int color=K[i]==0?0xFFFFB45C:0xFFCE79FF;float a=.35f+.65f*(1-(float)Math.min(1,Math.sqrt(d)/range));double x1=x-v.x,y1=y-v.y,z1=z-v.z,x2=x1+1,y2=y1+1,z2=z1+1;
+ public static void render(MatrixStack m,VertexConsumerProvider cp,Camera cam){if(!active||PanicModule.isPanicking()||!WorldRenderUtil.ready(m,cp,cam))return;MinecraftClient c=MinecraftClient.getInstance();if(c==null||c.player==null||c.world==null)return;Vec3d v=cam.getPos();VertexConsumer out=cp.getBuffer(RenderLayer.getLines());VertexConsumer fill=cp.getBuffer(RenderLayer.getDebugFilledBox());MatrixStack.Entry e=m.peek();for(int i=0;i<count;i++){if(!WorldRenderUtil.isVisible(X[i],Y[i],Z[i],X[i]+1.0D,Y[i]+1.0D,Z[i]+1.0D))continue;double x=X[i],y=Y[i],z=Z[i],d=c.player.squaredDistanceTo(x+.5,y+.5,z+.5);if(d>range*range)continue;int color=K[i]==0?0xFFFFB45C:0xFFCE79FF;float a=.35f+.65f*(1-(float)Math.min(1,Math.sqrt(d)/range));double x1=x-v.x,y1=y-v.y,z1=z-v.z,x2=x1+1,y2=y1+1,z2=z1+1;
   float fa=K[i]==0?0.10F:0.07F;quad(e,fill,x1,y1,z2,x2,y1,z2,x2,y2,z2,x1,y2,z2,color,fa);
   quad(e,fill,x1,y1,z1,x1,y1,z2,x1,y2,z2,x1,y2,z1,color,fa);
   quad(e,fill,x2,y1,z1,x2,y2,z1,x2,y2,z2,x2,y1,z2,color,fa);
@@ -66,7 +66,7 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   MinecraftClient c=MinecraftClient.getInstance();if(c==null||c.player==null||c.world==null)return;
   double dx=pos.getX()-c.player.getX(),dy=pos.getY()-c.player.getY(),dz=pos.getZ()-c.player.getZ();
   if(dx*dx+dy*dy+dz*dz>1024.0D)return;
-  if(SearchBlockList.contains(state.getBlock())){scanning=false;count=0;age=10;}
+  if(SearchBlockList.contains(state.getBlock())){scanning=false;clearResults();age=10;}
  }
  private static void quad(MatrixStack.Entry e,VertexConsumer out,double ax,double ay,double az,double bx,double by,double bz,double cx,double cy,double cz,double dx,double dy,double dz,int color,float alpha){
   float red=((color>>16)&255)/255.0F,green=((color>>8)&255)/255.0F,blue=(color&255)/255.0F;
@@ -76,5 +76,6 @@ public final class StorageEspModule extends com.necrozd.client.core.Module{
   out.vertex(e,(float)dx,(float)dy,(float)dz).color(red,green,blue,alpha);
  }
 
- public static void clearCache(){count=0;age=0;listRevision=-1;scanCursor=0;scanDiameter=0;scanning=false;scanRange=-1;scanCenterChunkX=Integer.MIN_VALUE;scanCenterChunkZ=Integer.MIN_VALUE;}
+ private static void clearResults(){count=0;}
+ public static void clearCache(){clearResults();age=0;listRevision=-1;scanCursor=0;scanDiameter=0;scanning=false;scanRange=-1;scanCenterChunkX=Integer.MIN_VALUE;scanCenterChunkZ=Integer.MIN_VALUE;}
 }
