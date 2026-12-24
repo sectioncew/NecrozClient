@@ -104,9 +104,9 @@ public final class KillAuraModule extends Module {
             "pause_on_use", "Pause On Use", "Пауза при использовании",
             "Pause combat while eating, drinking, blocking or using an item.",
             "Приостанавливать бой во время еды, питья, блока или использования предмета.", true));
-    private final ModeSetting aimPoint = add(new ModeSetting(
-            "aim_point", "AimPoint", "Точка прицеливания", "Select the hitbox aim point.",
-            "Выбор точки на хитбоксе.", 0, "Smart", "Head", "Chest", "Nearest"));
+    private final ModeSetting neuroProfile = add(new ModeSetting(
+            "neuro_profile", "Neuro Profile", "Нейропрофиль", "Use the active trained neural profile or the built-in default.",
+            "Использовать активный обученный профиль или встроенный профиль.", 0, "Active", "Default"));
     private final ModeSetting sortMode = add(new ModeSetting(
             "sort_mode", "SortMode", "Приоритет цели", "Target priority.", "Приоритет выбора цели.",
             0, "Distance", "Health", "FOV", "Armor"));
@@ -213,11 +213,15 @@ public final class KillAuraModule extends Module {
         double step = aimSpeed.get();
         // Fitts-like ramp: slow start on a fresh acquisition, full speed later
         double errorMagnitude = Math.hypot(errYaw, errPitch);
-        double stiffness = rotationMode.is("Smooth") ? 0.18D
-                : NeuralCombatEngine.stiffness(targetAge, errorMagnitude);
-        NeuralCombatEngine.observeError(errorMagnitude);
-        velYaw += errYaw * stiffness - velYaw * NeuralCombatEngine.damping();
-        velPitch += errPitch * (stiffness + 0.02D) - velPitch * (NeuralCombatEngine.damping() + 0.03D);
+        double profileGain = neuroProfile.is("Default") ? 0.28D
+                : com.necrozd.client.neural.NeuroTrainingManager.gain();
+        double profileDamping = neuroProfile.is("Default") ? 0.42D
+                : com.necrozd.client.neural.NeuroTrainingManager.damping();
+        double stiffness = profileGain * (targetAge < 6 ? 0.45D + 0.09D * targetAge : 1.0D)
+                * (1.0D + Math.min(0.35D, Math.max(0.0D, errorMagnitude) * 0.006D));
+        if (neuroProfile.is("Default")) NeuralCombatEngine.observeError(errorMagnitude);
+        velYaw += errYaw * stiffness - velYaw * profileDamping;
+        velPitch += errPitch * (stiffness + 0.02D) - velPitch * (profileDamping + 0.03D);
         velYaw = MathHelper.clamp(velYaw, -step, step);
         velPitch = MathHelper.clamp(velPitch, -step * 0.6D, step * 0.6D);
 
