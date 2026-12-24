@@ -38,6 +38,13 @@ public final class RoundedShader {
 
     public static boolean draw(DrawContext context, int x, int y, int width, int height,
                                int radius, int fill, int outline, int borderWidth) {
+        return draw(context, x, y, width, height, radius, fill, outline, borderWidth, 0, 0.0F);
+    }
+
+    public static boolean draw(DrawContext context, int x, int y, int width, int height,
+                               int radius, int fill, int outline, int borderWidth,
+                               int shadowColor, float shadowSoftness) {
+        float shadow = Math.max(0.0F, Math.min(24.0F, shadowSoftness));
         if (PanicModule.isPanicking() || width <= 0 || height <= 0 || !ensureInitialized()) return false;
         context.draw();
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -62,10 +69,9 @@ public final class RoundedShader {
             GL11.glDepthMask(false);
             GL20.glUseProgram(program);
             MinecraftClient client = MinecraftClient.getInstance();
-            int screenW = client.getWindow().getScaledWidth();
-            int screenH = client.getWindow().getScaledHeight();
-            GL20.glUniform4f(rectUniform, x, y, width, height);
-            GL20.glUniform2f(viewportUniform, screenW, screenH);
+            GL20.glUniform4f(rectUniform, x - shadow, y - shadow,
+                    width + shadow * 2.0F, height + shadow * 2.0F);
+            GL20.glUniform2f(viewportUniform, client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight());
             GL20.glUniform2f(sizeUniform, width, height);
             GL20.glUniform1f(radiusUniform, Math.min(radius, Math.min(width, height) * 0.5F));
             GL20.glUniform1f(borderUniform, Math.max(0, borderWidth));
@@ -75,8 +81,8 @@ public final class RoundedShader {
             setColor(bottomLeftUniform, fill);
             setColor(bottomRightUniform, fill);
             setColor(outlineUniform, outline);
-            GL20.glUniform4f(shadowUniform, 0F, 0F, 0F, 0F);
-            GL20.glUniform1f(shadowSoftnessUniform, 0F);
+            setColor(shadowUniform, shadowColor);
+            GL20.glUniform1f(shadowSoftnessUniform, shadow);
             GL30.glBindVertexArray(vao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
             GL11.glDrawArrays(GL11.GL_TRIANGLE_STRIP, 0, 4);
@@ -91,7 +97,7 @@ public final class RoundedShader {
             GL20.glUseProgram(previousProgram);
             GL13.glActiveTexture(activeTexture);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-            GL11.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+            GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
             GL11.glDepthMask(depthMask);
             setEnabled(GL11.GL_BLEND, blend);
             setEnabled(GL11.GL_DEPTH_TEST, depth);
@@ -101,7 +107,13 @@ public final class RoundedShader {
 
     public static boolean drawGradient(DrawContext context, int x, int y, int width, int height,
                                        int radius, int top, int bottom) {
-        if (width <= 0 || height <= 0 || !ensureInitialized()) return false;
+        return drawFourCorner(context, x, y, width, height, radius, top, top, bottom, bottom);
+    }
+
+    public static boolean drawFourCorner(DrawContext context, int x, int y, int width, int height,
+                                         int radius, int topLeft, int topRight,
+                                         int bottomLeft, int bottomRight) {
+        if (PanicModule.isPanicking() || width <= 0 || height <= 0 || !ensureInitialized()) return false;
         context.draw();
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
@@ -116,7 +128,7 @@ public final class RoundedShader {
         int dstAlpha = GL11.glGetInteger(GL14Compat.BLEND_DST_ALPHA);
         try {
             GL11.glEnable(GL11.GL_BLEND);
-            GL11.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
                     GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDisable(GL11.GL_CULL_FACE);
@@ -129,12 +141,12 @@ public final class RoundedShader {
             GL20.glUniform1f(radiusUniform, Math.min(radius, Math.min(width, height) * 0.5F));
             GL20.glUniform1f(borderUniform, 0F);
             GL20.glUniform1f(softnessUniform, 0.75F);
-            setColor(topLeftUniform, top);
-            setColor(topRightUniform, top);
-            setColor(bottomLeftUniform, bottom);
-            setColor(bottomRightUniform, bottom);
+            setColor(topLeftUniform, topLeft);
+            setColor(topRightUniform, topRight);
+            setColor(bottomLeftUniform, bottomLeft);
+            setColor(bottomRightUniform, bottomRight);
             setColor(outlineUniform, 0);
-            GL20.glUniform4f(shadowUniform, 0F, 0F, 0F, 0F);
+            setColor(shadowUniform, 0);
             GL20.glUniform1f(shadowSoftnessUniform, 0F);
             GL30.glBindVertexArray(vao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
@@ -148,12 +160,17 @@ public final class RoundedShader {
             GL30.glBindVertexArray(previousVao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
             GL20.glUseProgram(previousProgram);
-            GL11.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+            GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
             GL11.glDepthMask(depthMask);
             setEnabled(GL11.GL_BLEND, blend);
             setEnabled(GL11.GL_DEPTH_TEST, depth);
             setEnabled(GL11.GL_CULL_FACE, cull);
         }
+    }
+
+    public static boolean drawShadow(DrawContext context, int x, int y, int width, int height,
+                                     int radius, int color, float softness) {
+        return draw(context, x, y, width, height, radius, 0, 0, 0, color, softness);
     }
 
     private static boolean ensureInitialized() {
