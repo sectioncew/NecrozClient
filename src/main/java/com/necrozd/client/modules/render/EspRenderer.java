@@ -35,6 +35,7 @@ public final class EspRenderer {
         // state here: Sodium/Iris may have installed a non-default state for this pass.
         WorldRenderUtil.setFrustum(ctx.frustum());
         try {
+            CosmeticsModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
             EspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
             TargetEspModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);
             TracersModule.render(ctx.matrixStack(), ctx.consumers(), ctx.camera(), tickDelta);

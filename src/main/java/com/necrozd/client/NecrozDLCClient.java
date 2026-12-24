@@ -112,6 +112,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
             SpectateManager.tick(client);
             StaffTracker.tick(client);
 
+            com.necrozd.client.neural.NeuroTrainingManager.tick(client);
             EVENTS.postClientTick(client);
             MODULES.tickAll(client);
 
@@ -154,6 +155,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     }
 
     private void necrozd$resetWorldState() {
+        com.necrozd.client.neural.NeuroTrainingManager.stop(MinecraftClient.getInstance());
         MODULES.onWorldChange();
         RotationManager.reset();
         com.necrozd.client.util.InventoryActionGuard.reset();

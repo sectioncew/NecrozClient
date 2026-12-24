@@ -705,38 +705,54 @@ public final class Commands {
             }
         });
 
-        // ===== .neural =====
-        CommandManager.register(new Command("neural", "neural [kill_aura|neuro_aura|aim_assist|trigger_bot] <status|load|save|reset>",
-                "Inspect and manage the adaptive KillAura profile (legacy combat IDs are aliases).",
-                "Просмотр и управление адаптивным профилем KillAura (старые ID — псевдонимы)") {
+        // ===== .neuro =====
+        CommandManager.register(new Command("neuro", "neuro <create|train|list|info|delete|active> [name]",
+                "Train and select RAM-only neural rotation profiles with a local practice actor.",
+                "Обучение и выбор RAM-профилей нейроротации на локальном тренировочном боте.", "neural") {
             @Override
             public void execute(String[] args) {
                 if (args == null || args.length == 0) {
-                    CommandManager.info(com.necrozd.client.neural.NeuralCombatEngine.status());
+                    CommandManager.info("Active: " + com.necrozd.client.neural.NeuroTrainingManager.activeProfile()
+                            + " | Profiles: " + com.necrozd.client.neural.NeuroTrainingManager.list());
                     return;
                 }
-                int actionIndex = ("kill_aura".equalsIgnoreCase(args[0])
-                        || "neuro_aura".equalsIgnoreCase(args[0])
-                        || "aim_assist".equalsIgnoreCase(args[0])
-                        || "trigger_bot".equalsIgnoreCase(args[0])) ? 1 : 0;
-                if (actionIndex >= args.length || "status".equalsIgnoreCase(args[actionIndex])) {
-                    CommandManager.info(com.necrozd.client.neural.NeuralCombatEngine.status());
-                    return;
-                }
-                switch (args[actionIndex].toLowerCase(Locale.ROOT)) {
-                    case "load" -> {
-                        com.necrozd.client.neural.NeuralCombatEngine.load();
-                        CommandManager.ok("Neural profile loaded.");
+                var manager = com.necrozd.client.neural.NeuroTrainingManager.class;
+                String action = args[0].toLowerCase(Locale.ROOT);
+                switch (action) {
+                    case "create" -> {
+                        if (args.length < 2 || !com.necrozd.client.neural.NeuroTrainingManager.create(args[1])) {
+                            CommandManager.warn("Usage: .neuro create <name> (a-z, 0-9, _ or -, max 24; unique)");
+                        } else CommandManager.ok("Neuro profile created in RAM: " + args[1]);
                     }
-                    case "save" -> {
-                        com.necrozd.client.neural.NeuralCombatEngine.save();
-                        CommandManager.ok("Neural profile saved atomically.");
+                    case "train" -> {
+                        if (com.necrozd.client.neural.NeuroTrainingManager.isTraining()) {
+                            String name = com.necrozd.client.neural.NeuroTrainingManager.trainingName();
+                            com.necrozd.client.neural.NeuroTrainingManager.stop(MinecraftClient.getInstance());
+                            CommandManager.ok("Training completed and profile activated: " + name);
+                        } else if (args.length < 2 || !com.necrozd.client.neural.NeuroTrainingManager.start(
+                                args[1], MinecraftClient.getInstance())) {
+                            CommandManager.warn("Usage: .neuro train <existing-name> (join a world first)");
+                        } else CommandManager.ok("Training started. Track the local NEURO TRAINER and attack it; repeat .neuro train to finish.");
                     }
-                    case "reset" -> {
-                        com.necrozd.client.neural.NeuralCombatEngine.reset();
-                        CommandManager.ok("Neural profile reset in memory. Use .neural save to persist.");
+                    case "list" -> CommandManager.info("Neuro profiles: "
+                            + com.necrozd.client.neural.NeuroTrainingManager.list());
+                    case "info" -> {
+                        if (args.length < 2) { CommandManager.warn("Usage: .neuro info <name>"); return; }
+                        String info = com.necrozd.client.neural.NeuroTrainingManager.info(args[1]);
+                        if (info == null) CommandManager.error("Neuro profile not found: " + args[1]);
+                        else CommandManager.info(info);
                     }
-                    default -> CommandManager.warn("Usage: .neural <status|load|save|reset>");
+                    case "delete" -> {
+                        if (args.length < 2 || !com.necrozd.client.neural.NeuroTrainingManager.delete(args[1])) {
+                            CommandManager.warn("Usage: .neuro delete <name> (default cannot be deleted)");
+                        } else CommandManager.ok("Neuro profile deleted: " + args[1]);
+                    }
+                    case "active", "select", "use" -> {
+                        if (args.length < 2 || !com.necrozd.client.neural.NeuroTrainingManager.select(args[1])) {
+                            CommandManager.warn("Usage: .neuro active <existing-name>");
+                        } else CommandManager.ok("Active Neuro profile: " + args[1]);
+                    }
+                    default -> CommandManager.warn("Usage: .neuro <create|train|list|info|delete|active> [name]");
                 }
             }
         });

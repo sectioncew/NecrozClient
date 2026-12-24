@@ -1,13 +1,12 @@
 # NecrozClient — справочник модулей и команд
 
-Источник истины: `ClientBootstrap.registerModules()`, `Commands.registerAll()` и `SearchCommand`. Проверено на ветке `release/final-consolidation`.
+Источник истины: `ClientBootstrap.registerModules()`, `Commands.registerAll()` и `SearchCommand`. Обновлено для ветки `feat/modern-1.21-combat-cosmetics`.
 
 ## Модули
 
-Всего **62 регистрации Module**.
+Всего **70 регистраций Module**.
 
 ### HUD — 6
-
 - HudModule
 - CoordinatesModule
 - ArrayListModule
@@ -15,19 +14,22 @@
 - KeystrokesModule
 - PotionHudModule
 
-### Combat — 8
-
+### Combat — 11
 - NoFriendDamageModule
 - AntiBotModule
 - HitBoxesModule
 - KillAuraModule
+- AimAssistModule
+- TriggerBotModule
 - WindMaceComboModule
 - MaceSwapModule
 - CriticalsModule
 - TargetStrafeModule
+- AutoCrystalModule — установка на обсидиан/бедрок и детонация кристаллов; расчёт взрывного урона учитывает расстояние, выборочную видимость через блоки, броню и toughness. Min Health и Max Self Damage блокируют опасные действия; легитная ротация опциональна.
 
-### Movement — 12
-
+### Movement — 15
+- ScaffoldModule
+- ElytraTargetModule
 - AutoSprintModule
 - SafeWalkModule
 - ElytraBoostModule
@@ -40,9 +42,9 @@
 - VelocityModule
 - NoPushModule
 - NoSlowModule
+- JesusModule — Dolphin плавно удерживает игрока у поверхности; Solid добавляет тонкую клиентскую collision shelf для воды и лавы только под локальным игроком, не подменяя флаги движения.
 
 ### Player — 13
-
 - FovChangerModule
 - AutoTotemModule
 - AutoPotionModule
@@ -57,8 +59,8 @@
 - ServerItemsModule
 - FreecamModule
 
-### Render — 16
-
+### Render — 19
+- CosmeticsModule — локальная и friend-косметика (3D-крылья, нимб, аура) с Frustum Culling и анимацией от client tick.
 - FullbrightModule
 - NoHurtCamModule
 - NoRenderModule
@@ -75,23 +77,22 @@
 - ChinaHatModule
 - ParticlesModule
 - BlockOverlayModule
+- AspectRatioModule — 4:3, 5:4 и пользовательская проекция со сбросом масштаба при отключении.
+- KillEffectsModule — локальная Cosmetic LightningEntity, электрические частицы, вспышка и звук при подтверждённой смерти сущности; сетевые пакеты не отправляются.
 
-### Misc — 7
-
+### Misc — 6
 - OptimizationModule
 - DisablerModule
-- PacketLoggerModule
 - FlagDetectorModule
 - AutoReconnectModule
 - MemoryOnlyModule
 - PanicModule
 
-Historical combat identifiers are compatibility aliases to the single `KillAuraModule`; they are not separate module registrations.
+`AimAssistModule` предназначен для легитной видимой доводки; `Aim Height` находится только в нём. `PacketLoggerModule` снят с публичной регистрации ClickGUI; его RAM-only трассировщик остаётся внутренним диагностическим классом. Исторические combat identifiers остаются совместимыми алиасами `KillAuraModule`.
 
 ## Dot-команды
 
 Командный префикс — точка. Зарегистрированные команды (18):
-
 - `.panic`, `.unload` — включить Panic.
 - `.cfg` / `.config` — профили: save, load, delete, list, info, preset, dir, reset.
 - `.search` — add, remove, list, clear, reset.
@@ -109,10 +110,9 @@ Historical combat identifiers are compatibility aliases to the single `KillAuraM
 - `.bind` — назначение, просмотр и очистка биндов.
 - `.itembind` — режимы ServerItems, автоматизация и бинды предметов.
 - `.set` — изменить настройку модуля.
-- `.neural` — status, load, save, reset для адаптивного профиля KillAura.
+- `.neuro` (`.neural`) — create, train, list, info, delete, active для RAM-профилей нейроротации KillAura.
 
 ## Горячие клавиши
-
 - **Right Shift** — ClickGUI.
 - **F12** — Panic; клавиша восстановления настраивается в Panic.
 - HUD Editor открывается из ClickGUI.

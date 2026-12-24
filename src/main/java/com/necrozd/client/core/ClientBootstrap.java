@@ -4,25 +4,11 @@ import com.necrozd.client.command.Commands;
 import com.necrozd.client.modules.render.EspRenderer;
 import com.necrozd.client.modules.misc.PanicModule;
 
-/**
- * Deterministic composition root for built-in client modules.
- * All module construction and registration is performed in one ordered pass.
- */
+/** Deterministic composition root for built-in client modules. */
 public final class ClientBootstrap {
-    private ClientBootstrap() {
-    }
-
-    /** Registers built-in world render layers in deterministic order. */
-    public static void registerRenderLayers() {
-        EspRenderer.registerLayers();
-        EspRenderer.register();
-    }
-
-    /** Registers the complete built-in command set through the typed command registry. */
-    public static void registerCommands() {
-        Commands.registerAll();
-    }
-
+    private ClientBootstrap() {}
+    public static void registerRenderLayers() { EspRenderer.registerLayers(); EspRenderer.register(); }
+    public static void registerCommands() { Commands.registerAll(); }
     public static void registerModules(ModuleManager modules) {
         // HUD
         modules.register(new com.necrozd.client.modules.hud.HudModule());
@@ -31,18 +17,21 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.hud.TargetHudModule());
         modules.register(new com.necrozd.client.modules.hud.KeystrokesModule());
         modules.register(new com.necrozd.client.modules.hud.PotionHudModule());
-
         // Combat
         modules.register(new com.necrozd.client.modules.combat.NoFriendDamageModule());
         modules.register(new com.necrozd.client.modules.combat.AntiBotModule());
         modules.register(new com.necrozd.client.modules.combat.HitBoxesModule());
         modules.register(new com.necrozd.client.modules.combat.KillAuraModule());
+        modules.register(new com.necrozd.client.modules.combat.AimAssistModule());
+        modules.register(new com.necrozd.client.modules.combat.TriggerBotModule());
         modules.register(new com.necrozd.client.modules.combat.WindMaceComboModule());
         modules.register(new com.necrozd.client.modules.combat.MaceSwapModule());
         modules.register(new com.necrozd.client.modules.combat.CriticalsModule());
         modules.register(new com.necrozd.client.modules.combat.TargetStrafeModule());
-
+        modules.register(new com.necrozd.client.modules.combat.AutoCrystalModule());
         // Movement
+        modules.register(new com.necrozd.client.modules.movement.ScaffoldModule());
+        modules.register(new com.necrozd.client.modules.movement.ElytraTargetModule());
         modules.register(new com.necrozd.client.modules.movement.AutoSprintModule());
         modules.register(new com.necrozd.client.modules.movement.SafeWalkModule());
         modules.register(new com.necrozd.client.modules.movement.ElytraBoostModule());
@@ -55,7 +44,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.movement.VelocityModule());
         modules.register(new com.necrozd.client.modules.movement.NoPushModule());
         modules.register(new com.necrozd.client.modules.movement.NoSlowModule());
-
+        modules.register(new com.necrozd.client.modules.movement.JesusModule());
         // Player
         modules.register(new com.necrozd.client.modules.player.FovChangerModule());
         modules.register(new com.necrozd.client.modules.player.AutoTotemModule());
@@ -70,8 +59,8 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.player.MiddleClickFriendModule());
         modules.register(new com.necrozd.client.modules.player.ServerItemsModule());
         modules.register(new com.necrozd.client.modules.player.FreecamModule());
-
         // Render
+        modules.register(new com.necrozd.client.modules.render.CosmeticsModule());
         modules.register(new com.necrozd.client.modules.render.FullbrightModule());
         modules.register(new com.necrozd.client.modules.render.NoHurtCamModule());
         modules.register(new com.necrozd.client.modules.render.NoRenderModule());
@@ -88,11 +77,11 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.render.ChinaHatModule());
         modules.register(new com.necrozd.client.modules.render.ParticlesModule());
         modules.register(new com.necrozd.client.modules.render.BlockOverlayModule());
-
+        modules.register(new com.necrozd.client.modules.render.AspectRatioModule());
+        modules.register(new com.necrozd.client.modules.render.KillEffectsModule());
         // Misc
         modules.register(new com.necrozd.client.modules.misc.OptimizationModule());
         modules.register(new com.necrozd.client.modules.misc.DisablerModule());
-        modules.register(new com.necrozd.client.modules.misc.PacketLoggerModule());
         modules.register(new com.necrozd.client.modules.misc.FlagDetectorModule());
         modules.register(new com.necrozd.client.modules.misc.AutoReconnectModule());
         modules.register(new com.necrozd.client.modules.misc.MemoryOnlyModule());
