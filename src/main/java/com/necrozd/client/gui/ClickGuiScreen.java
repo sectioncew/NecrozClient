@@ -13,6 +13,9 @@ import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
 import com.necrozd.client.util.Easing;
 import com.necrozd.client.util.HudDraw;
+import com.necrozd.client.util.SpringAnimation;
+import com.necrozd.client.util.CubicBezier;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -56,6 +59,7 @@ public final class ClickGuiScreen extends Screen {
     private int scroll;
     private int contentHeight;
     private float openProgress;
+    private final SpringAnimation openSpring = new SpringAnimation(0.0F, 210.0F, 27.0F);
     private float indicatorY;
     private long lastFrameNs;
     private boolean closing;
@@ -64,6 +68,7 @@ public final class ClickGuiScreen extends Screen {
         boolean expanded;
         float hover;
         float expansion;
+        final SpringAnimation expansionSpring = new SpringAnimation(0.0F, 230.0F, 29.0F);
         int x, y, w, h;
         int bindX, bindY, bindW, bindH;
         int toggleX, toggleY, toggleW, toggleH;
@@ -97,6 +102,7 @@ public final class ClickGuiScreen extends Screen {
         contentH = panelH - 84;
         scroll = 0;
         openProgress = 0.0F;
+        openSpring.snap(0.0F);
         lastFrameNs = 0L;
         closing = false;
         searchFocused = false;
@@ -164,8 +170,9 @@ public final class ClickGuiScreen extends Screen {
         float dt = lastFrameNs == 0L ? 0.016F : Math.min(0.05F, (now - lastFrameNs) / 1_000_000_000.0F);
         lastFrameNs = now;
         float targetOpen = closing ? 0.0F : 1.0F;
-        openProgress = Easing.smoothApproach(openProgress, targetOpen, Math.min(1.0F, dt * 10.0F));
-        float eased = Easing.easeOutCubic(openProgress);
+        openSpring.setTarget(targetOpen);
+        openProgress = openSpring.update(dt);
+        float eased = CubicBezier.EASE_OUT.transform(openProgress);
         if (closing && openProgress <= 0.002F) {
             if (client != null) client.setScreen(null);
             return;
@@ -278,7 +285,8 @@ public final class ClickGuiScreen extends Screen {
         int totalHeight = 0;
         for (Module module : visible) {
             CardState state = states.get(module);
-            state.expansion = GuiRenderPipeline.approach(state.expansion, state.expanded ? 1.0F : 0.0F, dt, 12.0F);
+            state.expansionSpring.setTarget(state.expanded ? 1.0F : 0.0F);
+            state.expansion = state.expansionSpring.update(dt);
             int height = cardHeight(module, state, colW);
             int col = rowIndex % columns;
             if (col == 0 && rowIndex > 0) rowY += totalHeight + gap;
@@ -619,6 +627,21 @@ public final class ClickGuiScreen extends Screen {
     private void finishBinding() {
         binding = false;
         bindModule = null;
+    }
+
+    public static void panicCleanup() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.currentScreen instanceof ClickGuiScreen gui) {
+            gui.closing = true;
+            gui.openSpring.snap(0.0F);
+            gui.openProgress = 0.0F;
+            gui.draggingSlider = null;
+            gui.draggingRange = null;
+            gui.binding = false;
+            gui.bindModule = null;
+            client.setScreen(null);
+        }
+        GuiRenderPipeline.clearTransientState();
     }
 
     public void requestClose() {
