@@ -2,6 +2,8 @@ package com.necrozd.client.gui;
 
 import com.necrozd.client.NecrozDLCClient;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import org.lwjgl.opengl.GL14;
 import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -33,9 +35,10 @@ public final class RoundedShader {
 
     private RoundedShader() { }
 
-    public static boolean draw(DrawContextAccess context, int x, int y, int width, int height,
+    public static boolean draw(DrawContext context, int x, int y, int width, int height,
                                int radius, int fill, int outline, int borderWidth) {
         if (width <= 0 || height <= 0 || !ensureInitialized()) return false;
+        context.draw();
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
@@ -51,7 +54,7 @@ public final class RoundedShader {
         int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
             GL11.glEnable(GL11.GL_BLEND);
-            GL11.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
                     GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDisable(GL11.GL_CULL_FACE);
@@ -95,7 +98,7 @@ public final class RoundedShader {
         }
     }
 
-    public static boolean drawGradient(DrawContextAccess context, int x, int y, int width, int height,
+    public static boolean drawGradient(DrawContext context, int x, int y, int width, int height,
                                        int radius, int top, int bottom) {
         if (width <= 0 || height <= 0 || !ensureInitialized()) return false;
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -163,6 +166,7 @@ public final class RoundedShader {
             program = GL20.glCreateProgram();
             GL20.glAttachShader(program, vs);
             GL20.glAttachShader(program, fs);
+            GL20.glBindAttribLocation(program, 0, "Position");
             GL20.glLinkProgram(program);
             if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == 0) {
                 throw new IllegalStateException(GL20.glGetProgramInfoLog(program));
@@ -254,6 +258,4 @@ public final class RoundedShader {
         static final int BLEND_DST_ALPHA = 0x80CA;
     }
 
-    /** Marker kept package-private so callers cannot bypass DrawContext ordering. */
-    interface DrawContextAccess { }
 }
