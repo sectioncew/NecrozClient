@@ -3,6 +3,8 @@ package com.necrozd.client.modules.render;
 import com.necrozd.client.gui.theme.Theme;
 import com.necrozd.client.gui.theme.ThemeManager;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.Frustum;
+import net.minecraft.util.math.Box;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -10,6 +12,21 @@ import net.minecraft.client.util.math.MatrixStack;
 final class WorldRenderUtil {
 
     private WorldRenderUtil() { }
+
+    private static Frustum activeFrustum;
+
+    static void setFrustum(Frustum frustum) {
+        activeFrustum = frustum;
+    }
+
+    static void clearFrustum() {
+        activeFrustum = null;
+    }
+
+    static boolean isVisible(Box bounds) {
+        Frustum frustum = activeFrustum;
+        return bounds == null || frustum == null || frustum.isVisible(bounds);
+    }
 
     static boolean ready(MatrixStack matrices, Object consumers, Camera camera) {
         return matrices != null && consumers != null && camera != null;
