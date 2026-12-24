@@ -36,8 +36,12 @@ final class WorldRenderUtil {
         Frustum frustum = activeFrustum;
         if (frustum == null) return true;
         FrustumIntersection intersection = ((FrustumAccessor) (Object) frustum).necrozd$getFrustumIntersection();
-        return intersection.testAab((float) minX, (float) minY, (float) minZ,
-                (float) maxX, (float) maxY, (float) maxZ);
+        double cameraX = frustum.getX();
+        double cameraY = frustum.getY();
+        double cameraZ = frustum.getZ();
+        return intersection.testAab((float) (minX - cameraX), (float) (minY - cameraY),
+                (float) (minZ - cameraZ), (float) (maxX - cameraX),
+                (float) (maxY - cameraY), (float) (maxZ - cameraZ));
     }
 
     static boolean ready(MatrixStack matrices, Object consumers, Camera camera) {
