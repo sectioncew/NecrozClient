@@ -31,7 +31,8 @@ public final class KillEffectsModule extends Module {
             LightningEntity bolt=new LightningEntity(EntityType.LIGHTNING_BOLT,client.world);
             bolt.setCosmetic(true);
             bolt.refreshPositionAfterTeleport(pos.x,pos.y,pos.z);
-            client.world.addEntity(cosmeticEntityId--,bolt);
+            bolt.setId(cosmeticEntityId--);
+            client.world.addEntity(bolt);
             client.world.addParticle(ParticleTypes.FLASH,pos.x,pos.y+entity.getHeight(),pos.z,0.0,0.0,0.0);
         }
         if(effects.particles.get())for(int i=0;i<12;i++){
@@ -42,6 +43,6 @@ public final class KillEffectsModule extends Module {
         if(effects.sound.get()&&effects.volume.get()>0.0)
             client.world.playSound(client.player,pos.x,pos.y,pos.z,SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER,SoundCategory.PLAYERS,(float)effects.volume.get(),1.15F);
     }
-    @Override public void onDisable(){cosmeticEntityId=-1;}
+    @Override public void onDisable(){}
     @Override public void onWorldChange(){cosmeticEntityId=-1;}
 }

@@ -39,7 +39,7 @@ public final class AutoCrystalModule extends Module {
 
     @Override public void onTick(MinecraftClient client){
         if(client==null||client.player==null||client.world==null||client.interactionManager==null||client.currentScreen!=null){RotationManager.clearTarget();return;}
-        PlayerEntity self=client.player;
+        net.minecraft.client.network.ClientPlayerEntity self=client.player;
         int tick=(int)client.world.getTime();
         if(tick==lastActionTick)return;
         double r=range.get();
@@ -83,7 +83,7 @@ public final class AutoCrystalModule extends Module {
             if(occupied)continue;
             Vec3d center=new Vec3d(bx+0.5,by+1.0,bz+0.5);
             double selfDamage=estimateDamage(client,self,center);
-            if(!safeSelf(self,selfDamage,maxSelf.get()))continue;
+            if(!safeSelf(self,selfDamage,maxSelf.get(),minHealth.get()))continue;
             double targetDamage=bestTargetDamage(client,self,center);
             if(targetDamage>bestScore){bestScore=targetDamage;bestX=bx;bestY=by;bestZ=bz;}
         }
