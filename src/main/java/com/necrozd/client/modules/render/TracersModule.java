@@ -91,6 +91,7 @@ public final class TracersModule extends Module {
 
         for (Entity entity : client.world.getEntities()) {
             if (!(entity instanceof LivingEntity) || entity == client.player || !entity.isAlive()) continue;
+            if (!WorldRenderUtil.isVisible(entity.getBoundingBox())) continue;
             if (entity instanceof PlayerEntity player) {
                 if (!players || (player.isInvisible() && !invisibles)
                         || SocialManager.isFriend(player.getGameProfile().getName())) continue;
