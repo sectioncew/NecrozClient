@@ -125,9 +125,9 @@ public final class TrailsModule extends Module {
 
     public static void clear() {
         synchronized (LOCK) {
+            if (count > 0) for (int i = 0; i < CAPACITY; i++) SEGMENT_BOUNDS[i] = null;
             first = 0;
             count = 0;
-            for (int i = 0; i < CAPACITY; i++) SEGMENT_BOUNDS[i] = null;
         }
     }
 
