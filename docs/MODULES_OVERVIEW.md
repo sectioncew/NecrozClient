@@ -25,7 +25,7 @@
 - MaceSwapModule
 - CriticalsModule
 - TargetStrafeModule
-- AutoCrystalModule — безопасная активация уже установленных кристаллов с оценкой урона себе/цели, Min Health, Max Self Damage и опциональной плавной ротацией.
+- AutoCrystalModule — установка на обсидиан/бедрок и детонация кристаллов; расчёт взрывного урона учитывает расстояние, выборочную видимость через блоки, броню и toughness. Min Health и Max Self Damage блокируют опасные действия; легитная ротация опциональна.
 
 ### Movement — 15
 - ScaffoldModule
@@ -42,7 +42,7 @@
 - VelocityModule
 - NoPushModule
 - NoSlowModule
-- JesusModule — режимы Dolphin и Solid с проверками воды, плавания, транспорта и состояния игрока.
+- JesusModule — Dolphin плавно удерживает игрока у поверхности; Solid добавляет тонкую клиентскую collision shelf для воды и лавы только под локальным игроком, не подменяя флаги движения.
 
 ### Player — 13
 - FovChangerModule
@@ -78,7 +78,7 @@
 - ParticlesModule
 - BlockOverlayModule
 - AspectRatioModule — 4:3, 5:4 и пользовательская проекция со сбросом масштаба при отключении.
-- KillEffectsModule — локальные частицы, вспышка и звук при получении статуса смерти сущности.
+- KillEffectsModule — локальная Cosmetic LightningEntity, электрические частицы, вспышка и звук при подтверждённой смерти сущности; сетевые пакеты не отправляются.
 
 ### Misc — 6
 - OptimizationModule

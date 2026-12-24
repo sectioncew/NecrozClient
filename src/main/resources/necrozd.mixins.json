@@ -35,6 +35,7 @@
     "CriticalsAttackMixin",
     "AspectRatioMixin",
     "KillEffectsMixin",
+    "JesusSurfaceMixin",
     "FrustumAccessor"
   ],
   "injectors": { "defaultRequire": 1 }
