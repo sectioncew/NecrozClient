@@ -4,10 +4,9 @@
 
 ## Модули
 
-Всего **66 регистраций Module**.
+Всего **70 регистраций Module**.
 
 ### HUD — 6
-
 - HudModule
 - CoordinatesModule
 - ArrayListModule
@@ -15,8 +14,7 @@
 - KeystrokesModule
 - PotionHudModule
 
-### Combat — 10
-
+### Combat — 11
 - NoFriendDamageModule
 - AntiBotModule
 - HitBoxesModule
@@ -27,12 +25,11 @@
 - MaceSwapModule
 - CriticalsModule
 - TargetStrafeModule
+- AutoCrystalModule — безопасная активация уже установленных кристаллов с оценкой урона себе/цели, Min Health, Max Self Damage и опциональной плавной ротацией.
 
-### Movement — 14
-
+### Movement — 15
 - ScaffoldModule
 - ElytraTargetModule
-
 - AutoSprintModule
 - SafeWalkModule
 - ElytraBoostModule
@@ -45,9 +42,9 @@
 - VelocityModule
 - NoPushModule
 - NoSlowModule
+- JesusModule — режимы Dolphin и Solid с проверками воды, плавания, транспорта и состояния игрока.
 
 ### Player — 13
-
 - FovChangerModule
 - AutoTotemModule
 - AutoPotionModule
@@ -62,10 +59,8 @@
 - ServerItemsModule
 - FreecamModule
 
-### Render — 17
-
+### Render — 19
 - CosmeticsModule — локальная и friend-косметика (3D-крылья, нимб, аура) с Frustum Culling и анимацией от client tick.
-
 - FullbrightModule
 - NoHurtCamModule
 - NoRenderModule
@@ -82,9 +77,10 @@
 - ChinaHatModule
 - ParticlesModule
 - BlockOverlayModule
+- AspectRatioModule — 4:3, 5:4 и пользовательская проекция со сбросом масштаба при отключении.
+- KillEffectsModule — локальные частицы, вспышка и звук при получении статуса смерти сущности.
 
 ### Misc — 6
-
 - OptimizationModule
 - DisablerModule
 - FlagDetectorModule
@@ -97,7 +93,6 @@
 ## Dot-команды
 
 Командный префикс — точка. Зарегистрированные команды (18):
-
 - `.panic`, `.unload` — включить Panic.
 - `.cfg` / `.config` — профили: save, load, delete, list, info, preset, dir, reset.
 - `.search` — add, remove, list, clear, reset.
@@ -118,7 +113,6 @@
 - `.neuro` (`.neural`) — create, train, list, info, delete, active для RAM-профилей нейроротации KillAura.
 
 ## Горячие клавиши
-
 - **Right Shift** — ClickGUI.
 - **F12** — Panic; клавиша восстановления настраивается в Panic.
 - HUD Editor открывается из ClickGUI.

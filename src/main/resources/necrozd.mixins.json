@@ -33,9 +33,9 @@
     "HandledScreenMixin",
     "FreecamInteractionMixin",
     "CriticalsAttackMixin",
+    "AspectRatioMixin",
+    "KillEffectsMixin",
     "FrustumAccessor"
   ],
-  "injectors": {
-    "defaultRequire": 1
-  }
+  "injectors": { "defaultRequire": 1 }
 }
