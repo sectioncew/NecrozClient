@@ -141,9 +141,9 @@ public final class JumpCirclesModule extends Module {
 
     public static void clear() {
         synchronized (CIRCLE_LOCK) {
+            if (circleCount > 0) for (int i = 0; i < CIRCLE_CAPACITY; i++) CIRCLE_BOUNDS[i] = null;
             firstCircle = 0;
             circleCount = 0;
-            for (int i = 0; i < CIRCLE_CAPACITY; i++) CIRCLE_BOUNDS[i] = null;
         }
     }
 
