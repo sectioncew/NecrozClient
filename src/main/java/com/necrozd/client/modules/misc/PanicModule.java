@@ -98,6 +98,7 @@ public final class PanicModule extends Module {
         runPanicStep("clear GPS memory", GpsManager::clearInMemory);
         runPanicStep("stop spectating", SpectateManager::stop);
         runPanicStep("clear staff tracker", StaffTracker::clear);
+        runPanicStep("reset ClickGUI render state", ClickGuiScreen::panicCleanup);
 
         runPanicStep("clear chat", () -> {
             if (client != null && client.inGameHud != null) {
