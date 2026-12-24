@@ -257,4 +257,11 @@ public final class GuiRenderPipeline {
     public static void endScissor(DrawContext ctx) {
         ctx.disableScissor();
     }
+
+    /** Clears transient UI animation state when the GUI is force-closed or Panic is activated. */
+    public static void clearTransientState() {
+        RIPPLES.clear();
+        ANIM.clear();
+        ANIM_TIME.clear();
+    }
 }
