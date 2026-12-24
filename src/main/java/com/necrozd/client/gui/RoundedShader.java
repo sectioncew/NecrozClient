@@ -159,6 +159,8 @@ public final class RoundedShader {
         if (available) return true;
         if (attempted) return false;
         attempted = true;
+        int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         try {
             String vertex = readShader("rounded.vsh");
             String fragment = readShader("rounded.fsh");
@@ -196,9 +198,6 @@ public final class RoundedShader {
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, QUAD_BUFFER, GL15.GL_STATIC_DRAW);
             GL20.glEnableVertexAttribArray(0);
             GL20.glVertexAttribPointer(0, 2, GL11.GL_FLOAT, false, 2 * Float.BYTES, 0L);
-            GL30.glBindVertexArray(0);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
-            GL30.glBindVertexArray(previousVao);
             available = true;
             return true;
         } catch (Exception | LinkageError error) {
@@ -206,6 +205,9 @@ public final class RoundedShader {
             attempted = true;
             NecrozDLCClient.LOGGER.warn("Unable to initialize SDF UI shader; using CPU primitives", error);
             return false;
+        } finally {
+            GL30.glBindVertexArray(previousVao);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         }
     }
 
