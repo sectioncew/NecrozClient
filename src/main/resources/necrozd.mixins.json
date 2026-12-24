@@ -32,7 +32,8 @@
     "StorageBlockPacketMixin",
     "HandledScreenMixin",
     "FreecamInteractionMixin",
-    "CriticalsAttackMixin"
+    "CriticalsAttackMixin",
+    "FrustumAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
