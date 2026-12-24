@@ -64,7 +64,7 @@
 
 ### Render — 17
 
-- CosmeticsModule
+- CosmeticsModule — локальная и friend-косметика (3D-крылья, нимб, аура) с Frustum Culling.
 
 - FullbrightModule
 - NoHurtCamModule
