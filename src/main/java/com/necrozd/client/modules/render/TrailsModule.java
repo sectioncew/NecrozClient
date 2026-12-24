@@ -124,6 +124,7 @@ public final class TrailsModule extends Module {
         if (!active || !WorldRenderUtil.ready(matrices, consumers, camera)) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null) return;
+        if (!WorldRenderUtil.isVisible(client.player.getBoundingBox())) return;
 
         Vec3d cameraPosition = camera.getPos();
         double cameraX = cameraPosition.x;
