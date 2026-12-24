@@ -26,6 +26,7 @@ public final class KawaseBlur {
     private static final FloatBuffer QUAD_BUFFER = BufferUtils.createFloatBuffer(8);
     private static final int MAX_TARGET_EDGE = 1024;
     private static final int MAX_TARGET_PIXELS = 786432;
+    private static final int[] VIEWPORT = new int[4];
     private static int[] framebuffers = new int[2];
     private static int[] textures = new int[2];
     private static int targetWidth, targetHeight, sourceWidth, sourceHeight;
@@ -58,8 +59,7 @@ public final class KawaseBlur {
         boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         int srcRgb = GL11.glGetInteger(0x80C9), dstRgb = GL11.glGetInteger(0x80C8);
         int srcAlpha = GL11.glGetInteger(0x80CB), dstAlpha = GL11.glGetInteger(0x80CA);
-        int[] viewport = new int[4];
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, VIEWPORT);
         try {
             GL11.glDisable(GL11.GL_BLEND);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
@@ -96,7 +96,7 @@ public final class KawaseBlur {
         } finally {
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
-            GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+            GL11.glViewport(VIEWPORT[0], VIEWPORT[1], VIEWPORT[2], VIEWPORT[3]);
             GL20.glUseProgram(previousProgram);
             GL30.glBindVertexArray(previousVao);
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArray);
@@ -121,6 +121,10 @@ public final class KawaseBlur {
             h = Math.max(1, height / scale);
         }
         if (w == targetWidth && h == targetHeight && framebuffers[0] != 0) return true;
+        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         deleteTargets();
         targetWidth = w;
         targetHeight = h;
@@ -149,6 +153,11 @@ public final class KawaseBlur {
             deleteTargets();
             NecrozDLCClient.LOGGER.warn("Unable to allocate low-resolution blur targets", error);
             return false;
+        } finally {
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
+            GL13.glActiveTexture(previousActive);
         }
     }
 
