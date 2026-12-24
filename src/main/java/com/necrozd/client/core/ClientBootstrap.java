@@ -74,6 +74,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.player.FreecamModule());
 
         // Render
+        modules.register(new com.necrozd.client.modules.render.CosmeticsModule());
         modules.register(new com.necrozd.client.modules.render.FullbrightModule());
         modules.register(new com.necrozd.client.modules.render.NoHurtCamModule());
         modules.register(new com.necrozd.client.modules.render.NoRenderModule());
