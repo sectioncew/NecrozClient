@@ -119,6 +119,7 @@ public final class KawaseBlur {
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, main.fbo);
             GL11.glViewport(0, 0, width, height);
             GL11.glEnable(GL11.GL_BLEND);
+            GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
             GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
             FullscreenPass.draw(bloomCompositeProgram, vao, vbo, FrameBufferPool.texture(source),
                     bloomCompositeSampler, -1, bloomCompositeIntensity,
