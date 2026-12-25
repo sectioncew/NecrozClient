@@ -17,6 +17,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.hud.TargetHudModule());
         modules.register(new com.necrozd.client.modules.hud.KeystrokesModule());
         modules.register(new com.necrozd.client.modules.hud.PotionHudModule());
+        modules.register(new com.necrozd.client.modules.render.CrosshairModule());
         // Combat
         modules.register(new com.necrozd.client.modules.combat.NoFriendDamageModule());
         modules.register(new com.necrozd.client.modules.combat.AntiBotModule());
@@ -78,6 +79,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.render.ParticlesModule());
         modules.register(new com.necrozd.client.modules.render.BlockOverlayModule());
         modules.register(new com.necrozd.client.modules.render.AspectRatioModule());
+        modules.register(new com.necrozd.client.modules.render.CameraClipModule());
         modules.register(new com.necrozd.client.modules.render.KillEffectsModule());
         // Misc
         modules.register(new com.necrozd.client.modules.misc.OptimizationModule());
