@@ -20,7 +20,7 @@ public final class HudPreviewRenderer {
         GuiRenderPipeline.roundBorder(ctx, x, y, width, height, 10, alphaColor(0x28FFFFFF, alpha));
         GuiRenderPipeline.text(ctx, "HUD PREVIEW", x + 12, y + 12,
                 alphaColor(MUTED, alpha));
-        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(module.getEnglishName(), width - 24),
+        GuiRenderPipeline.text(ctx, module.getEnglishName(),
                 x + 12, y + 29, alphaColor(TEXT, alpha));
         int px = x + 12;
         int py = y + 54;
@@ -37,8 +37,7 @@ public final class HudPreviewRenderer {
         } else {
             watermark(ctx, px, py, pw, alpha, theme);
         }
-        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate("Layout sample • settings remain editable", width - 24),
-                x + 12, y + height - 18, alphaColor(MUTED, alpha * 0.8F));
+        GuiRenderPipeline.text(ctx, "PREVIEW SAMPLE", x + 12, y + height - 18, alphaColor(MUTED, alpha * 0.8F));
     }
 
     private static int alphaColor(int color, float progress) {
