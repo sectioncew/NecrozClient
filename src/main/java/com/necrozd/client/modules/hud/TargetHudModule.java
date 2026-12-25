@@ -69,7 +69,6 @@ public final class TargetHudModule extends Module {
     private float displayedHealth = 1f;
     private float delayedDamageHealth = 1f;
     private float displayedAbsorption = 0f;
-    private int lastTargetHash;
     private long lastFrameNs;
     private final StatusEffectInstance[] effectScratch = new StatusEffectInstance[6];
 
@@ -108,9 +107,7 @@ public final class TargetHudModule extends Module {
         float absorptionPct = preview ? 0f
                 : MathHelper.clamp(target.getAbsorptionAmount() / 20f, 0f, 1f);
 
-        int hash = System.identityHashCode(target);
-        if (hash != lastTargetHash) {
-            lastTargetHash = hash;
+        if (target != lastTarget) {
             lastTarget = target;
             displayedHealth = hpPct;
             delayedDamageHealth = hpPct;
@@ -318,7 +315,6 @@ public final class TargetHudModule extends Module {
 
     private void resetTargetState() {
         lastTarget = null;
-        lastTargetHash = 0;
         delayedDamageHealth = 1f;
         appearAnim.stop();
         slideAnim.stop();
