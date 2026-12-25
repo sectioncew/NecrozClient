@@ -1,10 +1,10 @@
 # NecrozClient — справочник модулей и команд
 
-Источник истины: `ClientBootstrap.registerModules()`, `Commands.registerAll()` и `SearchCommand`. Обновлено для ветки `feat/modern-1.21-combat-cosmetics`.
+Источник истины: `ClientBootstrap.registerModules()`, `Commands.registerAll()` и `SearchCommand`. Обновлено для `feat/visuals-core-expansion`.
 
 ## Модули
 
-Всего **70 регистраций Module**.
+Всего **72 регистрации Module**.
 
 ### HUD — 6
 - HudModule
@@ -64,18 +64,19 @@
 - FullbrightModule
 - NoHurtCamModule
 - NoRenderModule
-- EspModule
-- TargetEspModule
+- EspModule — независимые маски/цвета друзей и врагов, дистанционный culling, лимит сущностей и опциональный scoped Chams pass.
+- HitColorModule — tick-сэмплинг дельты здоровья/hurtTime и затухающий ARGB-тон для ESP.
+- TargetEspModule — Orbit, Dual Orbit, Frame, Ghost, Lightning, Scan, Discharge и Infinity.
 - JumpCirclesModule
 - ItemPhysicsModule
-- ViewModelModule
+- ViewModelModule — hand-aware first-person transforms, независимые L/R смещения, HMI-позы и отключение eat/swing wobble.
 - WallhackModule
 - StorageEspModule
 - TrajectoriesModule
 - TracersModule
 - TrailsModule
-- ChinaHatModule
-- ParticlesModule
+- ChinaHatModule — Physics/Wave/Gradient на предрассчитанных таблицах и адаптивной сегментации.
+- ParticlesModule — event-driven фиксированный пул с tick-update и одним render batch.
 - BlockOverlayModule
 - AspectRatioModule — 4:3, 5:4 и пользовательская проекция со сбросом масштаба при отключении.
 - KillEffectsModule — локальная Cosmetic LightningEntity, электрические частицы, вспышка и звук при подтверждённой смерти сущности; сетевые пакеты не отправляются.
