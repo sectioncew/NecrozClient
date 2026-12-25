@@ -25,7 +25,8 @@ public final class JumpCirclesModule extends Module {
     private static final int SEGMENTS = 48;
     private static final double[] SEGMENT_COS = new double[SEGMENTS];
     private static final double[] SEGMENT_SIN = new double[SEGMENTS];
-    static { for (int i = 0; i < SEGMENTS; i++) { double angle = i * Math.PI * 2.0D / SEGMENTS; SEGMENT_COS[i] = Math.cos(angle); SEGMENT_SIN[i] = Math.sin(angle); } }
+    private static final float[] PULSE = new float[64];
+    static { for (int i = 0; i < SEGMENTS; i++) { double angle = i * Math.PI * 2.0D / SEGMENTS; SEGMENT_COS[i] = Math.cos(angle); SEGMENT_SIN[i] = Math.sin(angle); } for (int i = 0; i < PULSE.length; i++) PULSE[i] = (float) (0.5D + 0.5D * Math.sin(i * Math.PI * 2.0D / PULSE.length)); }
     private static int firstCircle;
     private static int circleCount;
 
@@ -53,7 +54,7 @@ public final class JumpCirclesModule extends Module {
             "Use the active client theme accents.", "Использовать акцентные цвета темы.", true));
     private final ModeSetting style = add(new ModeSetting("ring_style", "Ring Style", "Стиль кольца",
             "Choose a neon, ripple, or minimal ring.", "Выбрать неоновое, волновое или минимальное кольцо.",
-            1, "Neon", "Ripple", "Minimal"));
+            1, "Neon", "Ripple", "Minimal", "Refraction", "Pulse"));
 
     private boolean lastOnGround;
     private boolean sampledGround;
@@ -171,6 +172,7 @@ public final class JumpCirclesModule extends Module {
                         CIRCLE_Y[index] + 0.15D, CIRCLE_Z[index] + boundRadius)) continue;
                 float t = Easing.clamp01((float) (now - CIRCLE_TIME[index] + tickDelta * 50.0F) / lifetime);
                 float ringRadius = radius * Easing.easeOutCubic(t);
+                if (ringStyle == 4) ringRadius *= 0.94F + PULSE[(int) (now / 45L) & 63] * 0.06F;
                 float alpha = (1.0F - Easing.easeInCubic(t)) * 0.82F;
                 if (ringRadius < 0.05F || alpha <= 0.01F) continue;
 
@@ -194,6 +196,12 @@ public final class JumpCirclesModule extends Module {
                     }
                     WorldRenderUtil.lineGradient(entry, lines, x1, cy, z1, x2, cy, z2,
                             color1, color2, alpha * (ringStyle == 2 ? 0.78F : 0.62F), alpha);
+                    if (ringStyle == 3) {
+                        WorldRenderUtil.lineGradient(entry, lines, x1, cy + 0.018D, z1, x2, cy + 0.018D, z2,
+                                color2, color1, alpha * 0.12F, alpha * 0.24F);
+                        WorldRenderUtil.lineGradient(entry, lines, x1, cy - 0.018D, z1, x2, cy - 0.018D, z2,
+                                color1, color2, alpha * 0.12F, alpha * 0.24F);
+                    }
                     if (ringStyle == 1) {
                         double rippleRadius = ringRadius * 1.12D;
                         double rx1 = cx + SEGMENT_COS[segment] * rippleRadius;

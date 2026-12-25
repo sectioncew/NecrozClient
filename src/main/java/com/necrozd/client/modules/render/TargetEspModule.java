@@ -32,6 +32,13 @@ public final class TargetEspModule extends Module {
     private static final int RING_SEGMENTS = 64;
     private static final double[] RING_COS = new double[RING_SEGMENTS];
     private static final double[] RING_SIN = new double[RING_SEGMENTS];
+    private static final java.util.Random LIGHTNING_RANDOM = new java.util.Random(0x4E4543524F5AL);
+    private static final float[] LIGHTNING_X = new float[9];
+    private static final float[] LIGHTNING_Y = new float[9];
+    private static final float[] LIGHTNING_Z = new float[9];
+    private static volatile int lightningTicks;
+    private static int lightningTargetId = -1;
+    private static int lastTargetHurt;
 
     static {
         for (int i = 0; i < RING_SEGMENTS; i++) {
@@ -55,7 +62,7 @@ public final class TargetEspModule extends Module {
             "Use the active client theme accents.", "Использовать акцентные цвета темы.", true));
     private final ModeSetting renderStyle = add(new ModeSetting("render_style", "Render Style", "Стиль рендера",
             "Select the target aura composition.", "Выбрать композицию ауры цели.",
-            1, "Orbit", "Dual Orbit", "Frame"));
+            1, "Orbit", "Dual Orbit", "Frame", "Ghost", "Lightning", "Scan", "Discharge", "Infinity"));
 
     public TargetEspModule() {
         super("target_esp", "Target ESP", "Target ESP",
@@ -65,9 +72,26 @@ public final class TargetEspModule extends Module {
     }
 
     @Override public void onEnable() { sync(); }
-    @Override public void onDisable() { active = false; }
-    @Override public void onShutdown() { active = false; }
-    @Override public void onTick(MinecraftClient client) { sync(); }
+    @Override public void onDisable() { active = false; clearLightning(); }
+    @Override public void onShutdown() { active = false; clearLightning(); }
+    @Override public void onWorldChange() { clearLightning(); }
+    @Override public void onTick(MinecraftClient client) {
+        sync();
+        if (client == null || client.player == null || client.world == null) { clearLightning(); return; }
+        Entity candidate = TargetTracker.get();
+        if (!(candidate instanceof LivingEntity)) candidate = client.crosshairTarget instanceof EntityHitResult hit ? hit.getEntity() : client.targetedEntity;
+        if (candidate instanceof LivingEntity living && living.isAlive()) {
+            int id = living.getId();
+            int hurt = living.hurtTime;
+            if (id != lightningTargetId) lightningTargetId = id;
+            if (hurt > lastTargetHurt && hurt > 0) buildLightning();
+            lastTargetHurt = hurt;
+        } else {
+            lightningTargetId = -1;
+            lastTargetHurt = 0;
+        }
+        if (lightningTicks > 0) lightningTicks--;
+    }
 
     private void sync() {
         active = isEnabled();
@@ -138,6 +162,80 @@ public final class TargetEspModule extends Module {
                 drawRing(entry, lines, centerX, y1 + (y2 - y1) * (0.92D - 0.84D * travel),
                         centerZ, ringRadius * 0.82D, -phase * 0.72D, accent, baseColor, pulse * 0.72F);
             }
+        }
+        if (renderMode == 3) {
+            drawBox(matrices, lines, x1, y1 + 0.12D, z1, x2, y2 + 0.12D, z2, accent, pulse * 0.24F);
+            drawBox(matrices, lines, x1, y1 - 0.12D, z1, x2, y2 - 0.12D, z2, baseColor, pulse * 0.18F);
+        } else if (renderMode == 4 && lightningTicks > 0) {
+            drawLightning(entry, lines, centerX, y1, centerZ, x2 - x1, y2 - y1, z2 - z1, accent);
+        } else if (renderMode == 5) {
+            drawRing(entry, lines, centerX, y1 + (y2 - y1) * travel, centerZ,
+                    ringRadius * 1.08D, phase * 1.4D, accent, baseColor, pulse);
+        } else if (renderMode == 6) {
+            drawDischarge(entry, lines, centerX, y1, centerZ, ringRadius, y2 - y1, baseColor, accent, pulse);
+        } else if (renderMode == 7) {
+            drawInfinity(entry, lines, centerX, ringY, centerZ, ringRadius, baseColor, accent, pulse);
+        }
+    }
+
+
+    private static void buildLightning() {
+        for (int i = 0; i < LIGHTNING_X.length; i++) {
+            LIGHTNING_X[i] = (LIGHTNING_RANDOM.nextFloat() - 0.5F) * 0.7F;
+            LIGHTNING_Y[i] = i / 8.0F + (LIGHTNING_RANDOM.nextFloat() - 0.5F) * 0.12F;
+            LIGHTNING_Z[i] = (LIGHTNING_RANDOM.nextFloat() - 0.5F) * 0.7F;
+        }
+        lightningTicks = 8;
+    }
+
+    private static void clearLightning() {
+        lightningTicks = 0;
+        lightningTargetId = -1;
+        lastTargetHurt = 0;
+    }
+
+    private static void drawLightning(MatrixStack.Entry entry, VertexConsumer lines,
+                                      double cx, double y, double cz, double width, double height,
+                                      double depth, int color) {
+        for (int i = 1; i < LIGHTNING_X.length; i++) {
+            double x1 = cx + LIGHTNING_X[i - 1] * width;
+            double y1 = y + LIGHTNING_Y[i - 1] * height;
+            double z1 = cz + LIGHTNING_Z[i - 1] * depth;
+            double x2 = cx + LIGHTNING_X[i] * width;
+            double y2 = y + LIGHTNING_Y[i] * height;
+            double z2 = cz + LIGHTNING_Z[i] * depth;
+            WorldRenderUtil.line(entry, lines, x1, y1, z1, x2, y2, z2, color, lightningTicks / 8.0F);
+        }
+    }
+
+    private static void drawDischarge(MatrixStack.Entry entry, VertexConsumer lines,
+                                      double cx, double y, double cz, double radius, double height,
+                                      int startColor, int endColor, float alpha) {
+        for (int i = 0; i < RING_SEGMENTS; i += 8) {
+            double x = RING_COS[i] * radius;
+            double z = RING_SIN[i] * radius;
+            double yOffset = RING_SIN[(i + 16) & 63] * height * 0.28D;
+            WorldRenderUtil.lineGradient(entry, lines, cx, y + height * 0.5D, cz,
+                    cx + x, y + height * 0.5D + yOffset, cz + z,
+                    startColor, endColor, alpha * 0.28F, alpha);
+        }
+    }
+
+    private static void drawInfinity(MatrixStack.Entry entry, VertexConsumer lines,
+                                     double cx, double y, double cz, double radius,
+                                     int startColor, int endColor, float alpha) {
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            int next = (i + 1) & 63;
+            double c1 = RING_COS[i], s1 = RING_SIN[i];
+            double c2 = RING_COS[next], s2 = RING_SIN[next];
+            double d1 = 1.0D + c1 * c1, d2 = 1.0D + c2 * c2;
+            double x1 = cx + s1 / d1 * radius * 1.6D;
+            double z1 = cz + s1 * c1 / d1 * radius * 1.6D;
+            double x2 = cx + s2 / d2 * radius * 1.6D;
+            double z2 = cz + s2 * c2 / d2 * radius * 1.6D;
+            WorldRenderUtil.lineGradient(entry, lines, x1, y, z1, x2, y, z2,
+                    mix(startColor, endColor, i / 64.0F),
+                    mix(startColor, endColor, (i + 1) / 64.0F), alpha * 0.5F, alpha);
         }
     }
 

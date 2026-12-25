@@ -91,6 +91,11 @@ public final class PanicModule extends Module {
         runPanicStep("clear search list", com.necrozd.client.modules.render.SearchBlockList::clearMemory);
         runPanicStep("clear storage ESP cache", com.necrozd.client.modules.render.StorageEspModule::clearCache);
         runPanicStep("clear trajectory cache", com.necrozd.client.modules.render.TrajectoriesModule::clearCache);
+        runPanicStep("clear visual renderer state", () -> {
+            com.necrozd.client.modules.render.WallhackModule.setEspRequested(false);
+            com.necrozd.client.modules.render.WallhackRenderer.invalidateCache();
+            com.necrozd.client.modules.render.WallhackRenderer.release();
+        });
         runPanicStep("clear cosmetics", com.necrozd.client.modules.render.CosmeticsModule::clear);
         runPanicStep("clear world visual buffers", () -> {
             com.necrozd.client.modules.render.JumpCirclesModule.clear();

@@ -2,6 +2,15 @@
 
 ## Release line — Minecraft 1.21.4
 
+### Stage 12 — Core Visuals expansion
+- Synced `feat/visuals-core-expansion` with the PR #28 baseline while retaining the optimized BlockOverlay implementation.
+- Added hand-aware ViewModel transforms, per-hand settings, HMI pose presets, eat wobble control and swing freeze.
+- Added tick-driven HitColor damage tint, cached ChinaHat physics/wave/gradient tables plus friend hats from the ClientStorage RAM cache, and a fixed event-driven particle ring.
+- Added TargetESP Ghost/Lightning/Scan/Discharge/Infinity modes, JumpCircles Refraction/Pulse and Trails Prism on fixed buffers, plus cached projectile collision candidates once per tick.
+- Added friend/enemy ESP masks, distance/entity caps and an optional depth-tested Chams pass with scoped GL-state restoration.
+- Extended Panic cleanup and module documentation for the visual systems.
+
+
 This file records the implemented repository milestones. The current source of truth for registered features is `ClientBootstrap.registerModules()`; the current command source of truth is `Commands.registerAll()` and `SearchCommand`.
 
 ### Stage 11 — release audit and documentation

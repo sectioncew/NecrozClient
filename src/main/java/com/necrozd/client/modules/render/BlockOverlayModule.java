@@ -27,6 +27,9 @@ public final class BlockOverlayModule extends Module {
     private static volatile float transition = 1.0F;
     private static volatile float size = 0.025F;
     private static volatile float speed = 1.0F;
+    private static final double[] BOX_SCRATCH = new double[6];
+    private static final double[][] CORNERS = new double[8][3];
+    private static final int[][] EDGES = {{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
 
     private final NumberSetting sizeSetting = add(NumberSetting.ofDouble("size", "Overlay Size", "Размер подсветки",
             "Padding around the selected block outline.", "Отступ вокруг подсветки блока.",
@@ -84,32 +87,19 @@ public final class BlockOverlayModule extends Module {
         float blend = WorldRenderUtil.clamp01(transition);
         VertexConsumerProvider.Immediate immediate = consumers instanceof VertexConsumerProvider.Immediate imm ? imm : null;
 
-        // Collect targets once.
-        java.util.List<BlockPos> targets = new java.util.ArrayList<>();
-        java.util.List<Float> opacities = new java.util.ArrayList<>();
-        if (previousBlock != null && blend < 1.0F) {
-            targets.add(previousBlock);
-            opacities.add(1.0F - blend);
-        }
-        if (selectedBlock != null) {
-            float pulse = 0.84F + 0.16F * (float) Math.sin(System.currentTimeMillis() / 360.0D);
-            targets.add(selectedBlock);
-            opacities.add(blend * pulse);
-        }
-        if (targets.isEmpty()) return;
+        if (previousBlock == null && selectedBlock == null) return;
+        float pulse = 0.84F + 0.16F * (float) Math.sin(System.currentTimeMillis() / 360.0D);
+        float previousOpacity = previousBlock != null && blend < 1.0F ? 1.0F - blend : 0.0F;
+        float selectedOpacity = selectedBlock != null ? blend * pulse : 0.0F;
 
-        // Pass 1: filled faces.
         VertexConsumer fill = consumers.getBuffer(RenderLayer.getDebugFilledBox());
-        for (int i = 0; i < targets.size(); i++) {
-            drawBlockFaces(client, matrices, fill, camera, targets.get(i), opacities.get(i));
-        }
+        if (previousOpacity > 0.005F) drawBlockFaces(client, matrices, fill, camera, previousBlock, previousOpacity);
+        if (selectedOpacity > 0.005F) drawBlockFaces(client, matrices, fill, camera, selectedBlock, selectedOpacity);
         if (immediate != null) immediate.draw(RenderLayer.getDebugFilledBox());
 
-        // Pass 2: outlines.
         VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
-        for (int i = 0; i < targets.size(); i++) {
-            drawBlockEdges(client, matrices, lines, camera, targets.get(i), opacities.get(i));
-        }
+        if (previousOpacity > 0.005F) drawBlockEdges(client, matrices, lines, camera, previousBlock, previousOpacity);
+        if (selectedOpacity > 0.005F) drawBlockEdges(client, matrices, lines, camera, selectedBlock, selectedOpacity);
         if (immediate != null) immediate.draw(RenderLayer.getLines());
     }
 
@@ -134,7 +124,7 @@ public final class BlockOverlayModule extends Module {
 
     private static void drawBlockFaces(MinecraftClient client, MatrixStack matrices, VertexConsumer out,
                                        Camera camera, BlockPos pos, float opacity) {
-        double[] b = new double[6];
+        double[] b = BOX_SCRATCH;
         if (!prepareBox(client, camera, pos, opacity, b)) return;
         MatrixStack.Entry entry = matrices.peek();
         int start = WorldRenderUtil.themeColor(0.08F);
@@ -151,7 +141,7 @@ public final class BlockOverlayModule extends Module {
 
     private static void drawBlockEdges(MinecraftClient client, MatrixStack matrices, VertexConsumer lines,
                                        Camera camera, BlockPos pos, float opacity) {
-        double[] b = new double[6];
+        double[] b = BOX_SCRATCH;
         if (!prepareBox(client, camera, pos, opacity, b)) return;
         MatrixStack.Entry entry = matrices.peek();
         int start = WorldRenderUtil.themeColor(0.08F);
@@ -184,18 +174,19 @@ public final class BlockOverlayModule extends Module {
     private static void drawEdges(MatrixStack.Entry entry, VertexConsumer lines,
                                   double x1,double y1,double z1, double x2,double y2,double z2,
                                   int start, int end, float alpha) {
-        double[][] corners = {
-                {x1,y1,z1},{x2,y1,z1},{x2,y1,z2},{x1,y1,z2},
-                {x1,y2,z1},{x2,y2,z1},{x2,y2,z2},{x1,y2,z2}
-        };
-        int[][] edges = {{0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7}};
-        for (int i = 0; i < edges.length; i++) {
-            double[] a = corners[edges[i][0]], b = corners[edges[i][1]];
-            float t = i / (float) (edges.length - 1);
+        setCorner(0,x1,y1,z1); setCorner(1,x2,y1,z1); setCorner(2,x2,y1,z2); setCorner(3,x1,y1,z2);
+        setCorner(4,x1,y2,z1); setCorner(5,x2,y2,z1); setCorner(6,x2,y2,z2); setCorner(7,x1,y2,z2);
+        for (int i = 0; i < EDGES.length; i++) {
+            double[] a = CORNERS[EDGES[i][0]], b = CORNERS[EDGES[i][1]];
+            float t = i / (float) (EDGES.length - 1);
             WorldRenderUtil.lineGradient(entry, lines,
                     a[0],a[1],a[2], b[0],b[1],b[2], mix(start,end,t), mix(start,end,Math.min(1.0F,t+0.08F)),
                     alpha * 0.35F, alpha);
         }
+    }
+
+    private static void setCorner(int index, double x, double y, double z) {
+        double[] corner = CORNERS[index]; corner[0] = x; corner[1] = y; corner[2] = z;
     }
 
     private static int mix(int from, int to, float t) {
