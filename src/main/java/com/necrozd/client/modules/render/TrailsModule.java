@@ -49,7 +49,7 @@ public final class TrailsModule extends Module {
             "trail_style", "Trail Style", "Стиль следа",
             "Select layered glow, ribbon, or core trail rendering.",
             "Выбрать многослойное свечение, ленту или центральную линию.",
-            0, "Glow", "Ribbon", "Core"));
+            0, "Glow", "Ribbon", "Core", "Prism"));
 
     public TrailsModule() {
         super("trails", "Trails", "Следы",
@@ -207,6 +207,13 @@ public final class TrailsModule extends Module {
                     color2, fade * 0.46F);
             WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
                     color1, color2, fade * 0.48F, fade * 0.92F);
+        } else if (trailStyle == 3) {
+            WorldRenderUtil.line(entry, lines, x1, y1 + trailSize * 0.72D, z1, x2, y2 + trailSize * 0.72D, z2,
+                    0xFFFF6B6B, fade * 0.38F);
+            WorldRenderUtil.line(entry, lines, x1, y1 - trailSize * 0.72D, z1, x2, y2 - trailSize * 0.72D, z2,
+                    0xFF66C7FF, fade * 0.38F);
+            WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
+                    color1, color2, fade * 0.64F, fade);
         } else {
             WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
                     color1, color2, fade * 0.82F, fade);
