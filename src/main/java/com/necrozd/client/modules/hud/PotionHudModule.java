@@ -19,7 +19,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import org.lwjgl.glfw.GLFW;
 
-
+import java.util.Locale;
 /**
  * Potion HUD: a right-aligned stack of glass rows with the real status-effect
  * icon, localized name and a live timer. Rows fade out after the effect ends
