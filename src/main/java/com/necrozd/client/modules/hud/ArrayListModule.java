@@ -19,7 +19,7 @@ import net.minecraft.client.render.RenderTickCounter;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +31,7 @@ public final class ArrayListModule extends Module {
     private static final int GAP = 4;
     private static final int TEXT_PAD = 7;
     private static final int SCREEN_MARGIN = 8;
+    private static final Comparator<Entry> WIDTH_DESCENDING = (left, right) -> Integer.compare(right.width, left.width);
 
     private final ModeSetting position = add(new ModeSetting(
             "position", "Position", "Position", "Where to place the list", "Where to place the list",
@@ -69,6 +70,18 @@ public final class ArrayListModule extends Module {
     }
 
     @Override
+    public void onEnable() {
+        entries.clear();
+        visible.clear();
+        for (Module module : NecrozDLCClient.MODULES.all()) {
+            if (module != this && !module.isHud()) {
+                entries.put(module.getId(), new Entry(module));
+            }
+        }
+        lastFrameNs = 0L;
+    }
+
+    @Override
     public void onRender(DrawContext ctx, RenderTickCounter tick) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.world == null) return;
@@ -79,19 +92,14 @@ public final class ArrayListModule extends Module {
 
         for (Module module : NecrozDLCClient.MODULES.all()) {
             if (module == this || module.isHud() || !module.isEnabled()) continue;
-            Entry entry = entries.computeIfAbsent(module.getId(), id -> new Entry(module));
-            entry.animation = Easing.smoothApproach(entry.animation, 1f, delta * 13f);
+            Entry entry = entries.get(module.getId());
+            if (entry != null) entry.animation = Easing.smoothApproach(entry.animation, 1f, delta * 13f);
         }
 
-        Iterator<Map.Entry<String, Entry>> iterator = entries.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Entry entry = iterator.next().getValue();
+        for (Entry entry : entries.values()) {
             boolean active = entry.module.isEnabled() && !entry.module.isHud() && entry.module != this;
             if (!active) {
                 entry.animation = Easing.smoothApproach(entry.animation, 0f, delta * 11f);
-            }
-            if (entry.animation <= 0.005f) {
-                iterator.remove();
             }
         }
 
@@ -110,7 +118,7 @@ public final class ArrayListModule extends Module {
         }
         if (visible.isEmpty()) return;
 
-        visible.sort((a, b) -> Integer.compare(b.width, a.width));
+        visible.sort(WIDTH_DESCENDING);
 
         int maxWidth = 0;
         for (Entry entry : visible) maxWidth = Math.max(maxWidth, entry.width);
