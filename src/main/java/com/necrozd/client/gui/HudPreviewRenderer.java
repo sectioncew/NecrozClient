@@ -18,7 +18,7 @@ public final class HudPreviewRenderer {
         if (module == null || width < 140 || height < 110) return;
         GuiRenderPipeline.roundRect(ctx, x, y, width, height, 10, alphaColor(0xE00D0E12, alpha));
         GuiRenderPipeline.roundBorder(ctx, x, y, width, height, 10, ClickGuiScreen.alpha(0x28FFFFFF, alpha));
-        GuiRenderPipeline.text(ctx, "LIVE HUD PREVIEW", x + 12, y + 12,
+        GuiRenderPipeline.text(ctx, "HUD PREVIEW", x + 12, y + 12,
                 ClickGuiScreen.alpha(MUTED, alpha));
         GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(module.getEnglishName(), width - 24),
                 x + 12, y + 29, ClickGuiScreen.alpha(TEXT, alpha));
