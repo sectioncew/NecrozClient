@@ -14,30 +14,35 @@ import org.lwjgl.opengl.GL30;
  * of the reusable viewport array.
  */
 public final class GlStateSnapshot implements AutoCloseable {
-    private final int readFramebuffer;
-    private final int drawFramebuffer;
-    private final int program;
-    private final int vao;
-    private final int arrayBuffer;
-    private final int activeTexture;
-    private final int texture0;
-    private final int viewportX;
-    private final int viewportY;
-    private final int viewportW;
-    private final int viewportH;
-    private final int blendSrcRgb;
-    private final int blendDstRgb;
-    private final int blendSrcAlpha;
-    private final int blendDstAlpha;
-    private final boolean blend;
-    private final boolean depth;
-    private final boolean cull;
-    private final boolean scissor;
-    private final boolean depthMask;
+    private static final GlStateSnapshot INSTANCE = new GlStateSnapshot();
+    private static final int[] VIEWPORT = new int[4];
+    private int readFramebuffer;
+    private int drawFramebuffer;
+    private int program;
+    private int vao;
+    private int arrayBuffer;
+    private int activeTexture;
+    private int texture0;
+    private int viewportX;
+    private int viewportY;
+    private int viewportW;
+    private int viewportH;
+    private int blendSrcRgb;
+    private int blendDstRgb;
+    private int blendSrcAlpha;
+    private int blendDstAlpha;
+    private boolean blend;
+    private boolean depth;
+    private boolean cull;
+    private boolean scissor;
+    private boolean depthMask;
     private boolean closed;
 
-    private GlStateSnapshot() {
+    private GlStateSnapshot() { }
+
+    private void captureConstructorUnused() {
         RenderSystem.assertOnRenderThread();
+        closed = false;
         readFramebuffer = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         drawFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -47,12 +52,11 @@ public final class GlStateSnapshot implements AutoCloseable {
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
         texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         GL13.glActiveTexture(activeTexture);
-        viewportX = GL11.glGetInteger(GL11.GL_VIEWPORT);
-        int[] viewport = new int[4];
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-        viewportY = viewport[1];
-        viewportW = viewport[2];
-        viewportH = viewport[3];
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, VIEWPORT);
+        viewportX = VIEWPORT[0];
+        viewportY = VIEWPORT[1];
+        viewportW = VIEWPORT[2];
+        viewportH = VIEWPORT[3];
         blend = GL11.glIsEnabled(GL11.GL_BLEND);
         depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -65,7 +69,33 @@ public final class GlStateSnapshot implements AutoCloseable {
     }
 
     public static GlStateSnapshot capture() {
-        return new GlStateSnapshot();
+        INSTANCE.captureState();
+        return INSTANCE;
+    }
+
+    private void captureState() {
+        newStateCapture();
+    }
+
+    private void newStateCapture() {
+        RenderSystem.assertOnRenderThread();
+        closed = false;
+        readFramebuffer = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        drawFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+        vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GL13.glActiveTexture(activeTexture);
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, VIEWPORT);
+        viewportX = VIEWPORT[0]; viewportY = VIEWPORT[1]; viewportW = VIEWPORT[2]; viewportH = VIEWPORT[3];
+        blend = GL11.glIsEnabled(GL11.GL_BLEND); depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        cull = GL11.glIsEnabled(GL11.GL_CULL_FACE); scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        blendSrcRgb = GL11.glGetInteger(0x80C9); blendDstRgb = GL11.glGetInteger(0x80C8);
+        blendSrcAlpha = GL11.glGetInteger(0x80CB); blendDstAlpha = GL11.glGetInteger(0x80CA);
     }
 
     @Override
