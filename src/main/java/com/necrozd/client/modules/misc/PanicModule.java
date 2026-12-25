@@ -92,6 +92,10 @@ public final class PanicModule extends Module {
         runPanicStep("clear storage ESP cache", com.necrozd.client.modules.render.StorageEspModule::clearCache);
         runPanicStep("clear trajectory cache", com.necrozd.client.modules.render.TrajectoriesModule::clearCache);
         runPanicStep("clear cosmetics", com.necrozd.client.modules.render.CosmeticsModule::clear);
+        runPanicStep("clear world visual buffers", () -> {
+            com.necrozd.client.modules.render.JumpCirclesModule.clear();
+            com.necrozd.client.modules.render.TrailsModule.clear();
+        });
         runPanicStep("cancel reconnect", AutoReconnectModule::cancel);
         runPanicStep("stop Neuro Trainer", () -> com.necrozd.client.neural.NeuroTrainingManager.panicReset());
         runPanicStep("reset neural engine", NeuralCombatEngine::reset);

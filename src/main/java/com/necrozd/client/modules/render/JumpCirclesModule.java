@@ -3,6 +3,7 @@ package com.necrozd.client.modules.render;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.util.Easing;
 import net.minecraft.client.MinecraftClient;
@@ -34,6 +35,7 @@ public final class JumpCirclesModule extends Module {
     private static volatile float duration = 0.65F;
     private static volatile float animationSpeed = 1.0F;
     private static volatile boolean useThemeColors = true;
+    private static volatile int ringStyle;
 
     private final BooleanSetting jumpOnly = add(new BooleanSetting("on_jump", "On Jump", "При прыжке",
             "Emit a ring when jumping instead of on landing.",
@@ -49,6 +51,9 @@ public final class JumpCirclesModule extends Module {
             1.0, 0.2, 3.0, 0.1, "x"));
     private final BooleanSetting themeColors = add(new BooleanSetting("theme_colors", "Theme Colors", "Цвета темы",
             "Use the active client theme accents.", "Использовать акцентные цвета темы.", true));
+    private final ModeSetting style = add(new ModeSetting("ring_style", "Ring Style", "Стиль кольца",
+            "Choose a neon, ripple, or minimal ring.", "Выбрать неоновое, волновое или минимальное кольцо.",
+            1, "Neon", "Ripple", "Minimal"));
 
     private boolean lastOnGround;
     private boolean sampledGround;
@@ -132,6 +137,7 @@ public final class JumpCirclesModule extends Module {
         duration = Math.max(0.1F, (float) durationSetting.get());
         animationSpeed = (float) speedSetting.get();
         useThemeColors = themeColors.get();
+        ringStyle = style.getIndex();
     }
 
     public static void clear() {
@@ -181,10 +187,22 @@ public final class JumpCirclesModule extends Module {
                     float hue2 = ((segment + 1) / (float) segments + t * 0.18F) % 1.0F;
                     int color1 = useThemeColors ? WorldRenderUtil.themeColor(hue1) : gradient(hue1);
                     int color2 = useThemeColors ? WorldRenderUtil.themeColor(hue2) : gradient(hue2);
+                    if (ringStyle != 2) {
+                        WorldRenderUtil.lineGradient(entry, lines, x1, cy, z1, x2, cy, z2,
+                                color1, color2, alpha * (ringStyle == 0 ? 0.08F : 0.16F),
+                                alpha * (ringStyle == 0 ? 0.24F : 0.38F));
+                    }
                     WorldRenderUtil.lineGradient(entry, lines, x1, cy, z1, x2, cy, z2,
-                            color1, color2, alpha * 0.13F, alpha * 0.28F);
-                    WorldRenderUtil.lineGradient(entry, lines, x1, cy, z1, x2, cy, z2,
-                            color1, color2, alpha * 0.62F, alpha);
+                            color1, color2, alpha * (ringStyle == 2 ? 0.78F : 0.62F), alpha);
+                    if (ringStyle == 1) {
+                        double rippleRadius = ringRadius * 1.12D;
+                        double rx1 = cx + SEGMENT_COS[segment] * rippleRadius;
+                        double rz1 = cz + SEGMENT_SIN[segment] * rippleRadius;
+                        double rx2 = cx + SEGMENT_COS[nextSegment] * rippleRadius;
+                        double rz2 = cz + SEGMENT_SIN[nextSegment] * rippleRadius;
+                        WorldRenderUtil.lineGradient(entry, lines, rx1, cy + 0.012D, rz1, rx2, cy + 0.012D, rz2,
+                                color1, color2, alpha * 0.16F, alpha * 0.32F);
+                    }
                 }
             }
         }
