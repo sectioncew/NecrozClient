@@ -16,7 +16,7 @@ public final class HudPreviewRenderer {
     public static void render(DrawContext ctx, Module module, int x, int y, int width, int height,
                               float alpha, Theme theme) {
         if (module == null || width < 140 || height < 110) return;
-        GuiRenderPipeline.roundRect(ctx, x, y, width, height, 10, ClickGuiScreen.alpha(0xE00D0E12, alpha));
+        GuiRenderPipeline.roundRect(ctx, x, y, width, height, 10, alphaColor(0xE00D0E12, alpha));
         GuiRenderPipeline.roundBorder(ctx, x, y, width, height, 10, ClickGuiScreen.alpha(0x28FFFFFF, alpha));
         GuiRenderPipeline.text(ctx, "LIVE HUD PREVIEW", x + 12, y + 12,
                 ClickGuiScreen.alpha(MUTED, alpha));
@@ -39,6 +39,11 @@ public final class HudPreviewRenderer {
         }
         GuiRenderPipeline.text(ctx, "Values update with module settings",
                 x + 12, y + height - 18, ClickGuiScreen.alpha(MUTED, alpha * 0.8F));
+    }
+
+    private static int alphaColor(int color, float progress) {
+        float clamped = Math.max(0.0F, Math.min(1.0F, progress));
+        return GuiRenderPipeline.withAlpha(color, Math.round(((color >>> 24) & 255) * clamped));
     }
 
     private static void target(DrawContext ctx, int x, int y, int width, float alpha, Theme theme) {
