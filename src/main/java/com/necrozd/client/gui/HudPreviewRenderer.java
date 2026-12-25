@@ -17,11 +17,11 @@ public final class HudPreviewRenderer {
                               float alpha, Theme theme) {
         if (module == null || width < 140 || height < 110) return;
         GuiRenderPipeline.roundRect(ctx, x, y, width, height, 10, alphaColor(0xE00D0E12, alpha));
-        GuiRenderPipeline.roundBorder(ctx, x, y, width, height, 10, ClickGuiScreen.alpha(0x28FFFFFF, alpha));
+        GuiRenderPipeline.roundBorder(ctx, x, y, width, height, 10, alphaColor(0x28FFFFFF, alpha));
         GuiRenderPipeline.text(ctx, "HUD PREVIEW", x + 12, y + 12,
-                ClickGuiScreen.alpha(MUTED, alpha));
+                alphaColor(MUTED, alpha));
         GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate(module.getEnglishName(), width - 24),
-                x + 12, y + 29, ClickGuiScreen.alpha(TEXT, alpha));
+                x + 12, y + 29, alphaColor(TEXT, alpha));
         int px = x + 12;
         int py = y + 54;
         int pw = width - 24;
@@ -37,8 +37,8 @@ public final class HudPreviewRenderer {
         } else {
             watermark(ctx, px, py, pw, alpha, theme);
         }
-        GuiRenderPipeline.text(ctx, "Values update with module settings",
-                x + 12, y + height - 18, ClickGuiScreen.alpha(MUTED, alpha * 0.8F));
+        GuiRenderPipeline.text(ctx, GuiRenderPipeline.truncate("Layout sample • settings remain editable", width - 24),
+                x + 12, y + height - 18, alphaColor(MUTED, alpha * 0.8F));
     }
 
     private static int alphaColor(int color, float progress) {
@@ -47,24 +47,24 @@ public final class HudPreviewRenderer {
     }
 
     private static void target(DrawContext ctx, int x, int y, int width, float alpha, Theme theme) {
-        GuiRenderPipeline.roundRect(ctx, x, y, width, 66, 8, ClickGuiScreen.alpha(ROW, alpha));
-        GuiRenderPipeline.roundRect(ctx, x + 8, y + 9, 28, 28, 6, ClickGuiScreen.alpha(theme.accentFrom, alpha));
-        GuiRenderPipeline.text(ctx, "N", x + 18, y + 19, ClickGuiScreen.alpha(TEXT, alpha));
-        GuiRenderPipeline.text(ctx, "Target Preview", x + 44, y + 10, ClickGuiScreen.alpha(TEXT, alpha));
-        GuiRenderPipeline.text(ctx, "4.2m", x + width - 36, y + 10, ClickGuiScreen.alpha(MUTED, alpha));
-        GuiRenderPipeline.roundRect(ctx, x + 44, y + 29, width - 54, 5, 2, ClickGuiScreen.alpha(0xFF343843, alpha));
+        GuiRenderPipeline.roundRect(ctx, x, y, width, 66, 8, alphaColor(ROW, alpha));
+        GuiRenderPipeline.roundRect(ctx, x + 8, y + 9, 28, 28, 6, alphaColor(theme.accentFrom, alpha));
+        GuiRenderPipeline.text(ctx, "N", x + 18, y + 19, alphaColor(TEXT, alpha));
+        GuiRenderPipeline.text(ctx, "Target Preview", x + 44, y + 10, alphaColor(TEXT, alpha));
+        GuiRenderPipeline.text(ctx, "4.2m", x + width - 36, y + 10, alphaColor(MUTED, alpha));
+        GuiRenderPipeline.roundRect(ctx, x + 44, y + 29, width - 54, 5, 2, alphaColor(0xFF343843, alpha));
         GuiRenderPipeline.roundRect(ctx, x + 44, y + 29, Math.max(1, (width - 54) * 3 / 4), 5, 2,
-                ClickGuiScreen.alpha(theme.accentTo, alpha));
-        GuiRenderPipeline.text(ctx, "15 / 20 HP", x + 44, y + 40, ClickGuiScreen.alpha(MUTED, alpha));
+                alphaColor(theme.accentTo, alpha));
+        GuiRenderPipeline.text(ctx, "15 / 20 HP", x + 44, y + 40, alphaColor(MUTED, alpha));
     }
 
     private static void arrayList(DrawContext ctx, int x, int y, int width, float alpha, Theme theme) {
         for (int i = 0; i < ARRAY_LABELS.length; i++) {
             int rowY = y + i * 22;
-            GuiRenderPipeline.roundRect(ctx, x, rowY, width, 18, 5, ClickGuiScreen.alpha(ROW, alpha));
-            GuiRenderPipeline.text(ctx, ARRAY_LABELS[i], x + 8, rowY + 5, ClickGuiScreen.alpha(TEXT, alpha));
+            GuiRenderPipeline.roundRect(ctx, x, rowY, width, 18, 5, alphaColor(ROW, alpha));
+            GuiRenderPipeline.text(ctx, ARRAY_LABELS[i], x + 8, rowY + 5, alphaColor(TEXT, alpha));
             GuiRenderPipeline.roundRect(ctx, x + width - 3, rowY + 3, 2, 12, 1,
-                    ClickGuiScreen.alpha(theme.accentTo, alpha));
+                    alphaColor(theme.accentTo, alpha));
         }
     }
 
@@ -76,10 +76,10 @@ public final class HudPreviewRenderer {
 
     private static void potionRow(DrawContext ctx, int x, int y, int width, String name, String time,
                                   int color, float alpha) {
-        GuiRenderPipeline.roundRect(ctx, x, y, width, 18, 5, ClickGuiScreen.alpha(ROW, alpha));
-        GuiRenderPipeline.roundRect(ctx, x + 5, y + 4, 3, 10, 1, ClickGuiScreen.alpha(color, alpha));
-        GuiRenderPipeline.text(ctx, name, x + 14, y + 5, ClickGuiScreen.alpha(TEXT, alpha));
-        GuiRenderPipeline.text(ctx, time, x + width - 34, y + 5, ClickGuiScreen.alpha(MUTED, alpha));
+        GuiRenderPipeline.roundRect(ctx, x, y, width, 18, 5, alphaColor(ROW, alpha));
+        GuiRenderPipeline.roundRect(ctx, x + 5, y + 4, 3, 10, 1, alphaColor(color, alpha));
+        GuiRenderPipeline.text(ctx, name, x + 14, y + 5, alphaColor(TEXT, alpha));
+        GuiRenderPipeline.text(ctx, time, x + width - 34, y + 5, alphaColor(MUTED, alpha));
     }
 
     private static void keystrokes(DrawContext ctx, int x, int y, int width, float alpha, Theme theme) {
@@ -91,23 +91,23 @@ public final class HudPreviewRenderer {
         keyCell(ctx, start + key + gap, y + key + gap, key, "S", alpha, theme);
         keyCell(ctx, start + (key + gap) * 2, y + key + gap, key, "D", alpha, theme);
         GuiRenderPipeline.roundRect(ctx, start, y + 2 * (key + gap), key * 3 + gap * 2, 14, 5,
-                ClickGuiScreen.alpha(ROW, alpha));
+                alphaColor(ROW, alpha));
         GuiRenderPipeline.text(ctx, "SPACE", start + key + gap + 1, y + 2 * (key + gap) + 4,
-                ClickGuiScreen.alpha(TEXT, alpha));
+                alphaColor(TEXT, alpha));
     }
 
     private static void keyCell(DrawContext ctx, int x, int y, int size, String label,
                                 float alpha, Theme theme) {
-        GuiRenderPipeline.roundRect(ctx, x, y, size, size, 5, ClickGuiScreen.alpha(ROW, alpha));
-        GuiRenderPipeline.roundBorder(ctx, x, y, size, size, 5, ClickGuiScreen.alpha(theme.accentTo, alpha * 0.6F));
-        GuiRenderPipeline.text(ctx, label, x + 8, y + 8, ClickGuiScreen.alpha(TEXT, alpha));
+        GuiRenderPipeline.roundRect(ctx, x, y, size, size, 5, alphaColor(ROW, alpha));
+        GuiRenderPipeline.roundBorder(ctx, x, y, size, size, 5, alphaColor(theme.accentTo, alpha * 0.6F));
+        GuiRenderPipeline.text(ctx, label, x + 8, y + 8, alphaColor(TEXT, alpha));
     }
 
     private static void watermark(DrawContext ctx, int x, int y, int width, float alpha, Theme theme) {
-        GuiRenderPipeline.roundRect(ctx, x, y, width, 42, 7, ClickGuiScreen.alpha(ROW, alpha));
-        GuiRenderPipeline.roundRect(ctx, x + 8, y + 9, 22, 22, 6, ClickGuiScreen.alpha(theme.accentFrom, alpha));
-        GuiRenderPipeline.text(ctx, "N", x + 15, y + 16, ClickGuiScreen.alpha(TEXT, alpha));
-        GuiRenderPipeline.text(ctx, "NECROZCLIENT", x + 38, y + 10, ClickGuiScreen.alpha(TEXT, alpha));
-        GuiRenderPipeline.text(ctx, "FPS  Ping  TPS", x + 38, y + 25, ClickGuiScreen.alpha(MUTED, alpha));
+        GuiRenderPipeline.roundRect(ctx, x, y, width, 42, 7, alphaColor(ROW, alpha));
+        GuiRenderPipeline.roundRect(ctx, x + 8, y + 9, 22, 22, 6, alphaColor(theme.accentFrom, alpha));
+        GuiRenderPipeline.text(ctx, "N", x + 15, y + 16, alphaColor(TEXT, alpha));
+        GuiRenderPipeline.text(ctx, "NECROZCLIENT", x + 38, y + 10, alphaColor(TEXT, alpha));
+        GuiRenderPipeline.text(ctx, "FPS  Ping  TPS", x + 38, y + 25, alphaColor(MUTED, alpha));
     }
 }
