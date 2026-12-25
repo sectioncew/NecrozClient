@@ -40,44 +40,12 @@ public final class GlStateSnapshot implements AutoCloseable {
 
     private GlStateSnapshot() { }
 
-    private void captureConstructorUnused() {
-        RenderSystem.assertOnRenderThread();
-        closed = false;
-        readFramebuffer = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        drawFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-        activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
-        texture0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        GL13.glActiveTexture(activeTexture);
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, VIEWPORT);
-        viewportX = VIEWPORT[0];
-        viewportY = VIEWPORT[1];
-        viewportW = VIEWPORT[2];
-        viewportH = VIEWPORT[3];
-        blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        blendSrcRgb = GL11.glGetInteger(0x80C9);
-        blendDstRgb = GL11.glGetInteger(0x80C8);
-        blendSrcAlpha = GL11.glGetInteger(0x80CB);
-        blendDstAlpha = GL11.glGetInteger(0x80CA);
-    }
-
     public static GlStateSnapshot capture() {
         INSTANCE.captureState();
         return INSTANCE;
     }
 
     private void captureState() {
-        newStateCapture();
-    }
-
-    private void newStateCapture() {
         RenderSystem.assertOnRenderThread();
         closed = false;
         readFramebuffer = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
