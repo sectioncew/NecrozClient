@@ -14,8 +14,11 @@ import org.lwjgl.opengl.GL30;
  * of the reusable viewport array.
  */
 public final class GlStateSnapshot implements AutoCloseable {
-    private static final GlStateSnapshot INSTANCE = new GlStateSnapshot();
     private static final int[] VIEWPORT = new int[4];
+    private static final GlStateSnapshot[] STACK = {
+            new GlStateSnapshot(), new GlStateSnapshot(), new GlStateSnapshot(), new GlStateSnapshot()
+    };
+    private static int stackDepth;
     private int readFramebuffer;
     private int drawFramebuffer;
     private int program;
@@ -41,8 +44,13 @@ public final class GlStateSnapshot implements AutoCloseable {
     private GlStateSnapshot() { }
 
     public static GlStateSnapshot capture() {
-        INSTANCE.captureState();
-        return INSTANCE;
+        RenderSystem.assertOnRenderThread();
+        if (stackDepth >= STACK.length) {
+            throw new IllegalStateException("Post-process GL state nesting limit exceeded");
+        }
+        GlStateSnapshot snapshot = STACK[stackDepth++];
+        snapshot.captureState();
+        return snapshot;
     }
 
     private void captureState() {
@@ -70,6 +78,9 @@ public final class GlStateSnapshot implements AutoCloseable {
     public void close() {
         if (closed) return;
         RenderSystem.assertOnRenderThread();
+        if (stackDepth <= 0 || STACK[stackDepth - 1] != this) {
+            throw new IllegalStateException("GL state snapshots must close in reverse capture order");
+        }
         closed = true;
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFramebuffer);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
@@ -86,6 +97,7 @@ public final class GlStateSnapshot implements AutoCloseable {
         setEnabled(GL11.GL_DEPTH_TEST, depth);
         setEnabled(GL11.GL_CULL_FACE, cull);
         setEnabled(GL11.GL_SCISSOR_TEST, scissor);
+        stackDepth--;
     }
 
     private static void setEnabled(int capability, boolean enabled) {
