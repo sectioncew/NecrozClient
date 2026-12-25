@@ -8,9 +8,6 @@ import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL14;
-import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
@@ -25,12 +22,8 @@ import java.nio.charset.StandardCharsets;
 public final class KawaseBlur {
     private static final float[] QUAD = {-1F, -1F, 1F, -1F, -1F, 1F, 1F, 1F};
     private static final FloatBuffer QUAD_BUFFER = BufferUtils.createFloatBuffer(8);
-    private static final int MAX_TARGET_EDGE = 1024;
-    private static final int MAX_TARGET_PIXELS = 786432;
-    private static final int[] VIEWPORT = new int[4];
-    private static int failedTargetWidth, failedTargetHeight;
     private static int program, vao, vbo, textureUniform, texelUniform, offsetUniform;
-    private static boolean attempted, available, targetsFailed;
+    private static boolean attempted, available;
 
     private KawaseBlur() { }
 
@@ -46,23 +39,7 @@ public final class KawaseBlur {
         if (width <= 0 || height <= 0 || main.getColorAttachment() == 0) return;
         if (!ensureProgram() || !FrameBufferPool.ensure(width, height)) return;
 
-        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int previousArray = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-        int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
-        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        int srcRgb = GL11.glGetInteger(0x80C9), dstRgb = GL11.glGetInteger(0x80C8);
-        int srcAlpha = GL11.glGetInteger(0x80CB), dstAlpha = GL11.glGetInteger(0x80CA);
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, VIEWPORT);
-        try {
+        try (GlStateSnapshot ignored = GlStateSnapshot.capture()) {
             GL11.glDisable(GL11.GL_BLEND);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDisable(GL11.GL_CULL_FACE);
@@ -73,43 +50,24 @@ public final class KawaseBlur {
             GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, FrameBufferPool.width(), FrameBufferPool.height(),
                     GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
 
-            GL20.glUseProgram(program);
-            GL20.glUniform1i(textureUniform, 0);
-            GL20.glUniform2f(texelUniform, 1.0F / targetWidth, 1.0F / targetHeight);
-            GL30.glBindVertexArray(vao);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
             int source = 0;
             for (int pass = 0; pass < 3; pass++) {
                 int target = 1 - source;
                 GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, FrameBufferPool.framebuffer(target));
-                GL11.glViewport(0, 0, targetWidth, targetHeight);
-                GL20.glUniform1f(offsetUniform, (0.75F + pass * 0.5F) * intensity);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, FrameBufferPool.texture(source));
-                GL11.glDrawArrays(GL11.GL_TRIANGLE_STRIP, 0, 4);
+                GL11.glViewport(0, 0, FrameBufferPool.width(), FrameBufferPool.height());
+                FullscreenPass.draw(program, vao, vbo, FrameBufferPool.texture(source),
+                        textureUniform, texelUniform, offsetUniform,
+                        1.0F / FrameBufferPool.width(), 1.0F / FrameBufferPool.height(),
+                        (0.75F + pass * 0.5F) * intensity);
                 source = target;
             }
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, FrameBufferPool.framebuffer(source));
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, main.fbo);
-            GL30.glBlitFramebuffer(0, 0, targetWidth, targetHeight, 0, 0, width, height,
+            GL30.glBlitFramebuffer(0, 0, FrameBufferPool.width(), FrameBufferPool.height(), 0, 0, width, height,
                     GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
         } catch (RuntimeException | LinkageError error) {
             available = false;
             NecrozDLCClient.LOGGER.warn("Kawase blur failed; retaining unblurred backdrop", error);
-        } finally {
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
-            GL11.glViewport(VIEWPORT[0], VIEWPORT[1], VIEWPORT[2], VIEWPORT[3]);
-            GL20.glUseProgram(previousProgram);
-            GL30.glBindVertexArray(previousVao);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArray);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-            GL13.glActiveTexture(previousActive);
-            GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
-            GL11.glDepthMask(depthMask);
-            setEnabled(GL11.GL_BLEND, blend);
-            setEnabled(GL11.GL_DEPTH_TEST, depth);
-            setEnabled(GL11.GL_CULL_FACE, cull);
-            setEnabled(GL11.GL_SCISSOR_TEST, scissor);
         }
     }
 
@@ -153,7 +111,7 @@ public final class KawaseBlur {
             return false;
         } finally {
             GL30.glBindVertexArray(previousVao);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+            org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         }
     }
 
@@ -200,8 +158,6 @@ public final class KawaseBlur {
         vbo = vao = program = 0;
         available = false;
         attempted = false;
-        targetsFailed = false;
-        failedTargetWidth = failedTargetHeight = 0;
     }
 
     private static final class GL12Compat {
