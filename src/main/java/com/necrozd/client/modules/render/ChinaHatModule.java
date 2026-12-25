@@ -153,7 +153,6 @@ public final class ChinaHatModule extends Module {
         int phase = spin ? (phaseTick / Math.max(1, (int) (4.0F / animationSpeed))) & 63 : 0;
         MatrixStack.Entry entry = matrices.peek();
         double apexY = cy + 0.26D;
-        VertexConsumerProvider.Immediate immediate = consumers instanceof VertexConsumerProvider.Immediate imm ? imm : null;
         VertexConsumer fill = consumers.getBuffer(RenderLayer.getDebugFilledBox());
         for (int i = 0; i < segments; i++) {
             int a = (phase + i * stride) & 63, b = (a + stride) & 63;
@@ -165,7 +164,6 @@ public final class ChinaHatModule extends Module {
             hatVertex(entry, fill, x1, y1, z1, color1, 0.035D);
             hatVertex(entry, fill, x2, y2, z2, color2, 0.035D);
         }
-        if (immediate != null) immediate.draw(RenderLayer.getDebugFilledBox());
         VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
         for (int i = 0; i < segments; i++) {
             int a = (phase + i * stride) & 63, b = (a + stride) & 63;
@@ -177,7 +175,6 @@ public final class ChinaHatModule extends Module {
             WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2, color1, color2, 0.58F, 0.92F);
             if ((i & 1) == 0) WorldRenderUtil.glowLine(entry, lines, cx, apexY, cz, x1, y1, z1, color1, 0.5F);
         }
-        if (immediate != null) immediate.draw(RenderLayer.getLines());
     }
 
     private static double brimY(int index, double baseY, float xTilt, float zTilt) {
