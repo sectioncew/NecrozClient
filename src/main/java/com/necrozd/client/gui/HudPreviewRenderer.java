@@ -34,6 +34,8 @@ public final class HudPreviewRenderer {
             potions(ctx, px, py, pw, alpha, theme);
         } else if ("keystrokes".equals(id) || "keystrokes_module".equals(id)) {
             keystrokes(ctx, px, py, pw, alpha, theme);
+        } else if ("crosshair".equals(id)) {
+            crosshair(ctx, px, py, pw, alpha, theme);
         } else {
             watermark(ctx, px, py, pw, alpha, theme);
         }
