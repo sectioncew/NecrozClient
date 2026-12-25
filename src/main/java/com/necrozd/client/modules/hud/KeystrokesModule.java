@@ -16,8 +16,6 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.RenderTickCounter;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Keystrokes HUD: a compact glass block above the Hotbar with animated key
@@ -48,7 +46,8 @@ public final class KeystrokesModule extends Module {
             GLFW.GLFW_KEY_F10
     ));
 
-    private final Map<String, Float> press = new HashMap<>();
+    // Fixed slots avoid HashMap lookups, boxing and collection growth in the render hot-path.
+    private final float[] press = new float[9];
     private long lastFrameNs;
 
     public KeystrokesModule() {
@@ -99,39 +98,39 @@ public final class KeystrokesModule extends Module {
         lastFrameNs = now;
         int rowY = y + PAD;
 
-        drawKey(ctx, x + PAD + KEY + GAP, rowY, KEY, KEY, "W",
+        drawKey(ctx, 0, x + PAD + KEY + GAP, rowY, KEY, KEY, "W",
                 forward.isPressed(), theme, delta);
         rowY += KEY + GAP;
 
-        drawKey(ctx, x + PAD, rowY, KEY, KEY, "A", left.isPressed(), theme, delta);
-        drawKey(ctx, x + PAD + KEY + GAP, rowY, KEY, KEY, "S", back.isPressed(), theme, delta);
-        drawKey(ctx, x + PAD + (KEY + GAP) * 2, rowY, KEY, KEY, "D", right.isPressed(), theme, delta);
+        drawKey(ctx, 1, x + PAD, rowY, KEY, KEY, "A", left.isPressed(), theme, delta);
+        drawKey(ctx, 2, x + PAD + KEY + GAP, rowY, KEY, KEY, "S", back.isPressed(), theme, delta);
+        drawKey(ctx, 3, x + PAD + (KEY + GAP) * 2, rowY, KEY, KEY, "D", right.isPressed(), theme, delta);
         rowY += KEY + GAP;
 
         int mouseKeyW = (gridW - GAP) / 2;
-        drawKey(ctx, x + PAD, rowY, mouseKeyW, BAR_HEIGHT, "LMB", attack.isPressed(), theme, delta);
-        drawKey(ctx, x + PAD + mouseKeyW + GAP, rowY, mouseKeyW, BAR_HEIGHT,
+        drawKey(ctx, 4, x + PAD, rowY, mouseKeyW, BAR_HEIGHT, "LMB", attack.isPressed(), theme, delta);
+        drawKey(ctx, 5, x + PAD + mouseKeyW + GAP, rowY, mouseKeyW, BAR_HEIGHT,
                 "RMB", use.isPressed(), theme, delta);
         rowY += BAR_HEIGHT + GAP;
 
         if (showJump.get()) {
-            drawKey(ctx, x + PAD, rowY, gridW, BAR_HEIGHT, "SPACE", jump.isPressed(), theme, delta);
+            drawKey(ctx, 6, x + PAD, rowY, gridW, BAR_HEIGHT, "SPACE", jump.isPressed(), theme, delta);
             rowY += BAR_HEIGHT + GAP;
         }
         if (showSneak.get()) {
-            drawKey(ctx, x + PAD, rowY, gridW, BAR_HEIGHT, "SHIFT", sneak.isPressed(), theme, delta);
+            drawKey(ctx, 7, x + PAD, rowY, gridW, BAR_HEIGHT, "SHIFT", sneak.isPressed(), theme, delta);
             rowY += BAR_HEIGHT + GAP;
         }
         if (showSprint.get()) {
-            drawKey(ctx, x + PAD, rowY, gridW, BAR_HEIGHT, "CTRL", sprint.isPressed(), theme, delta);
+            drawKey(ctx, 8, x + PAD, rowY, gridW, BAR_HEIGHT, "CTRL", sprint.isPressed(), theme, delta);
         }
     }
 
-    private void drawKey(DrawContext ctx, int x, int y, int width, int height, String label,
+    private void drawKey(DrawContext ctx, int slot, int x, int y, int width, int height, String label,
                          boolean pressed, Theme theme, float delta) {
-        float current = press.getOrDefault(label, pressed ? 1f : 0f);
+        float current = press[slot];
         float progress = Easing.smoothApproach(current, pressed ? 1f : 0f, delta * 18f);
-        press.put(label, progress);
+        press[slot] = progress;
 
         int background = Easing.mixColor(
                 RenderUtil.withAlpha(0xFF12121F, 225),
@@ -162,7 +161,7 @@ public final class KeystrokesModule extends Module {
     }
     @Override
     public void onDisable() {
-        press.clear();
+        java.util.Arrays.fill(press, 0.0F);
         lastFrameNs = 0L;
     }
 
