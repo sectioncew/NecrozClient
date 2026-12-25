@@ -9,6 +9,7 @@ public final class HudPreviewRenderer {
     private static final int TEXT = 0xFFF4F1F3;
     private static final int MUTED = 0xFF918B93;
     private static final int ROW = 0xD91A1D26;
+    private static final String[] ARRAY_LABELS = {"KillAura", "Velocity", "Sprint"};
 
     private HudPreviewRenderer() { }
 
@@ -53,11 +54,10 @@ public final class HudPreviewRenderer {
     }
 
     private static void arrayList(DrawContext ctx, int x, int y, int width, float alpha, Theme theme) {
-        String[] labels = {"KillAura", "Velocity", "Sprint"};
-        for (int i = 0; i < labels.length; i++) {
+        for (int i = 0; i < ARRAY_LABELS.length; i++) {
             int rowY = y + i * 22;
             GuiRenderPipeline.roundRect(ctx, x, rowY, width, 18, 5, ClickGuiScreen.alpha(ROW, alpha));
-            GuiRenderPipeline.text(ctx, labels[i], x + 8, rowY + 5, ClickGuiScreen.alpha(TEXT, alpha));
+            GuiRenderPipeline.text(ctx, ARRAY_LABELS[i], x + 8, rowY + 5, ClickGuiScreen.alpha(TEXT, alpha));
             GuiRenderPipeline.roundRect(ctx, x + width - 3, rowY + 3, 2, 12, 1,
                     ClickGuiScreen.alpha(theme.accentTo, alpha));
         }
