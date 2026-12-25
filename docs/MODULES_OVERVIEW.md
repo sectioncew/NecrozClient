@@ -4,7 +4,7 @@
 
 ## Модули
 
-Всего **72 регистрации Module**.
+Всего **73 регистрации Module**.
 
 ### HUD — 6
 - HudModule
@@ -75,7 +75,7 @@
 - TrajectoriesModule
 - TracersModule
 - TrailsModule
-- ChinaHatModule — Physics/Wave/Gradient на предрассчитанных таблицах и адаптивной сегментации.
+- ChinaHatModule — Physics/Wave/Gradient на предрассчитанных таблицах, адаптивной сегментации и friend hats из RAM-кэша ClientStorage.
 - ParticlesModule — event-driven фиксированный пул с tick-update и одним render batch.
 - BlockOverlayModule
 - AspectRatioModule — 4:3, 5:4 и пользовательская проекция со сбросом масштаба при отключении.
