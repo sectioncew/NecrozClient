@@ -71,12 +71,15 @@ public final class ArrayListModule extends Module {
 
     @Override
     public void onEnable() {
+        initializeCache();
+    }
+
+    /** Called by ClientBootstrap after every built-in module has been registered. */
+    public void initializeCache() {
         entries.clear();
         visible.clear();
         for (Module module : NecrozDLCClient.MODULES.all()) {
-            if (module != this && !module.isHud()) {
-                entries.put(module.getId(), new Entry(module));
-            }
+            if (module != this && !module.isHud()) entries.put(module.getId(), new Entry(module));
         }
         lastFrameNs = 0L;
     }
