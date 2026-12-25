@@ -14,6 +14,9 @@ import net.minecraft.client.MinecraftClient;
 public final class WallhackModule extends Module {
 
     public static volatile boolean passActive = false;
+    private static volatile boolean espRequested;
+    public static void setEspRequested(boolean requested) { espRequested = requested; }
+    public static boolean isEspRequested() { return espRequested; }
 
     private final BooleanSetting players = add(new BooleanSetting(
             "players", "Players", "Игроки",
@@ -68,7 +71,7 @@ public final class WallhackModule extends Module {
     public static void render(MinecraftClient client, net.minecraft.client.util.math.MatrixStack matrices,
                               net.minecraft.client.render.Camera camera, float tickDelta) {
         WallhackModule module = instance;
-        if (module == null || !module.isEnabled() || passActive) {
+        if (module == null || (!module.isEnabled() && !espRequested) || passActive) {
             return;
         }
         WallhackRenderer.render(client, matrices, camera, tickDelta, module);

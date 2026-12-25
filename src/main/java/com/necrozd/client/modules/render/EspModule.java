@@ -34,6 +34,10 @@ public final class EspModule extends Module {
     private static volatile float opacity = 0.85F;
     private static volatile boolean showHealthBar = true;
     private static volatile int outlineMode;
+    private static volatile boolean showFriends = true, showEnemies = true, chamsEnabled;
+    private static volatile int friendColor = 0xFF58E6A5, enemyColor = 0xFFFF6B6B;
+    private static volatile float maxDistance = 128.0F;
+    private static volatile int entityLimit = 128;
 
     private final BooleanSetting players = add(new BooleanSetting(
             "players", "Players", "Игроки",
@@ -67,6 +71,17 @@ public final class EspModule extends Module {
     private final BooleanSetting healthBar = add(new BooleanSetting(
             "health_bar", "Health Bar", "Полоска здоровья",
             "Draw the target health beside its box.", "Рисовать здоровье цели рядом с рамкой.", true));
+    private final BooleanSetting friendMask = add(new BooleanSetting("friend_mask", "Show Friends", "Показывать друзей", "Render friends with their own ESP color.", "Рисовать друзей отдельным цветом ESP.", true));
+    private final BooleanSetting enemyMask = add(new BooleanSetting("enemy_mask", "Show Enemies", "Показывать врагов", "Render non-friend players with their own ESP color.", "Рисовать игроков не из списка друзей отдельным цветом.", true));
+    private final NumberSetting friendRed = add(NumberSetting.ofInt("friend_red", "Friend Red", "Друг красный", "Friend color red channel.", "Красный канал цвета друга.", 88, 0, 255, ""));
+    private final NumberSetting friendGreen = add(NumberSetting.ofInt("friend_green", "Friend Green", "Друг зелёный", "Friend color green channel.", "Зелёный канал цвета друга.", 230, 0, 255, ""));
+    private final NumberSetting friendBlue = add(NumberSetting.ofInt("friend_blue", "Friend Blue", "Друг синий", "Friend color blue channel.", "Синий канал цвета друга.", 165, 0, 255, ""));
+    private final NumberSetting enemyRed = add(NumberSetting.ofInt("enemy_red", "Enemy Red", "Враг красный", "Enemy color red channel.", "Красный канал цвета врага.", 255, 0, 255, ""));
+    private final NumberSetting enemyGreen = add(NumberSetting.ofInt("enemy_green", "Enemy Green", "Враг зелёный", "Enemy color green channel.", "Зелёный канал цвета врага.", 107, 0, 255, ""));
+    private final NumberSetting enemyBlue = add(NumberSetting.ofInt("enemy_blue", "Enemy Blue", "Враг синий", "Enemy color blue channel.", "Синий канал цвета врага.", 107, 0, 255, ""));
+    private final NumberSetting maxDistanceSetting = add(NumberSetting.ofInt("max_distance", "Max Distance", "Макс. дистанция", "Maximum ESP distance.", "Максимальная дистанция ESP.", 128, 16, 256, "m"));
+    private final NumberSetting entityLimitSetting = add(NumberSetting.ofInt("entity_limit", "Entity Limit", "Лимит сущностей", "Maximum entities processed per frame.", "Максимум сущностей за кадр.", 128, 16, 256, ""));
+    private final BooleanSetting chamsPass = add(new BooleanSetting("chams_pass", "Chams Pass", "Chams-проход", "Use the existing depth-safe WallhackRenderer model pass.", "Использовать существующий проход моделей WallhackRenderer.", false));
     private final ModeSetting outlineStyle = add(new ModeSetting(
             "outline_style", "Outline Style", "Стиль контура",
             "Classic, layered glow, or corner brackets.",
@@ -94,12 +109,12 @@ public final class EspModule extends Module {
     @Override
     public void onDisable() {
         enabled = false;
+        chamsEnabled = false;
+        WallhackModule.setEspRequested(false);
     }
 
-    @Override
-    public void onShutdown() {
-        enabled = false;
-    }
+    @Override public void onShutdown() { onDisable(); }
+    @Override public void onWorldChange() { WallhackModule.setEspRequested(false); }
 
     private void sync() {
         enabled = true;
@@ -113,6 +128,14 @@ public final class EspModule extends Module {
         opacity = (float) opacitySetting.get() / 100.0F;
         showHealthBar = healthBar.get();
         outlineMode = outlineStyle.getIndex();
+        showFriends = friendMask.get();
+        showEnemies = enemyMask.get();
+        friendColor = 0xFF000000 | (friendRed.getInt() << 16) | (friendGreen.getInt() << 8) | friendBlue.getInt();
+        enemyColor = 0xFF000000 | (enemyRed.getInt() << 16) | (enemyGreen.getInt() << 8) | enemyBlue.getInt();
+        maxDistance = (float) maxDistanceSetting.get();
+        entityLimit = entityLimitSetting.getInt();
+        chamsEnabled = chamsPass.get();
+        WallhackModule.setEspRequested(chamsEnabled);
     }
 
     public static void render(MatrixStack matrices, VertexConsumerProvider consumers, Camera camera, float tickDelta) {
@@ -125,8 +148,16 @@ public final class EspModule extends Module {
         VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
         float pulse = 0.82F + 0.18F * (float) Math.sin(System.currentTimeMillis() / (520.0D / animationSpeed));
 
+        int processedEntities = 0;
+        double maxDistanceSquared = maxDistance * maxDistance;
         for (Entity entity : client.world.getEntities()) {
+            if (processedEntities >= entityLimit) break;
             if (entity == null || entity == client.player || !entity.isAlive()) continue;
+            if (entity.squaredDistanceTo(client.player) > maxDistanceSquared) continue;
+            boolean friend = entity instanceof PlayerEntity player
+                    && SocialManager.isFriend(player.getGameProfile().getName());
+            if (entity instanceof PlayerEntity && (friend ? !showFriends : !showEnemies)) continue;
+            processedEntities++;
             double entityX = entity.getX();
             double entityY = entity.getY();
             double entityZ = entity.getZ();
@@ -136,11 +167,9 @@ public final class EspModule extends Module {
                     entityX + halfWidth, entityY + entityHeight, entityZ + halfWidth)) continue;
             float colorT = colorPosition(entity);
             if (colorT < 0.0F) continue;
-            int color = useThemeColors ? WorldRenderUtil.themeColor(colorT) : pickColor(entity);
+            int color = entity instanceof PlayerEntity ? (friend ? friendColor : enemyColor)
+                    : useThemeColors ? WorldRenderUtil.themeColor(colorT) : pickColor(entity);
             color = HitColorModule.apply(entity, color);
-            if (entity instanceof PlayerEntity player && SocialManager.isFriend(player.getGameProfile().getName())) {
-                color = 0xFF58E6A5;
-            }
             double offsetX = MathHelper.lerp(tickDelta, entity.lastRenderX, entityX) - entityX;
             double offsetY = MathHelper.lerp(tickDelta, entity.lastRenderY, entityY) - entityY;
             double offsetZ = MathHelper.lerp(tickDelta, entity.lastRenderZ, entityZ) - entityZ;

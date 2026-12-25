@@ -1,6 +1,7 @@
 package com.necrozd.client.modules.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.necrozd.client.gui.GlStateSnapshot;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -36,7 +37,7 @@ public final class WallhackRenderer {
                               float tickDelta,
                               WallhackModule module) {
         if (client.world == null || client.player == null) return;
-        if (!module.isEnabled()) return;
+        if (!module.isEnabled() && !WallhackModule.isEspRequested()) return;
 
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         VertexConsumerProvider.Immediate consumers = client.getBufferBuilders().getEntityVertexConsumers();
@@ -44,8 +45,8 @@ public final class WallhackRenderer {
         double maxDistance = module.maxDistance();
         double maxDistanceSquared = maxDistance * maxDistance;
 
-        RenderSystem.disableDepthTest();
-        try {
+        try (GlStateSnapshot ignored = GlStateSnapshot.capture()) {
+            RenderSystem.disableDepthTest();
             for (Entity entity : client.world.getEntities()) {
                 if (!(entity instanceof LivingEntity living)) continue;
                 if (entity == client.player) continue;
@@ -83,8 +84,6 @@ public final class WallhackRenderer {
 
                 matrices.pop();
             }
-        } finally {
-            RenderSystem.enableDepthTest();
         }
     }
 }
