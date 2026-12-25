@@ -1,6 +1,8 @@
 package com.necrozd.client.modules.render;
 
 import com.necrozd.client.modules.misc.PanicModule;
+import com.necrozd.client.gui.KawaseBlur;
+import com.necrozd.client.core.Module;
 import com.necrozd.client.render.RenderLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -24,6 +26,23 @@ public final class EspRenderer {
 
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(RenderLayerRegistry::renderAll);
+        WorldRenderEvents.LAST.register(context -> renderWorldBloom());
+    }
+
+    private static void renderWorldBloom() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null || client.world == null || PanicModule.isPanicking()) return;
+        for (Module module : com.necrozd.client.NecrozDLCClient.MODULES.all()) {
+            if (!module.isEnabled()) continue;
+            String id = module.getId();
+            if ("esp".equals(id) || "target_esp".equals(id) || "tracers".equals(id)
+                    || "trajectories".equals(id) || "wallhack".equals(id)
+                    || "block_overlay".equals(id) || "jump_circles".equals(id)
+                    || "particles".equals(id) || "china_hat".equals(id)) {
+                KawaseBlur.renderBloom(0.38F);
+                return;
+            }
+        }
     }
 
     private static void renderWorld(WorldRenderContext ctx) {
