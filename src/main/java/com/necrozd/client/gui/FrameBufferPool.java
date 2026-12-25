@@ -2,6 +2,7 @@ package com.necrozd.client.gui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 
 /**
@@ -38,6 +39,7 @@ public final class FrameBufferPool {
         if (targetW == failedWidth && targetH == failedHeight) return false;
 
         try (GlStateSnapshot ignored = GlStateSnapshot.capture()) {
+            GL13.glActiveTexture(GL13.GL_TEXTURE0);
             releaseTargets();
             try {
                 for (int i = 0; i < TARGET_COUNT; i++) {
