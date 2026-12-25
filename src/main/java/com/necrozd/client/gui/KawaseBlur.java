@@ -3,6 +3,7 @@ package com.necrozd.client.gui;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.modules.misc.PanicModule;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderSystem;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
@@ -37,6 +38,7 @@ public final class KawaseBlur {
     private KawaseBlur() { }
 
     public static void renderBackdrop(float intensity) {
+        RenderSystem.assertOnRenderThread();
         intensity = Math.max(0.0F, Math.min(1.0F, intensity));
         if (intensity <= 0.01F) return;
         MinecraftClient client = MinecraftClient.getInstance();
@@ -255,6 +257,7 @@ public final class KawaseBlur {
     }
 
     public static void shutdown() {
+        RenderSystem.assertOnRenderThread();
         deleteTargets();
         if (vbo != 0) GL15.glDeleteBuffers(vbo);
         if (vao != 0) GL30.glDeleteVertexArrays(vao);
