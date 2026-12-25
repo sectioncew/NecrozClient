@@ -34,6 +34,8 @@ public final class HudPreviewRenderer {
             potions(ctx, px, py, pw, alpha, theme);
         } else if ("keystrokes".equals(id) || "keystrokes_module".equals(id)) {
             keystrokes(ctx, px, py, pw, alpha, theme);
+        } else if ("crosshair".equals(id)) {
+            crosshair(ctx, px, py, pw, alpha, theme);
         } else {
             watermark(ctx, px, py, pw, alpha, theme);
         }
@@ -100,6 +102,22 @@ public final class HudPreviewRenderer {
         GuiRenderPipeline.roundRect(ctx, x, y, size, size, 5, alphaColor(ROW, alpha));
         GuiRenderPipeline.roundBorder(ctx, x, y, size, size, 5, alphaColor(theme.accentTo, alpha * 0.6F));
         GuiRenderPipeline.text(ctx, label, x + 8, y + 8, alphaColor(TEXT, alpha));
+    }
+
+    private static void crosshair(DrawContext ctx, int x, int y, int width, float alpha, Theme theme) {
+        int cx = x + width / 2;
+        int cy = y + 34;
+        int color = alphaColor(theme.accentTo, alpha);
+        int shadow = alphaColor(0xB9000000, alpha);
+        GuiRenderPipeline.rect(ctx, cx - 17, cy - 1, 10, 2, shadow);
+        GuiRenderPipeline.rect(ctx, cx + 7, cy - 1, 10, 2, shadow);
+        GuiRenderPipeline.rect(ctx, cx - 1, cy - 17, 2, 10, shadow);
+        GuiRenderPipeline.rect(ctx, cx - 1, cy + 7, 2, 10, shadow);
+        GuiRenderPipeline.rect(ctx, cx - 16, cy, 8, 1, color);
+        GuiRenderPipeline.rect(ctx, cx + 8, cy, 8, 1, color);
+        GuiRenderPipeline.rect(ctx, cx, cy - 16, 1, 8, color);
+        GuiRenderPipeline.rect(ctx, cx, cy + 8, 1, 8, color);
+        GuiRenderPipeline.roundRect(ctx, cx - 2, cy - 2, 4, 4, 2, color);
     }
 
     private static void watermark(DrawContext ctx, int x, int y, int width, float alpha, Theme theme) {

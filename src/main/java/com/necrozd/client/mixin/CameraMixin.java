@@ -17,6 +17,14 @@ public abstract class CameraMixin {
     @Shadow
     protected abstract void setRotation(float yaw, float pitch);
 
+    @Inject(method = "clipToSpace(F)F", at = @At("HEAD"), cancellable = true)
+    private void necrozd$disableCameraCollision(float desiredDistance,
+                                                org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
+        if (com.necrozd.client.modules.render.CameraClipModule.isActive()) {
+            cir.setReturnValue(desiredDistance);
+        }
+    }
+
     @Inject(method = "update", at = @At("TAIL"))
     private void necrozd$applySmoothAuraRotation(BlockView area, Entity focusedEntity, boolean thirdPerson,
                                                  boolean inverseView, float tickDelta, CallbackInfo ci) {
