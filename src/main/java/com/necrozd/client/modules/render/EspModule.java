@@ -3,6 +3,7 @@ package com.necrozd.client.modules.render;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
@@ -16,7 +17,6 @@ import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import com.necrozd.client.social.SocialManager;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -32,6 +32,7 @@ public final class EspModule extends Module {
     private static volatile boolean useThemeColors = true;
     private static volatile float opacity = 0.85F;
     private static volatile boolean showHealthBar = true;
+    private static volatile int outlineMode;
 
     private final BooleanSetting players = add(new BooleanSetting(
             "players", "Players", "Игроки",
@@ -65,6 +66,11 @@ public final class EspModule extends Module {
     private final BooleanSetting healthBar = add(new BooleanSetting(
             "health_bar", "Health Bar", "Полоска здоровья",
             "Draw the target health beside its box.", "Рисовать здоровье цели рядом с рамкой.", true));
+    private final ModeSetting outlineStyle = add(new ModeSetting(
+            "outline_style", "Outline Style", "Стиль контура",
+            "Classic, layered glow, or corner brackets.",
+            "Классический контур, многослойное свечение или угловые скобки.",
+            1, "Classic", "Glow", "Corners"));
 
     public EspModule() {
         super("esp", "ESP", "ESP",
@@ -105,6 +111,7 @@ public final class EspModule extends Module {
         useThemeColors = themeColors.get();
         opacity = (float) opacitySetting.get() / 100.0F;
         showHealthBar = healthBar.get();
+        outlineMode = outlineStyle.getIndex();
     }
 
     public static void render(MatrixStack matrices, VertexConsumerProvider consumers, Camera camera, float tickDelta) {
@@ -119,35 +126,48 @@ public final class EspModule extends Module {
 
         for (Entity entity : client.world.getEntities()) {
             if (entity == null || entity == client.player || !entity.isAlive()) continue;
-            if (!WorldRenderUtil.isVisible(entity.getBoundingBox())) continue;
+            double entityX = entity.getX();
+            double entityY = entity.getY();
+            double entityZ = entity.getZ();
+            double halfWidth = entity.getWidth() * 0.5D;
+            double entityHeight = entity.getHeight();
+            if (!WorldRenderUtil.isVisible(entityX - halfWidth, entityY, entityZ - halfWidth,
+                    entityX + halfWidth, entityY + entityHeight, entityZ + halfWidth)) continue;
             float colorT = colorPosition(entity);
             if (colorT < 0.0F) continue;
             int color = useThemeColors ? WorldRenderUtil.themeColor(colorT) : pickColor(entity);
             if (entity instanceof PlayerEntity player && SocialManager.isFriend(player.getGameProfile().getName())) {
                 color = 0xFF58E6A5;
             }
-            Box box = entity.getBoundingBox();
-            double offsetX = MathHelper.lerp(tickDelta, entity.lastRenderX, entity.getX()) - entity.getX();
-            double offsetY = MathHelper.lerp(tickDelta, entity.lastRenderY, entity.getY()) - entity.getY();
-            double offsetZ = MathHelper.lerp(tickDelta, entity.lastRenderZ, entity.getZ()) - entity.getZ();
-            double x1 = box.minX - boxSize + offsetX - camPos.x;
-            double y1 = box.minY - boxSize + offsetY - camPos.y;
-            double z1 = box.minZ - boxSize + offsetZ - camPos.z;
-            double x2 = box.maxX + boxSize + offsetX - camPos.x;
-            double y2 = box.maxY + boxSize + offsetY - camPos.y;
-            double z2 = box.maxZ + boxSize + offsetZ - camPos.z;
+            double offsetX = MathHelper.lerp(tickDelta, entity.lastRenderX, entityX) - entityX;
+            double offsetY = MathHelper.lerp(tickDelta, entity.lastRenderY, entityY) - entityY;
+            double offsetZ = MathHelper.lerp(tickDelta, entity.lastRenderZ, entityZ) - entityZ;
+            double x1 = entityX - halfWidth - boxSize + offsetX - camPos.x;
+            double y1 = entityY - boxSize + offsetY - camPos.y;
+            double z1 = entityZ - halfWidth - boxSize + offsetZ - camPos.z;
+            double x2 = entityX + halfWidth + boxSize + offsetX - camPos.x;
+            double y2 = entityY + entityHeight + boxSize + offsetY - camPos.y;
+            double z2 = entityZ + halfWidth + boxSize + offsetZ - camPos.z;
 
             float colorAlpha = ((color >>> 24) & 0xFF) / 255.0F;
             float alpha = colorAlpha * pulse * opacity;
             if (alpha <= 0.001F) continue;
-            drawWireBox(matrices, lines, x1, y1, z1, x2, y2, z2,
-                    ((color >>> 16) & 0xFF) / 255.0F,
-                    ((color >>> 8) & 0xFF) / 255.0F,
-                    (color & 0xFF) / 255.0F, alpha * 0.18F);
-            drawWireBox(matrices, lines, x1, y1, z1, x2, y2, z2,
-                    ((color >>> 16) & 0xFF) / 255.0F,
-                    ((color >>> 8) & 0xFF) / 255.0F,
-                    (color & 0xFF) / 255.0F, alpha);
+            float red = ((color >>> 16) & 0xFF) / 255.0F;
+            float green = ((color >>> 8) & 0xFF) / 255.0F;
+            float blue = (color & 0xFF) / 255.0F;
+            if (outlineMode == 2) {
+                drawCornerBox(matrices, lines, x1, y1, z1, x2, y2, z2,
+                        red, green, blue, alpha);
+            } else {
+                if (outlineMode == 1) {
+                    drawWireBox(matrices, lines, x1, y1, z1, x2, y2, z2,
+                            red, green, blue, alpha * 0.10F);
+                    drawWireBox(matrices, lines, x1, y1, z1, x2, y2, z2,
+                            red, green, blue, alpha * 0.30F);
+                }
+                drawWireBox(matrices, lines, x1, y1, z1, x2, y2, z2,
+                        red, green, blue, alpha);
+            }
             if (showHealthBar && entity instanceof LivingEntity living) {
                 float health = MathHelper.clamp(living.getHealth() / Math.max(1.0F, living.getMaxHealth()), 0.0F, 1.0F);
                 float barX = (float) (x1 - 0.045D);
@@ -173,6 +193,35 @@ public final class EspModule extends Module {
         if (entity instanceof HostileEntity) return 0xFFFF4D4D;
         if (entity instanceof PassiveEntity) return 0xFF4ADE80;
         return 0xFFFBBF24;
+    }
+
+    private static void drawCornerBox(MatrixStack matrices, VertexConsumer lines,
+                                       double x1, double y1, double z1, double x2, double y2, double z2,
+                                       float r, float g, float b, float a) {
+        MatrixStack.Entry entry = matrices.peek();
+        double sx = (x2 - x1) * 0.27D;
+        double sy = (y2 - y1) * 0.22D;
+        double sz = (z2 - z1) * 0.27D;
+        for (int ix = 0; ix < 2; ix++) {
+            double x = ix == 0 ? x1 : x2;
+            double dx = ix == 0 ? sx : -sx;
+            for (int iz = 0; iz < 2; iz++) {
+                double z = iz == 0 ? z1 : z2;
+                double dz = iz == 0 ? sz : -sz;
+                line(entry, lines, x, y1, z, x + dx, y1, z, r, g, b, a);
+                line(entry, lines, x, y1, z, x, y1, z + dz, r, g, b, a);
+                line(entry, lines, x, y2, z, x + dx, y2, z, r, g, b, a);
+                line(entry, lines, x, y2, z, x, y2, z + dz, r, g, b, a);
+            }
+        }
+        for (int ix = 0; ix < 2; ix++) {
+            double x = ix == 0 ? x1 : x2;
+            for (int iz = 0; iz < 2; iz++) {
+                double z = iz == 0 ? z1 : z2;
+                line(entry, lines, x, y1, z, x, y1 + sy, z, r, g, b, a * 0.72F);
+                line(entry, lines, x, y2, z, x, y2 - sy, z, r, g, b, a * 0.72F);
+            }
+        }
     }
 
     public static void drawWireBox(MatrixStack matrices, VertexConsumer lines,

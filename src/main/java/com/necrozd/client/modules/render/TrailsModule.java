@@ -3,6 +3,7 @@ package com.necrozd.client.modules.render;
 import com.necrozd.client.core.BooleanSetting;
 import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
+import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
 import com.necrozd.client.util.Easing;
 import net.minecraft.client.MinecraftClient;
@@ -30,6 +31,7 @@ public final class TrailsModule extends Module {
     private static volatile float animationSpeed = 1.0F;
     private static volatile float trailSize = 0.035F;
     private static volatile boolean useThemeColors = true;
+    private static volatile int trailStyle;
 
     private final NumberSetting duration = add(NumberSetting.ofDouble("duration", "Trail Duration", "Длительность",
             "How long the trail remains visible.", "Как долго остаётся видимым след.",
@@ -43,6 +45,11 @@ public final class TrailsModule extends Module {
     private final BooleanSetting themeColors = add(new BooleanSetting(
             "theme_colors", "Theme Colors", "Цвета темы",
             "Use the active client theme accents.", "Использовать акцентные цвета темы.", true));
+    private final ModeSetting style = add(new ModeSetting(
+            "trail_style", "Trail Style", "Стиль следа",
+            "Select layered glow, ribbon, or core trail rendering.",
+            "Выбрать многослойное свечение, ленту или центральную линию.",
+            0, "Glow", "Ribbon", "Core"));
 
     public TrailsModule() {
         super("trails", "Trails", "Следы",
@@ -80,6 +87,7 @@ public final class TrailsModule extends Module {
         animationSpeed = (float) speed.get();
         trailSize = (float) size.get();
         useThemeColors = themeColors.get();
+        trailStyle = style.getIndex();
 
         if (client == null || client.player == null || client.world == null) {
             clear();
@@ -187,12 +195,22 @@ public final class TrailsModule extends Module {
         int color1 = useThemeColors ? WorldRenderUtil.themeColor(hue) : mix(0xFF61D8C2, 0xFFFF78B7, along);
         int color2 = useThemeColors ? WorldRenderUtil.themeColor((hue + 0.08F) % 1.0F) : color1;
 
-        WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
-                color1, color2, fade * 0.14F, fade * 0.36F);
-        WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
-                color1, color2, fade * 0.48F, fade * 0.88F);
-        WorldRenderUtil.line(entry, lines, x1, y1 + trailSize, z1, x2, y2 + trailSize, z2, color1, fade * 0.2F);
-        WorldRenderUtil.line(entry, lines, x1, y1 - trailSize, z1, x2, y2 - trailSize, z2, color2, fade * 0.2F);
+        if (trailStyle == 0) {
+            WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
+                    color1, color2, fade * 0.10F, fade * 0.28F);
+            WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
+                    color1, color2, fade * 0.42F, fade * 0.76F);
+        } else if (trailStyle == 1) {
+            WorldRenderUtil.line(entry, lines, x1, y1 + trailSize, z1, x2, y2 + trailSize, z2,
+                    color1, fade * 0.46F);
+            WorldRenderUtil.line(entry, lines, x1, y1 - trailSize, z1, x2, y2 - trailSize, z2,
+                    color2, fade * 0.46F);
+            WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
+                    color1, color2, fade * 0.48F, fade * 0.92F);
+        } else {
+            WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2,
+                    color1, color2, fade * 0.82F, fade);
+        }
     }
 
     private static double distanceSquared(double x1, double y1, double z1, double x2, double y2, double z2) {
