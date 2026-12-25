@@ -3,7 +3,7 @@ package com.necrozd.client.gui;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.modules.misc.PanicModule;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderSystem;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
