@@ -89,7 +89,7 @@ public final class ChinaHatModule extends Module {
         sync();
         phaseTick = (phaseTick + 1) & 4095;
         friendCount = 0;
-        List<PlayerEntity> players = client.world.getPlayers();
+        List<? extends PlayerEntity> players = client.world.getPlayers();
         for (int i = 0; i < players.size() && friendCount < FRIEND_ENTITY_IDS.length; i++) {
             PlayerEntity player = players.get(i);
             if (player != client.player && SocialManager.isFriend(player.getGameProfile().getName())) {
@@ -131,7 +131,7 @@ public final class ChinaHatModule extends Module {
         if (!active || !WorldRenderUtil.ready(matrices, consumers, camera)) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null) return;
-        List<PlayerEntity> players = client.world.getPlayers();
+        List<? extends PlayerEntity> players = client.world.getPlayers();
         for (int i = 0; i < players.size(); i++) {
             PlayerEntity player = players.get(i);
             if (player != client.player && (!friendHats || Arrays.binarySearch(FRIEND_ENTITY_IDS, 0, friendCount, player.getId()) < 0)) continue;
