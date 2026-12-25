@@ -34,6 +34,8 @@ public final class GlStateSnapshot implements AutoCloseable {
     private int blendDstRgb;
     private int blendSrcAlpha;
     private int blendDstAlpha;
+    private int blendEquationRgb;
+    private int blendEquationAlpha;
     private boolean blend;
     private boolean depth;
     private boolean cull;
@@ -72,6 +74,8 @@ public final class GlStateSnapshot implements AutoCloseable {
         depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         blendSrcRgb = GL11.glGetInteger(0x80C9); blendDstRgb = GL11.glGetInteger(0x80C8);
         blendSrcAlpha = GL11.glGetInteger(0x80CB); blendDstAlpha = GL11.glGetInteger(0x80CA);
+        blendEquationRgb = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_RGB);
+        blendEquationAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
     }
 
     @Override
@@ -92,6 +96,7 @@ public final class GlStateSnapshot implements AutoCloseable {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture0);
         GL13.glActiveTexture(activeTexture);
         GL14.glBlendFuncSeparate(blendSrcRgb, blendDstRgb, blendSrcAlpha, blendDstAlpha);
+        GL20.glBlendEquationSeparate(blendEquationRgb, blendEquationAlpha);
         GL11.glDepthMask(depthMask);
         setEnabled(GL11.GL_BLEND, blend);
         setEnabled(GL11.GL_DEPTH_TEST, depth);
