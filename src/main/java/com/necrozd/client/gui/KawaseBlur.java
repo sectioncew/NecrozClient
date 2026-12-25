@@ -192,16 +192,16 @@ public final class KawaseBlur {
         attempted = true;
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        int vs = 0;
+        int fs = 0;
         try {
-            int vs = compile(GL20.GL_VERTEX_SHADER, readShader("kawase.vsh"));
-            int fs = compile(GL20.GL_FRAGMENT_SHADER, readShader("kawase.fsh"));
+            vs = compile(GL20.GL_VERTEX_SHADER, readShader("kawase.vsh"));
+            fs = compile(GL20.GL_FRAGMENT_SHADER, readShader("kawase.fsh"));
             program = GL20.glCreateProgram();
             GL20.glAttachShader(program, vs);
             GL20.glAttachShader(program, fs);
             GL20.glBindAttribLocation(program, 0, "Position");
             GL20.glLinkProgram(program);
-            GL20.glDeleteShader(vs);
-            GL20.glDeleteShader(fs);
             if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == 0) {
                 throw new IllegalStateException(GL20.glGetProgramInfoLog(program));
             }
@@ -225,6 +225,8 @@ public final class KawaseBlur {
             NecrozDLCClient.LOGGER.warn("Unable to initialize Kawase shader", error);
             return false;
         } finally {
+            if (vs != 0) GL20.glDeleteShader(vs);
+            if (fs != 0) GL20.glDeleteShader(fs);
             GL30.glBindVertexArray(previousVao);
             org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         }
