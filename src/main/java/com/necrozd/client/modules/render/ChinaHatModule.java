@@ -10,6 +10,10 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.player.PlayerEntity;
+import com.necrozd.client.social.SocialManager;
+import java.util.Arrays;
+import java.util.List;
 
 /** Fixed-table animated hat geometry with distance-adaptive segment budgets. */
 public final class ChinaHatModule extends Module {
@@ -35,6 +39,9 @@ public final class ChinaHatModule extends Module {
     private static volatile boolean physics = true;
     private static volatile boolean wave = true;
     private static volatile boolean gradient = true;
+    private static volatile boolean friendHats;
+    private static final int[] FRIEND_ENTITY_IDS = new int[64];
+    private static int friendCount;
     private static volatile float waveAmplitude = 0.035F;
     private static volatile float tiltX;
     private static volatile float tiltZ;
@@ -54,6 +61,8 @@ public final class ChinaHatModule extends Module {
             "Animate the brim height with a cached wave table.", "Анимировать высоту полей по таблице синусов.", true));
     private final BooleanSetting gradientSetting = add(new BooleanSetting("gradient", "Gradient", "Градиент",
             "Use a precomputed color gradient.", "Использовать заранее рассчитанный градиент.", true));
+    private final BooleanSetting friendHatsSetting = add(new BooleanSetting("friend_hats", "Friend Hats", "Шляпы друзей",
+            "Render hats above friends from the ClientStorage RAM cache.", "Рисовать шляпы друзей из RAM-кэша ClientStorage.", false));
     private final NumberSetting waveAmplitudeSetting = add(NumberSetting.ofDouble("wave_amplitude", "Wave Amplitude", "Амплитуда волны",
             "Maximum brim height variation.", "Максимальное изменение высоты полей.", 0.035, 0.0, 0.12, 0.005, "m"));
 
@@ -74,10 +83,20 @@ public final class ChinaHatModule extends Module {
         if (client == null || client.player == null || client.world == null) {
             active = false;
             tiltX = tiltZ = 0.0F;
+            friendCount = 0;
             return;
         }
         sync();
         phaseTick = (phaseTick + 1) & 4095;
+        friendCount = 0;
+        List<PlayerEntity> players = client.world.getPlayers();
+        for (int i = 0; i < players.size() && friendCount < FRIEND_ENTITY_IDS.length; i++) {
+            PlayerEntity player = players.get(i);
+            if (player != client.player && SocialManager.isFriend(player.getGameProfile().getName())) {
+                FRIEND_ENTITY_IDS[friendCount++] = player.getId();
+            }
+        }
+        Arrays.sort(FRIEND_ENTITY_IDS, 0, friendCount);
         if (physics) {
             double vx = client.player.getVelocity().x;
             double vz = client.player.getVelocity().z;
@@ -97,6 +116,7 @@ public final class ChinaHatModule extends Module {
         physics = physicsSetting.get();
         wave = waveSetting.get();
         gradient = gradientSetting.get();
+        friendHats = friendHatsSetting.get();
         waveAmplitude = (float) waveAmplitudeSetting.get();
     }
 
@@ -104,60 +124,55 @@ public final class ChinaHatModule extends Module {
         active = false;
         tiltX = tiltZ = 0.0F;
         phaseTick = 0;
+        friendCount = 0;
     }
 
     public static void render(MatrixStack matrices, VertexConsumerProvider consumers, Camera camera, float tickDelta) {
         if (!active || !WorldRenderUtil.ready(matrices, consumers, camera)) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null) return;
+        List<PlayerEntity> players = client.world.getPlayers();
+        for (int i = 0; i < players.size(); i++) {
+            PlayerEntity player = players.get(i);
+            if (player != client.player && (!friendHats || Arrays.binarySearch(FRIEND_ENTITY_IDS, 0, friendCount, player.getId()) < 0)) continue;
+            renderHat(player, matrices, consumers, camera, tickDelta);
+        }
+    }
 
-        double px = client.player.lastRenderX + (client.player.getX() - client.player.lastRenderX) * tickDelta;
-        double py = client.player.lastRenderY + (client.player.getY() - client.player.lastRenderY) * tickDelta;
-        double pz = client.player.lastRenderZ + (client.player.getZ() - client.player.lastRenderZ) * tickDelta;
-        double cx = px - camera.getPos().x;
-        double cy = py + client.player.getHeight() + 0.15D - camera.getPos().y;
-        double cz = pz - camera.getPos().z;
-        double dx = px - camera.getPos().x;
-        double dy = py - camera.getPos().y;
-        double dz = pz - camera.getPos().z;
+    private static void renderHat(PlayerEntity player, MatrixStack matrices,
+                                  VertexConsumerProvider consumers, Camera camera, float tickDelta) {
+        double px = player.lastRenderX + (player.getX() - player.lastRenderX) * tickDelta;
+        double py = player.lastRenderY + (player.getY() - player.lastRenderY) * tickDelta;
+        double pz = player.lastRenderZ + (player.getZ() - player.lastRenderZ) * tickDelta;
+        double camX = camera.getPos().x, camY = camera.getPos().y, camZ = camera.getPos().z;
+        double cx = px - camX, cy = py + player.getHeight() + 0.15D - camY, cz = pz - camZ;
+        double dx = px - camX, dy = py - camY, dz = pz - camZ;
         double distanceSquared = dx * dx + dy * dy + dz * dz;
         int segments = distanceSquared < 64.0D ? 64 : distanceSquared < 400.0D ? 48 : 32;
         int stride = TABLE_SIZE / segments;
         int phase = spin ? (phaseTick / Math.max(1, (int) (4.0F / animationSpeed))) & 63 : 0;
         MatrixStack.Entry entry = matrices.peek();
         double apexY = cy + 0.26D;
-
         VertexConsumerProvider.Immediate immediate = consumers instanceof VertexConsumerProvider.Immediate imm ? imm : null;
         VertexConsumer fill = consumers.getBuffer(RenderLayer.getDebugFilledBox());
         for (int i = 0; i < segments; i++) {
-            int a = (phase + i * stride) & 63;
-            int b = (a + stride) & 63;
-            double x1 = cx + COS[a] * radius;
-            double z1 = cz + SIN[a] * radius;
-            double x2 = cx + COS[b] * radius;
-            double z2 = cz + SIN[b] * radius;
-            double y1 = brimY(a, cy, tiltX, tiltZ);
-            double y2 = brimY(b, cy, tiltX, tiltZ);
-            int color1 = colorAt(a);
-            int color2 = colorAt(b);
+            int a = (phase + i * stride) & 63, b = (a + stride) & 63;
+            double x1 = cx + COS[a] * radius, z1 = cz + SIN[a] * radius;
+            double x2 = cx + COS[b] * radius, z2 = cz + SIN[b] * radius;
+            double y1 = brimY(a, cy, tiltX, tiltZ), y2 = brimY(b, cy, tiltX, tiltZ);
+            int color1 = colorAt(a), color2 = colorAt(b);
             hatVertex(entry, fill, cx, apexY, cz, color1, 0.035D);
             hatVertex(entry, fill, x1, y1, z1, color1, 0.035D);
             hatVertex(entry, fill, x2, y2, z2, color2, 0.035D);
         }
         if (immediate != null) immediate.draw(RenderLayer.getDebugFilledBox());
-
         VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
         for (int i = 0; i < segments; i++) {
-            int a = (phase + i * stride) & 63;
-            int b = (a + stride) & 63;
-            double x1 = cx + COS[a] * radius;
-            double z1 = cz + SIN[a] * radius;
-            double x2 = cx + COS[b] * radius;
-            double z2 = cz + SIN[b] * radius;
-            double y1 = brimY(a, cy, tiltX, tiltZ);
-            double y2 = brimY(b, cy, tiltX, tiltZ);
-            int color1 = colorAt(a);
-            int color2 = colorAt(b);
+            int a = (phase + i * stride) & 63, b = (a + stride) & 63;
+            double x1 = cx + COS[a] * radius, z1 = cz + SIN[a] * radius;
+            double x2 = cx + COS[b] * radius, z2 = cz + SIN[b] * radius;
+            double y1 = brimY(a, cy, tiltX, tiltZ), y2 = brimY(b, cy, tiltX, tiltZ);
+            int color1 = colorAt(a), color2 = colorAt(b);
             WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2, color1, color2, 0.14F, 0.42F);
             WorldRenderUtil.lineGradient(entry, lines, x1, y1, z1, x2, y2, z2, color1, color2, 0.58F, 0.92F);
             if ((i & 1) == 0) WorldRenderUtil.glowLine(entry, lines, cx, apexY, cz, x1, y1, z1, color1, 0.5F);
