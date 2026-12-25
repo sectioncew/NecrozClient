@@ -28,9 +28,6 @@ public final class KawaseBlur {
     private static final int MAX_TARGET_EDGE = 1024;
     private static final int MAX_TARGET_PIXELS = 786432;
     private static final int[] VIEWPORT = new int[4];
-    private static int[] framebuffers = new int[2];
-    private static int[] textures = new int[2];
-    private static int targetWidth, targetHeight, sourceWidth, sourceHeight;
     private static int failedTargetWidth, failedTargetHeight;
     private static int program, vao, vbo, textureUniform, texelUniform, offsetUniform;
     private static boolean attempted, available, targetsFailed;
@@ -47,7 +44,7 @@ public final class KawaseBlur {
         int width = main.textureWidth;
         int height = main.textureHeight;
         if (width <= 0 || height <= 0 || main.getColorAttachment() == 0) return;
-        if (!ensureProgram() || !ensureTargets(width, height)) return;
+        if (!ensureProgram() || !FrameBufferPool.ensure(width, height)) return;
 
         int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
@@ -72,8 +69,8 @@ public final class KawaseBlur {
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             GL11.glDepthMask(false);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffers[0]);
-            GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, targetWidth, targetHeight,
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, FrameBufferPool.framebuffer(0));
+            GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, FrameBufferPool.width(), FrameBufferPool.height(),
                     GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
 
             GL20.glUseProgram(program);
@@ -84,14 +81,14 @@ public final class KawaseBlur {
             int source = 0;
             for (int pass = 0; pass < 3; pass++) {
                 int target = 1 - source;
-                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffers[target]);
+                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, FrameBufferPool.framebuffer(target));
                 GL11.glViewport(0, 0, targetWidth, targetHeight);
                 GL20.glUniform1f(offsetUniform, (0.75F + pass * 0.5F) * intensity);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[source]);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, FrameBufferPool.texture(source));
                 GL11.glDrawArrays(GL11.GL_TRIANGLE_STRIP, 0, 4);
                 source = target;
             }
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffers[source]);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, FrameBufferPool.framebuffer(source));
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, main.fbo);
             GL30.glBlitFramebuffer(0, 0, targetWidth, targetHeight, 0, 0, width, height,
                     GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
@@ -113,62 +110,6 @@ public final class KawaseBlur {
             setEnabled(GL11.GL_DEPTH_TEST, depth);
             setEnabled(GL11.GL_CULL_FACE, cull);
             setEnabled(GL11.GL_SCISSOR_TEST, scissor);
-        }
-    }
-
-    private static boolean ensureTargets(int width, int height) {
-        int scale = Math.max(4, (int) Math.ceil(Math.max(width, height) / (double) MAX_TARGET_EDGE));
-        int w = Math.max(1, width / scale);
-        int h = Math.max(1, height / scale);
-        while ((long) w * h > MAX_TARGET_PIXELS) {
-            scale++;
-            w = Math.max(1, width / scale);
-            h = Math.max(1, height / scale);
-        }
-        if (w == targetWidth && h == targetHeight && framebuffers[0] != 0) return true;
-        if (targetsFailed && w == failedTargetWidth && h == failedTargetHeight) return false;
-        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        deleteTargets();
-        targetsFailed = false;
-        failedTargetWidth = failedTargetHeight = 0;
-        targetWidth = w;
-        targetHeight = h;
-        try {
-            for (int i = 0; i < 2; i++) {
-                textures[i] = GL11.glGenTextures();
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[i]);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12Compat.CLAMP_TO_EDGE);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12Compat.CLAMP_TO_EDGE);
-                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0,
-                        GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, 0L);
-                framebuffers[i] = GL30.glGenFramebuffers();
-                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffers[i]);
-                GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
-                        GL11.GL_TEXTURE_2D, textures[i], 0);
-                if (GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
-                    throw new IllegalStateException("Incomplete Kawase FBO " + i);
-                }
-            }
-            sourceWidth = width;
-            sourceHeight = height;
-            return true;
-        } catch (RuntimeException | LinkageError error) {
-            deleteTargets();
-            targetsFailed = true;
-            failedTargetWidth = w;
-            failedTargetHeight = h;
-            NecrozDLCClient.LOGGER.warn("Unable to allocate low-resolution blur targets", error);
-            return false;
-        } finally {
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-            GL13.glActiveTexture(previousActive);
         }
     }
 
@@ -243,13 +184,7 @@ public final class KawaseBlur {
     }
 
     private static void deleteTargets() {
-        for (int i = 0; i < 2; i++) {
-            if (framebuffers[i] != 0) GL30.glDeleteFramebuffers(framebuffers[i]);
-            if (textures[i] != 0) GL11.glDeleteTextures(textures[i]);
-            framebuffers[i] = 0;
-            textures[i] = 0;
-        }
-        targetWidth = targetHeight = sourceWidth = sourceHeight = 0;
+        FrameBufferPool.shutdown();
     }
 
     private static void setEnabled(int capability, boolean enabled) {
