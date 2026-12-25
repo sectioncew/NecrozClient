@@ -86,5 +86,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.misc.AutoReconnectModule());
         modules.register(new com.necrozd.client.modules.misc.MemoryOnlyModule());
         modules.register(new PanicModule());
+        com.necrozd.client.core.Module arrayList = modules.byId("array_list");
+        if (arrayList instanceof com.necrozd.client.modules.hud.ArrayListModule hud) hud.initializeCache();
     }
 }
