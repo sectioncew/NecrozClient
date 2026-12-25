@@ -49,6 +49,7 @@ public final class ClickGuiScreen extends Screen {
     private boolean searchFocused;
     private boolean binding;
     private Module bindModule;
+    private Module previewModule;
     private NumberSetting draggingSlider;
     private RangeSetting draggingRange;
     private boolean draggingRangeMax;
@@ -96,7 +97,7 @@ public final class ClickGuiScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        panelW = Math.min(820, Math.max(300, width - 24));
+        panelW = Math.min(820, Math.max(300, width - (width >= 1000 ? 360 : 24)));
         panelH = Math.min(560, Math.max(260, height - 24));
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
@@ -126,6 +127,7 @@ public final class ClickGuiScreen extends Screen {
         binding = false;
         bindModule = null;
         draggingSlider = null;
+        previewModule = null;
         rebuildVisible();
     }
 
@@ -146,6 +148,13 @@ public final class ClickGuiScreen extends Screen {
         scroll = 0;
         scrollPosition = 0.0F;
         scrollVelocity = 0.0F;
+        if (category == ModuleCategory.HUD) {
+            if (previewModule == null || !visible.contains(previewModule)) {
+                previewModule = visible.isEmpty() ? null : visible.get(0);
+            }
+        } else {
+            previewModule = null;
+        }
     }
 
     private static int alpha(int color, float progress) {
@@ -213,6 +222,7 @@ public final class ClickGuiScreen extends Screen {
         renderSidebar(ctx, mouseX, mouseY, dt, eased, theme);
         renderTopbar(ctx, mouseX, mouseY, eased, theme);
         renderCards(ctx, mouseX, mouseY, dt, eased, theme);
+        renderHudPreview(ctx, eased, theme);
         GuiRenderPipeline.renderRipples(ctx);
     }
 
@@ -296,6 +306,27 @@ public final class ClickGuiScreen extends Screen {
                 y + (h - 8) / 2, ClickGuiScreen.alpha(hover ? TEXT : MUTED, alpha));
     }
 
+    private void renderHudPreview(DrawContext ctx, float alpha, Theme theme) {
+        if (previewModule == null || !previewModule.isHud() || category != ModuleCategory.HUD) return;
+        int availableRight = width - (panelX + panelW) - 20;
+        int availableLeft = panelX - 20;
+        int previewWidth;
+        int previewX;
+        if (availableRight >= 150) {
+            previewWidth = Math.min(220, availableRight);
+            previewX = panelX + panelW + 10;
+        } else if (availableLeft >= 150) {
+            previewWidth = Math.min(220, availableLeft);
+            previewX = panelX - previewWidth - 10;
+        } else {
+            return;
+        }
+        int previewHeight = Math.min(220, Math.max(150, panelH - 84));
+        int previewY = panelY + 68;
+        HudPreviewRenderer.render(ctx, previewModule, previewX, previewY,
+                previewWidth, previewHeight, alpha, theme);
+    }
+
     private void renderCards(DrawContext ctx, int mx, int my, float dt, float alpha, Theme theme) {
         scrollPosition += scrollVelocity * dt;
         scrollVelocity *= (float) Math.exp(-9.0F * dt);
@@ -349,6 +380,7 @@ public final class ClickGuiScreen extends Screen {
     private void renderCard(DrawContext ctx, Module module, CardState state,
                             int mx, int my, float dt, float alpha, Theme theme) {
         boolean hovered = GuiRenderPipeline.inside(mx, my, state.x, state.y, state.w, 62);
+        if (hovered && module.isHud()) previewModule = module;
         state.hover = GuiRenderPipeline.approach(state.hover, hovered ? 1.0F : 0.0F, dt, 14.0F);
         int bg = Easing.mixColor(CARD_BG, CARD_HOVER, Easing.easeOutCubic(state.hover));
         GuiRenderPipeline.roundRect(ctx, state.x, state.y, state.w, state.h, 9, ClickGuiScreen.alpha(bg, alpha));
@@ -538,10 +570,12 @@ public final class ClickGuiScreen extends Screen {
                 return true;
             }
             if (GuiRenderPipeline.inside(mx, my, state.toggleX, state.toggleY, state.toggleW, state.toggleH)) {
+                if (module.isHud()) previewModule = module;
                 module.toggle();
                 return true;
             }
             if (my < state.y + 62) {
+                if (module.isHud()) previewModule = module;
                 if (button == 1) state.expanded = !state.expanded;
                 else if (button == 0) module.toggle();
                 return true;
@@ -690,6 +724,7 @@ public final class ClickGuiScreen extends Screen {
             gui.draggingRange = null;
             gui.binding = false;
             gui.bindModule = null;
+            gui.previewModule = null;
             client.setScreen(null);
         }
         GuiRenderPipeline.clearTransientState();
@@ -709,6 +744,7 @@ public final class ClickGuiScreen extends Screen {
         draggingSlider = null;
         draggingRange = null;
         binding = false;
+        previewModule = null;
         super.removed();
     }
 

@@ -19,11 +19,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Map;
-
 /**
  * Potion HUD: a right-aligned stack of glass rows with the real status-effect
  * icon, localized name and a live timer. Rows fade out after the effect ends
@@ -51,18 +47,21 @@ public final class PotionHudModule extends Module {
     ));
 
     private static final class EffectEntry {
+        Object type;
         StatusEffectInstance instance;
         float alpha;
         long lastSeen;
     }
 
-    private final Map<String, EffectEntry> activeEffects = new LinkedHashMap<>();
+    private static final int EFFECT_CAPACITY = 64;
+    private final EffectEntry[] activeEffects = new EffectEntry[EFFECT_CAPACITY];
     private long lastFrameNs = 0L;
 
     public PotionHudModule() {
         super("potion_hud", "Potion HUD", "Эффекты зелий",
                 "Shows active potion effects with timers.", "Показывает активные эффекты с таймерами.",
                 ModuleCategory.HUD, false);
+        for (int i = 0; i < activeEffects.length; i++) activeEffects[i] = new EffectEntry();
     }
 
     @Override
@@ -77,23 +76,30 @@ public final class PotionHudModule extends Module {
 
         for (StatusEffectInstance effect : player.getStatusEffects()) {
             if (!showAmbient.get() && effect.isAmbient()) continue;
-            String id = effect.getEffectType().value().toString();
-            EffectEntry entry = activeEffects.computeIfAbsent(id, ignored -> new EffectEntry());
+            EffectEntry entry = findEntry(effect.getEffectType());
+            if (entry == null) continue;
+            entry.type = effect.getEffectType();
             entry.instance = effect;
             entry.lastSeen = now;
             entry.alpha = Easing.smoothApproach(entry.alpha, 1f, delta * 12f);
         }
 
-        Iterator<Map.Entry<String, EffectEntry>> iterator = activeEffects.entrySet().iterator();
-        while (iterator.hasNext()) {
-            EffectEntry entry = iterator.next().getValue();
-            if (entry.lastSeen != now) {
-                entry.alpha = Easing.smoothApproach(entry.alpha, 0f, delta * 10f);
+        boolean anyVisible = false;
+        for (EffectEntry entry : activeEffects) {
+            if (entry.type == null) continue;
+            if (entry.lastSeen != now) entry.alpha = Easing.smoothApproach(entry.alpha, 0f, delta * 10f);
+            if (entry.alpha <= 0.02f) {
+                entry.type = null;
+                entry.instance = null;
+                entry.alpha = 0.0F;
+                entry.lastSeen = 0L;
+            } else {
+                anyVisible = true;
             }
-            if (entry.alpha <= 0.02f) iterator.remove();
         }
 
-        if (activeEffects.isEmpty()) return;
+        if (!anyVisible) return;
+
 
         Theme theme = ThemeManager.current();
         int screenW = ctx.getScaledWindowWidth();
@@ -101,7 +107,8 @@ public final class PotionHudModule extends Module {
         int maxRows = Math.max(1, (screenH - 20) / (ROW_HEIGHT + GAP));
         int rows = 0;
         int rowWidth = 0;
-        for (EffectEntry entry : activeEffects.values()) {
+        for (EffectEntry entry : activeEffects) {
+            if (entry.type == null) continue;
             if (entry.alpha <= 0.02f || rows >= maxRows) continue;
             rows++;
             String name = effectName(entry.instance);
@@ -123,7 +130,8 @@ public final class PotionHudModule extends Module {
 
         int rowY = y;
         int rendered = 0;
-        for (EffectEntry entry : activeEffects.values()) {
+        for (EffectEntry entry : activeEffects) {
+            if (entry.type == null) continue;
             if (entry.alpha <= 0.02f || rendered >= rows) continue;
             rendered++;
             float alpha = Easing.clamp01(entry.alpha);
@@ -170,6 +178,15 @@ public final class PotionHudModule extends Module {
         }
     }
 
+    private EffectEntry findEntry(Object effectType) {
+        EffectEntry empty = null;
+        for (EffectEntry entry : activeEffects) {
+            if (entry.type == effectType || (entry.type != null && entry.type.equals(effectType))) return entry;
+            if (empty == null && entry.type == null) empty = entry;
+        }
+        return empty;
+    }
+
     private String effectName(StatusEffectInstance effect) {
         String name = effect.getEffectType().value().getName().getString();
         int amplifier = effect.getAmplifier();
@@ -203,7 +220,12 @@ public final class PotionHudModule extends Module {
     }
     @Override
     public void onDisable() {
-        activeEffects.clear();
+        for (EffectEntry entry : activeEffects) {
+            entry.type = null;
+            entry.instance = null;
+            entry.alpha = 0.0F;
+            entry.lastSeen = 0L;
+        }
         lastFrameNs = 0L;
     }
 

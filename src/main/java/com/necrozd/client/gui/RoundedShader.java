@@ -3,6 +3,7 @@ package com.necrozd.client.gui;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.modules.misc.PanicModule;
 import net.minecraft.client.MinecraftClient;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.DrawContext;
 import org.lwjgl.opengl.GL14;
 import net.minecraft.util.Identifier;
@@ -38,12 +39,14 @@ public final class RoundedShader {
 
     public static boolean draw(DrawContext context, int x, int y, int width, int height,
                                int radius, int fill, int outline, int borderWidth) {
+        RenderSystem.assertOnRenderThread();
         return draw(context, x, y, width, height, radius, fill, outline, borderWidth, 0, 0.0F);
     }
 
     public static boolean draw(DrawContext context, int x, int y, int width, int height,
                                int radius, int fill, int outline, int borderWidth,
                                int shadowColor, float shadowSoftness) {
+        RenderSystem.assertOnRenderThread();
         float shadow = Math.max(0.0F, Math.min(24.0F, shadowSoftness));
         if (PanicModule.isPanicking() || width <= 0 || height <= 0 || !ensureInitialized()) return false;
         context.draw();
@@ -113,6 +116,7 @@ public final class RoundedShader {
     public static boolean drawFourCorner(DrawContext context, int x, int y, int width, int height,
                                          int radius, int topLeft, int topRight,
                                          int bottomLeft, int bottomRight) {
+        RenderSystem.assertOnRenderThread();
         if (PanicModule.isPanicking() || width <= 0 || height <= 0 || !ensureInitialized()) return false;
         context.draw();
         int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -266,6 +270,7 @@ public final class RoundedShader {
     }
 
     public static void shutdown() {
+        RenderSystem.assertOnRenderThread();
         if (vbo != 0) GL15.glDeleteBuffers(vbo);
         if (vao != 0) GL30.glDeleteVertexArrays(vao);
         if (program != 0) GL20.glDeleteProgram(program);

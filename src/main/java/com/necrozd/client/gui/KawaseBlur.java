@@ -3,11 +3,11 @@ package com.necrozd.client.gui;
 import com.necrozd.client.NecrozDLCClient;
 import com.necrozd.client.modules.misc.PanicModule;
 import net.minecraft.client.MinecraftClient;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -24,19 +24,16 @@ import java.nio.charset.StandardCharsets;
 public final class KawaseBlur {
     private static final float[] QUAD = {-1F, -1F, 1F, -1F, -1F, 1F, 1F, 1F};
     private static final FloatBuffer QUAD_BUFFER = BufferUtils.createFloatBuffer(8);
-    private static final int MAX_TARGET_EDGE = 1024;
-    private static final int MAX_TARGET_PIXELS = 786432;
-    private static final int[] VIEWPORT = new int[4];
-    private static int[] framebuffers = new int[2];
-    private static int[] textures = new int[2];
-    private static int targetWidth, targetHeight, sourceWidth, sourceHeight;
-    private static int failedTargetWidth, failedTargetHeight;
     private static int program, vao, vbo, textureUniform, texelUniform, offsetUniform;
-    private static boolean attempted, available, targetsFailed;
+    private static int bloomExtractProgram, bloomCompositeProgram;
+    private static int bloomExtractSampler, bloomExtractTexel, bloomExtractThreshold;
+    private static int bloomCompositeSampler, bloomCompositeIntensity;
+    private static boolean attempted, available, bloomAttempted, bloomAvailable;
 
     private KawaseBlur() { }
 
     public static void renderBackdrop(float intensity) {
+        RenderSystem.assertOnRenderThread();
         intensity = Math.max(0.0F, Math.min(1.0F, intensity));
         if (intensity <= 0.01F) return;
         MinecraftClient client = MinecraftClient.getInstance();
@@ -45,129 +42,148 @@ public final class KawaseBlur {
         int width = main.textureWidth;
         int height = main.textureHeight;
         if (width <= 0 || height <= 0 || main.getColorAttachment() == 0) return;
-        if (!ensureProgram() || !ensureTargets(width, height)) return;
+        if (!ensureProgram() || !FrameBufferPool.ensure(width, height)) return;
 
-        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int previousProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
-        int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
-        int previousArray = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-        int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        GL13.glActiveTexture(GL13.GL_TEXTURE0);
-        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-        int srcRgb = GL11.glGetInteger(0x80C9), dstRgb = GL11.glGetInteger(0x80C8);
-        int srcAlpha = GL11.glGetInteger(0x80CB), dstAlpha = GL11.glGetInteger(0x80CA);
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, VIEWPORT);
-        try {
+        try (GlStateSnapshot ignored = GlStateSnapshot.capture()) {
             GL11.glDisable(GL11.GL_BLEND);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             GL11.glDepthMask(false);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.fbo);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffers[0]);
-            GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, targetWidth, targetHeight,
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, FrameBufferPool.framebuffer(0));
+            GL30.glBlitFramebuffer(0, 0, width, height, 0, 0, FrameBufferPool.width(), FrameBufferPool.height(),
                     GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
 
-            GL20.glUseProgram(program);
-            GL20.glUniform1i(textureUniform, 0);
-            GL20.glUniform2f(texelUniform, 1.0F / targetWidth, 1.0F / targetHeight);
-            GL30.glBindVertexArray(vao);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
             int source = 0;
             for (int pass = 0; pass < 3; pass++) {
                 int target = 1 - source;
-                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffers[target]);
-                GL11.glViewport(0, 0, targetWidth, targetHeight);
-                GL20.glUniform1f(offsetUniform, (0.75F + pass * 0.5F) * intensity);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[source]);
-                GL11.glDrawArrays(GL11.GL_TRIANGLE_STRIP, 0, 4);
+                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, FrameBufferPool.framebuffer(target));
+                GL11.glViewport(0, 0, FrameBufferPool.width(), FrameBufferPool.height());
+                FullscreenPass.draw(program, vao, vbo, FrameBufferPool.texture(source),
+                        textureUniform, texelUniform, offsetUniform,
+                        1.0F / FrameBufferPool.width(), 1.0F / FrameBufferPool.height(),
+                        (0.75F + pass * 0.5F) * intensity);
                 source = target;
             }
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffers[source]);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, FrameBufferPool.framebuffer(source));
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, main.fbo);
-            GL30.glBlitFramebuffer(0, 0, targetWidth, targetHeight, 0, 0, width, height,
+            GL30.glBlitFramebuffer(0, 0, FrameBufferPool.width(), FrameBufferPool.height(), 0, 0, width, height,
                     GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
         } catch (RuntimeException | LinkageError error) {
             available = false;
             NecrozDLCClient.LOGGER.warn("Kawase blur failed; retaining unblurred backdrop", error);
-        } finally {
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
-            GL11.glViewport(VIEWPORT[0], VIEWPORT[1], VIEWPORT[2], VIEWPORT[3]);
-            GL20.glUseProgram(previousProgram);
-            GL30.glBindVertexArray(previousVao);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArray);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-            GL13.glActiveTexture(previousActive);
-            GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
-            GL11.glDepthMask(depthMask);
-            setEnabled(GL11.GL_BLEND, blend);
-            setEnabled(GL11.GL_DEPTH_TEST, depth);
-            setEnabled(GL11.GL_CULL_FACE, cull);
-            setEnabled(GL11.GL_SCISSOR_TEST, scissor);
         }
     }
 
-    private static boolean ensureTargets(int width, int height) {
-        int scale = Math.max(4, (int) Math.ceil(Math.max(width, height) / (double) MAX_TARGET_EDGE));
-        int w = Math.max(1, width / scale);
-        int h = Math.max(1, height / scale);
-        while ((long) w * h > MAX_TARGET_PIXELS) {
-            scale++;
-            w = Math.max(1, width / scale);
-            h = Math.max(1, height / scale);
-        }
-        if (w == targetWidth && h == targetHeight && framebuffers[0] != 0) return true;
-        if (targetsFailed && w == failedTargetWidth && h == failedTargetHeight) return false;
-        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int previousActive = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        deleteTargets();
-        targetsFailed = false;
-        failedTargetWidth = failedTargetHeight = 0;
-        targetWidth = w;
-        targetHeight = h;
-        try {
-            for (int i = 0; i < 2; i++) {
-                textures[i] = GL11.glGenTextures();
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, textures[i]);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12Compat.CLAMP_TO_EDGE);
-                GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12Compat.CLAMP_TO_EDGE);
-                GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, w, h, 0,
-                        GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, 0L);
-                framebuffers[i] = GL30.glGenFramebuffers();
-                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffers[i]);
-                GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
-                        GL11.GL_TEXTURE_2D, textures[i], 0);
-                if (GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
-                    throw new IllegalStateException("Incomplete Kawase FBO " + i);
-                }
+    /**
+     * Bright-pass bloom for the completed world framebuffer. The extraction and
+     * blur stages reuse the same bounded pool as the GUI Kawase pass.
+     */
+    public static void renderBloom(float intensity) {
+        RenderSystem.assertOnRenderThread();
+        intensity = Math.max(0.0F, Math.min(1.0F, intensity));
+        if (intensity <= 0.001F || PanicModule.isPanicking()) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.getFramebuffer() == null) return;
+        Framebuffer main = client.getFramebuffer();
+        int width = main.textureWidth;
+        int height = main.textureHeight;
+        if (width <= 0 || height <= 0 || main.getColorAttachment() == 0) return;
+        if (!ensureProgram() || !ensureBloomPrograms() || !FrameBufferPool.ensure(width, height)) return;
+
+        try (GlStateSnapshot ignored = GlStateSnapshot.capture()) {
+            GL11.glDisable(GL11.GL_DEPTH_TEST);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glDepthMask(false);
+            GL11.glDisable(GL11.GL_BLEND);
+
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, FrameBufferPool.framebuffer(0));
+            GL11.glViewport(0, 0, FrameBufferPool.width(), FrameBufferPool.height());
+            FullscreenPass.draw(bloomExtractProgram, vao, vbo, main.getColorAttachment(),
+                    bloomExtractSampler, bloomExtractTexel, bloomExtractThreshold,
+                    1.0F / FrameBufferPool.width(), 1.0F / FrameBufferPool.height(), 0.72F);
+
+            int source = 0;
+            for (int pass = 0; pass < 3; pass++) {
+                int target = 1 - source;
+                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, FrameBufferPool.framebuffer(target));
+                FullscreenPass.draw(program, vao, vbo, FrameBufferPool.texture(source),
+                        textureUniform, texelUniform, offsetUniform,
+                        1.0F / FrameBufferPool.width(), 1.0F / FrameBufferPool.height(),
+                        0.85F + pass * 0.55F);
+                source = target;
             }
-            sourceWidth = width;
-            sourceHeight = height;
-            return true;
+
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, main.fbo);
+            GL11.glViewport(0, 0, width, height);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL20.glBlendEquationSeparate(GL14.GL_FUNC_ADD, GL14.GL_FUNC_ADD);
+            GL14.glBlendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+            FullscreenPass.draw(bloomCompositeProgram, vao, vbo, FrameBufferPool.texture(source),
+                    bloomCompositeSampler, -1, bloomCompositeIntensity,
+                    0.0F, 0.0F, intensity);
         } catch (RuntimeException | LinkageError error) {
-            deleteTargets();
-            targetsFailed = true;
-            failedTargetWidth = w;
-            failedTargetHeight = h;
-            NecrozDLCClient.LOGGER.warn("Unable to allocate low-resolution blur targets", error);
+            bloomAvailable = false;
+            NecrozDLCClient.LOGGER.warn("World bloom pass failed; disabling bloom until resource reset", error);
+        }
+    }
+
+    private static boolean ensureBloomPrograms() {
+        if (bloomAvailable) return true;
+        if (bloomAttempted) return false;
+        bloomAttempted = true;
+        int vertex = 0;
+        int extractFragment = 0;
+        int compositeFragment = 0;
+        try {
+            vertex = compile(GL20.GL_VERTEX_SHADER, readShader("kawase.vsh"));
+            extractFragment = compile(GL20.GL_FRAGMENT_SHADER, readShader("bloom_extract.fsh"));
+            compositeFragment = compile(GL20.GL_FRAGMENT_SHADER, readShader("bloom_composite.fsh"));
+
+            bloomExtractProgram = GL20.glCreateProgram();
+            GL20.glAttachShader(bloomExtractProgram, vertex);
+            GL20.glAttachShader(bloomExtractProgram, extractFragment);
+            GL20.glBindAttribLocation(bloomExtractProgram, 0, "Position");
+            GL20.glLinkProgram(bloomExtractProgram);
+            if (GL20.glGetProgrami(bloomExtractProgram, GL20.GL_LINK_STATUS) == 0) {
+                throw new IllegalStateException("Bloom extract link failed: " + GL20.glGetProgramInfoLog(bloomExtractProgram));
+            }
+
+            bloomCompositeProgram = GL20.glCreateProgram();
+            GL20.glAttachShader(bloomCompositeProgram, vertex);
+            GL20.glAttachShader(bloomCompositeProgram, compositeFragment);
+            GL20.glBindAttribLocation(bloomCompositeProgram, 0, "Position");
+            GL20.glLinkProgram(bloomCompositeProgram);
+            if (GL20.glGetProgrami(bloomCompositeProgram, GL20.GL_LINK_STATUS) == 0) {
+                throw new IllegalStateException("Bloom composite link failed: " + GL20.glGetProgramInfoLog(bloomCompositeProgram));
+            }
+
+            bloomExtractSampler = requiredUniform(bloomExtractProgram, "InputTexture");
+            bloomExtractTexel = requiredUniform(bloomExtractProgram, "TexelSize");
+            bloomExtractThreshold = requiredUniform(bloomExtractProgram, "Threshold");
+            bloomCompositeSampler = requiredUniform(bloomCompositeProgram, "InputTexture");
+            bloomCompositeIntensity = requiredUniform(bloomCompositeProgram, "Intensity");
+            bloomAvailable = true;
+            return true;
+        } catch (Exception | LinkageError error) {
+            if (bloomExtractProgram != 0) GL20.glDeleteProgram(bloomExtractProgram);
+            if (bloomCompositeProgram != 0) GL20.glDeleteProgram(bloomCompositeProgram);
+            bloomExtractProgram = bloomCompositeProgram = 0;
+            NecrozDLCClient.LOGGER.warn("Unable to initialize bloom shaders", error);
             return false;
         } finally {
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-            GL13.glActiveTexture(previousActive);
+            if (vertex != 0) GL20.glDeleteShader(vertex);
+            if (extractFragment != 0) GL20.glDeleteShader(extractFragment);
+            if (compositeFragment != 0) GL20.glDeleteShader(compositeFragment);
         }
+    }
+
+    private static int requiredUniform(int targetProgram, String name) {
+        int location = GL20.glGetUniformLocation(targetProgram, name);
+        if (location < 0) throw new IllegalStateException("Missing shader uniform " + name);
+        return location;
     }
 
     private static boolean ensureProgram() {
@@ -176,16 +192,16 @@ public final class KawaseBlur {
         attempted = true;
         int previousVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int previousArrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+        int vs = 0;
+        int fs = 0;
         try {
-            int vs = compile(GL20.GL_VERTEX_SHADER, readShader("kawase.vsh"));
-            int fs = compile(GL20.GL_FRAGMENT_SHADER, readShader("kawase.fsh"));
+            vs = compile(GL20.GL_VERTEX_SHADER, readShader("kawase.vsh"));
+            fs = compile(GL20.GL_FRAGMENT_SHADER, readShader("kawase.fsh"));
             program = GL20.glCreateProgram();
             GL20.glAttachShader(program, vs);
             GL20.glAttachShader(program, fs);
             GL20.glBindAttribLocation(program, 0, "Position");
             GL20.glLinkProgram(program);
-            GL20.glDeleteShader(vs);
-            GL20.glDeleteShader(fs);
             if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == 0) {
                 throw new IllegalStateException(GL20.glGetProgramInfoLog(program));
             }
@@ -209,8 +225,10 @@ public final class KawaseBlur {
             NecrozDLCClient.LOGGER.warn("Unable to initialize Kawase shader", error);
             return false;
         } finally {
+            if (vs != 0) GL20.glDeleteShader(vs);
+            if (fs != 0) GL20.glDeleteShader(fs);
             GL30.glBindVertexArray(previousVao);
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+            org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         }
     }
 
@@ -241,32 +259,22 @@ public final class KawaseBlur {
     }
 
     private static void deleteTargets() {
-        for (int i = 0; i < 2; i++) {
-            if (framebuffers[i] != 0) GL30.glDeleteFramebuffers(framebuffers[i]);
-            if (textures[i] != 0) GL11.glDeleteTextures(textures[i]);
-            framebuffers[i] = 0;
-            textures[i] = 0;
-        }
-        targetWidth = targetHeight = sourceWidth = sourceHeight = 0;
-    }
-
-    private static void setEnabled(int capability, boolean enabled) {
-        if (enabled) GL11.glEnable(capability); else GL11.glDisable(capability);
+        FrameBufferPool.shutdown();
     }
 
     public static void shutdown() {
+        RenderSystem.assertOnRenderThread();
         deleteTargets();
         if (vbo != 0) GL15.glDeleteBuffers(vbo);
         if (vao != 0) GL30.glDeleteVertexArrays(vao);
         if (program != 0) GL20.glDeleteProgram(program);
-        vbo = vao = program = 0;
+        if (bloomExtractProgram != 0) GL20.glDeleteProgram(bloomExtractProgram);
+        if (bloomCompositeProgram != 0) GL20.glDeleteProgram(bloomCompositeProgram);
+        vbo = vao = program = bloomExtractProgram = bloomCompositeProgram = 0;
         available = false;
         attempted = false;
-        targetsFailed = false;
-        failedTargetWidth = failedTargetHeight = 0;
+        bloomAvailable = false;
+        bloomAttempted = false;
     }
 
-    private static final class GL12Compat {
-        static final int CLAMP_TO_EDGE = 0x812F;
-    }
 }
