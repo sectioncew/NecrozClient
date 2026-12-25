@@ -8,6 +8,7 @@ import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
@@ -145,10 +146,6 @@ public final class KawaseBlur {
         FrameBufferPool.shutdown();
     }
 
-    private static void setEnabled(int capability, boolean enabled) {
-        if (enabled) GL11.glEnable(capability); else GL11.glDisable(capability);
-    }
-
     public static void shutdown() {
         RenderSystem.assertOnRenderThread();
         deleteTargets();
@@ -160,7 +157,4 @@ public final class KawaseBlur {
         attempted = false;
     }
 
-    private static final class GL12Compat {
-        static final int CLAMP_TO_EDGE = 0x812F;
-    }
 }
