@@ -66,6 +66,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.render.NoHurtCamModule());
         modules.register(new com.necrozd.client.modules.render.NoRenderModule());
         modules.register(new com.necrozd.client.modules.render.EspModule());
+        modules.register(new com.necrozd.client.modules.render.HitColorModule());
         modules.register(new com.necrozd.client.modules.render.TargetEspModule());
         modules.register(new com.necrozd.client.modules.render.JumpCirclesModule());
         modules.register(new com.necrozd.client.modules.render.ItemPhysicsModule());

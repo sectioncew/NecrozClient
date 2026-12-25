@@ -5,6 +5,7 @@ import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.ModeSetting;
 import com.necrozd.client.core.NumberSetting;
+import com.necrozd.client.modules.render.HitColorModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.RenderLayer;
@@ -136,6 +137,7 @@ public final class EspModule extends Module {
             float colorT = colorPosition(entity);
             if (colorT < 0.0F) continue;
             int color = useThemeColors ? WorldRenderUtil.themeColor(colorT) : pickColor(entity);
+            color = HitColorModule.apply(entity, color);
             if (entity instanceof PlayerEntity player && SocialManager.isFriend(player.getGameProfile().getName())) {
                 color = 0xFF58E6A5;
             }
