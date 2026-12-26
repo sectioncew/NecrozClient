@@ -29,7 +29,7 @@ public final class CustomFogModule extends Module {
             "Fog thins with altitude.", "Ослабление тумана с высотой.", 0.004D, 0.0D, 0.03D, 0.001D, "x"));
 
     private static Fog cachedFog;
-    private static int cachedDensity, cachedStart, cachedEnd, cachedFalloff;
+    private static long cachedDensity, cachedStart, cachedEnd, cachedFalloff;
     private static int cachedHeightBand, cachedViewDistance, cachedRed, cachedGreen, cachedBlue;
     private static boolean cacheValid;
 
@@ -54,10 +54,10 @@ public final class CustomFogModule extends Module {
                 || client.player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS)
                 || client.player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.DARKNESS)) return null;
 
-        int d = Double.valueOf(module.density.get()).hashCode();
-        int s = Double.valueOf(module.start.get()).hashCode();
-        int e = Double.valueOf(module.end.get()).hashCode();
-        int h = Double.valueOf(module.heightFalloff.get()).hashCode();
+        long d = Double.doubleToLongBits(module.density.get());
+        long s = Double.doubleToLongBits(module.start.get());
+        long e = Double.doubleToLongBits(module.end.get());
+        long h = Double.doubleToLongBits(module.heightFalloff.get());
         int heightBand = ((int) camera.getPos().y / 16) * 16;
         int distance = Float.floatToIntBits(viewDistance);
         int red = Float.floatToIntBits(color.x);
