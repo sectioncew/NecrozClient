@@ -13,6 +13,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BackgroundRenderer.class)
 public abstract class BackgroundRendererMixin {
 
+    @Inject(method = "applyFog", at = @At("HEAD"), require = 0)
+    private static void necrozd$applyAtmospherePalette(Camera camera, BackgroundRenderer.FogType fogType,
+                                                        Vector4f color, float viewDistance, boolean thickenFog,
+                                                        float tickDelta, CallbackInfoReturnable<Fog> cir) {
+        com.necrozd.client.modules.render.AtmosphereModule.modifyFogColor(color);
+    }
+
     @Inject(method = "applyFog", at = @At("HEAD"), cancellable = true)
     private static void necrozd$reduceFog(Camera camera, BackgroundRenderer.FogType fogType,
                                            Vector4f color, float viewDistance, boolean thickenFog,
