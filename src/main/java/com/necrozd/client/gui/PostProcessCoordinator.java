@@ -1,0 +1,26 @@
+package com.necrozd.client.gui;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.necrozd.client.modules.misc.PanicModule;
+import net.minecraft.client.render.GameRenderer;
+
+/** Single ordered entry point for world post-processing, after hands and before HUD. */
+public final class PostProcessCoordinator {
+    private PostProcessCoordinator() { }
+    public static void afterWorld(GameRenderer renderer) {
+        RenderSystem.assertOnRenderThread();
+        if (PanicModule.isPanicking()) return;
+        WetWorldRenderer.render(renderer);
+        // Motion blur, glow composite and the existing bloom follow in their fixed stages.
+    }
+    public static void resetWorld() {
+        RenderSystem.assertOnRenderThread();
+        WetWorldRenderer.resetHistory();
+        FrameBufferPool.releaseAll();
+    }
+    public static void shutdown() {
+        RenderSystem.assertOnRenderThread();
+        WetWorldRenderer.shutdown();
+        FrameBufferPool.releaseAll();
+    }
+}

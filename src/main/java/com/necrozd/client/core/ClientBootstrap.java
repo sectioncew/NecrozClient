@@ -15,11 +15,11 @@ public final class ClientBootstrap {
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(context ->
                 com.necrozd.client.gui.AtmosphereVignette.render());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
-                com.necrozd.client.gui.FrameBufferPool.releaseAll());
+                com.necrozd.client.gui.PostProcessCoordinator.resetWorld());
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
-                com.necrozd.client.gui.FrameBufferPool.releaseAll());
+                com.necrozd.client.gui.PostProcessCoordinator.resetWorld());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
-                com.necrozd.client.gui.FrameBufferPool.releaseAll());
+                com.necrozd.client.gui.PostProcessCoordinator.shutdown());
     }
     public static void registerCommands() {
         Commands.registerAll();
@@ -98,6 +98,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.render.AmbienceModule());
         modules.register(new com.necrozd.client.modules.render.CustomFogModule());
         modules.register(new com.necrozd.client.modules.render.SkyShaderModule());
+        modules.register(new com.necrozd.client.modules.render.WetWorldModule());
         modules.register(new com.necrozd.client.modules.render.BlockOverlayModule());
         modules.register(new com.necrozd.client.modules.render.AspectRatioModule());
         modules.register(new com.necrozd.client.modules.render.CameraClipModule());
