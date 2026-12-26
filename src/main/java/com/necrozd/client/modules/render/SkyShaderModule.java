@@ -37,7 +37,8 @@ public final class SkyShaderModule extends Module {
     private static int invViewProjUniform = -1, cameraUniform = -1;
     private static int firstColorUniform = -1, secondColorUniform = -1;
     private static int timeIntensityUniform = -1, modeUniform = -1;
-    private static boolean attempted, available, failed;\n    private static volatile SkyShaderModule instance;
+    private static boolean attempted, available, failed;
+    private static volatile SkyShaderModule instance;
 
     private final ModeSetting mode = add(new ModeSetting("sky_mode","Sky Mode","Режим неба",
             "Procedural sky appearance.","Процедурный стиль неба.",0,MODES));
@@ -48,6 +49,7 @@ public final class SkyShaderModule extends Module {
         super("sky_shader","Sky Shader","Шейдер неба",
                 "Procedural five-mode sky replacement.","Процедурная замена неба с пятью режимами.",
                 ModuleCategory.RENDER,false);
+        instance = this;
     }
 
     public static boolean render(Camera camera, float tickDelta) {
@@ -57,8 +59,8 @@ public final class SkyShaderModule extends Module {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.world == null || client.player == null
                 || client.getFramebuffer() == null || client.getFramebuffer().getColorAttachment() == 0) return false;
-        Module module = NecrozDLCClient.MODULES.byId("sky_shader");
-        if (!(module instanceof SkyShaderModule sky) || !sky.isEnabled() || failed) return false;
+        SkyShaderModule sky = instance;
+        if (sky == null || !sky.isEnabled() || failed) return false;
         if (!ensureInitialized()) return false;
 
         try (GlStateSnapshot ignored = GlStateSnapshot.capture()) {
@@ -92,7 +94,7 @@ public final class SkyShaderModule extends Module {
             failed = true;
             releaseObjects();
             NecrozDLCClient.LOGGER.warn("Sky shader disabled after render failure; vanilla sky remains active", error);
-            Module current = NecrozDLCClient.MODULES.byId("sky_shader");
+            SkyShaderModule current = instance;
             if (current != null && current.isEnabled()) current.setEnabled(false);
             return false;
         }
@@ -136,7 +138,7 @@ public final class SkyShaderModule extends Module {
             failed = true;
             releaseObjects();
             NecrozDLCClient.LOGGER.warn("Sky shader compilation failed; module will be disabled", error);
-            Module current = NecrozDLCClient.MODULES.byId("sky_shader");
+            SkyShaderModule current = instance;
             if (current != null && current.isEnabled()) current.setEnabled(false);
             return false;
         } finally {
@@ -189,7 +191,12 @@ public final class SkyShaderModule extends Module {
         attempted = false;
     }
 
+    @Override public void onEnable() { failed = false; attempted = false; }
     @Override public void onDisable() { shutdown(); }
     @Override public void onWorldChange() { shutdown(); failed = false; }
-    @Override public void onShutdown() { shutdown(); failed = false; }
+    @Override public void onShutdown() {
+        shutdown();
+        failed = false;
+        if (instance == this) instance = null;
+    }
 }
