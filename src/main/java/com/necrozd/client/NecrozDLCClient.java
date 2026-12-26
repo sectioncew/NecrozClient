@@ -157,6 +157,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
     private void necrozd$resetWorldState() {
         com.necrozd.client.neural.NeuroTrainingManager.stop(MinecraftClient.getInstance());
         MODULES.onWorldChange();
+        com.necrozd.client.core.RenderBudget.reset();
         RotationManager.reset();
         com.necrozd.client.util.InventoryActionGuard.reset();
         TargetTracker.clear();
