@@ -16,6 +16,7 @@ public final class FullscreenPass {
                             float texelX, float texelY, float offset) {
         RenderSystem.assertOnRenderThread();
         if (program == 0 || vao == 0 || texture == 0) return;
+        com.necrozd.client.core.RenderBudget.passExecuted();
         GL20.glUseProgram(program);
         if (samplerLocation >= 0) GL20.glUniform1i(samplerLocation, 0);
         if (texelLocation >= 0) GL20.glUniform2f(texelLocation, texelX, texelY);
