@@ -12,7 +12,8 @@ public final class PostProcessCoordinator {
         if (PanicModule.isPanicking()) return;
         WetWorldRenderer.render(renderer);
         MotionBlurRenderer.render(renderer);
-        // Glow composite and the existing bloom follow in their fixed stages.
+        com.necrozd.client.modules.render.EspRenderer.renderWorldBloom();
+        // Glow composite is inserted before the existing bloom in S7.
     }
     public static void resetWorld() {
         RenderSystem.assertOnRenderThread();
