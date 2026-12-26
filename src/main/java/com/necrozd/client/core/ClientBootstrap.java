@@ -85,6 +85,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.render.ParticlesModule());
         modules.register(new com.necrozd.client.modules.render.AtmosphereModule());
         modules.register(new com.necrozd.client.modules.render.AmbienceModule());
+        modules.register(new com.necrozd.client.modules.render.SkyShaderModule());
         modules.register(new com.necrozd.client.modules.render.BlockOverlayModule());
         modules.register(new com.necrozd.client.modules.render.AspectRatioModule());
         modules.register(new com.necrozd.client.modules.render.CameraClipModule());
