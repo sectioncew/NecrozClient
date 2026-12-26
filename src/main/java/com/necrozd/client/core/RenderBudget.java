@@ -23,6 +23,7 @@ public final class RenderBudget {
     private static double frameEmaMs = 16.67D;
     private static double tickEmaMs;
     private static int framePasses;
+    private static int completedFramePasses;
     private static int activeFramebuffers;
     private static int poolTargets;
     private static int poolWidth;
@@ -35,6 +36,8 @@ public final class RenderBudget {
         if (elapsedNanos <= 0L) return;
         double ms = elapsedNanos * 1.0E-6D;
         frameEmaMs += (ms - frameEmaMs) * FRAME_ALPHA;
+        completedFramePasses = framePasses;
+        framePasses = 0;
         frameSamples[frameCursor] = ms;
         frameCursor = (frameCursor + 1) % WINDOW;
         if (frameCount < WINDOW) frameCount++;
@@ -62,7 +65,7 @@ public final class RenderBudget {
 
     public static void reset() {
         for (int i = 0; i < WINDOW; i++) frameSamples[i] = 0.0D;
-        frameCursor = frameCount = framePasses = activeFramebuffers = poolTargets = 0;
+        frameCursor = frameCount = framePasses = completedFramePasses = activeFramebuffers = poolTargets = 0;
         frameEmaMs = 16.67D;
         tickEmaMs = 0.0D;
         poolWidth = poolHeight = 0;
@@ -89,7 +92,7 @@ public final class RenderBudget {
     public static double frameEmaMs() { return frameEmaMs; }
     public static double tickEmaMs() { return tickEmaMs; }
     public static int frameSamples() { return frameCount; }
-    public static int passesLastFrame() { return framePasses; }
+    public static int passesLastFrame() { return completedFramePasses; }
     public static int activeFramebuffers() { return activeFramebuffers; }
     public static int poolTargets() { return poolTargets; }
     public static int poolWidth() { return poolWidth; }
