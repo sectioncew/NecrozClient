@@ -90,6 +90,10 @@ public final class ParticlesModule extends Module {
         lastHurtTime = hurtTime;
         sampled = true;
 
+        if (active && AtmosphereModule.hasSeasonalEmission() && tickPhase % 3 == 0) {
+            spawnSeasonal(px, py, pz);
+        }
+
         int i = 0;
         while (i < size) {
             int index = (first + i) & MASK;
@@ -142,6 +146,29 @@ public final class ParticlesModule extends Module {
         float hue = (float) ((tickPhase * 0.013D + randomUnit() * 0.25D) % 1.0D);
         COLOR[index] = AtmosphereModule.tintParticle(useThemeColors ? WorldRenderUtil.themeColor(hue)
                 : ((index & 1) == 0 ? 0xFF75DFFF : 0xFFFF83C3));
+        size++;
+    }
+
+    /** Seasonal weather shares the existing bounded ring; it never creates Particle objects. */
+    private static void spawnSeasonal(double x, double y, double z) {
+        if (particleLimit <= 0) return;
+        if (size >= particleLimit) {
+            first = (first + 1) & MASK;
+            size--;
+        }
+        int index = (first + size) & MASK;
+        double rx = randomUnit() * 2.0D - 1.0D;
+        double rz = randomUnit() * 2.0D - 1.0D;
+        X[index] = x + rx * 6.0D;
+        Y[index] = y + 2.0D + randomUnit() * 3.5D;
+        Z[index] = z + rz * 6.0D;
+        int preset = AtmosphereModule.selectedPreset();
+        double fall = preset == 11 ? 0.0045D : preset == 8 ? 0.0018D : 0.0028D;
+        VX[index] = rx * 0.0022D + AtmosphereModule.sunDirX() * 0.0007D;
+        VY[index] = -fall - randomUnit() * fall;
+        VZ[index] = rz * 0.0022D + AtmosphereModule.sunDirZ() * 0.0007D;
+        LIFE[index] = 1.0F;
+        COLOR[index] = AtmosphereModule.seasonalParticleColor();
         size++;
     }
 

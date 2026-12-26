@@ -36,6 +36,8 @@ public final class AtmosphereModule extends Module {
     private static volatile float intensity = 0.72F;
     private static volatile float fogR, fogG, fogB, sunR, sunG, sunB, zenithR, zenithG, zenithB;
     private static volatile int selected;
+    private static volatile float sunDirX, sunDirY = 1.0F, sunDirZ;
+    private static volatile float lightR = 1.0F, lightG = 1.0F, lightB = 1.0F;
 
     private final ModeSetting preset = add(new ModeSetting("preset","Atmosphere","Атмосфера",
             "Twelve atmospheric palettes.","Двенадцать палитр атмосферы.",0,PRESETS));
@@ -63,10 +65,39 @@ public final class AtmosphereModule extends Module {
         active=true;
         selected=Math.max(0,Math.min(11,preset.getIndex()));
         intensity=(float)strength.get();
+        float sunAngle = client.world.getSkyAngle(1.0F) * 6.28318530718F;
+        sunDirX = (float)Math.sin(sunAngle);
+        sunDirY = (float)-Math.cos(sunAngle);
+        sunDirZ = 0.0F;
         blend(CURRENT,LMS[selected],0.14F);
         blend(SUN_CURRENT,SUN_LMS[selected],0.14F);
         blend(ZENITH_CURRENT,ZENITH_LMS[selected],0.14F);
         updateRgb();
+        lightR = fogR * 0.32F + sunR * 0.68F;
+        lightG = fogG * 0.32F + sunG * 0.68F;
+        lightB = fogB * 0.32F + sunB * 0.68F;
+    }
+
+    public static boolean isActive() { return active && intensity > 0.001F; }
+    public static float intensity() { return intensity; }
+    public static float sunDirX() { return sunDirX; }
+    public static float sunDirY() { return sunDirY; }
+    public static float sunDirZ() { return sunDirZ; }
+    public static float lightTintRed() { return lightR; }
+    public static float lightTintGreen() { return lightG; }
+    public static float lightTintBlue() { return lightB; }
+    public static boolean hasSeasonalEmission() {
+        int p = selected;
+        return active && (p == 7 || p == 8 || p == 9 || p == 11);
+    }
+    public static int seasonalParticleColor() {
+        return switch (selected) {
+            case 7 -> 0xDFFF9FCB;
+            case 8 -> 0xFFFF7138;
+            case 9 -> 0xDFFF9A38;
+            case 11 -> 0xDFF0FAFF;
+            default -> 0;
+        };
     }
 
     public static void modifyFogColor(Vector4f color) {
@@ -92,6 +123,8 @@ public final class AtmosphereModule extends Module {
     }
     private static void resetPalette() {
         active=false; intensity=0.0F; selected=0;
+        sunDirX=0.0F; sunDirY=1.0F; sunDirZ=0.0F;
+        lightR=lightG=lightB=1.0F;
         copy(LMS[0],CURRENT); copy(SUN_LMS[0],SUN_CURRENT); copy(ZENITH_LMS[0],ZENITH_CURRENT); updateRgb();
     }
     private static void blend(float[] from,float[] to,float amount) { for(int i=0;i<3;i++) from[i]+=(to[i]-from[i])*amount; }
