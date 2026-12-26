@@ -12,7 +12,6 @@ import org.joml.Vector4f;
  * fog color vector; no framebuffer, shader, texture or per-frame object is used.
  */
 public final class AtmosphereModule extends Module {
-    private static final int PRESET_COUNT = 12;
     private static final float[][] COLORS = {
             {0.72F, 0.82F, 1.00F}, // Vanilla
             {0.78F, 0.88F, 1.00F}, // Clear
@@ -60,7 +59,7 @@ public final class AtmosphereModule extends Module {
     public void onEnable() {
         active = true;
         targetPreset = preset.getIndex();
-        targetIntensity = (float) intensity.get();
+        targetIntensity = targetPreset == 0 ? 0.0F : (float) intensity.get();
     }
 
     @Override
