@@ -3,6 +3,8 @@ package com.necrozd.client.core;
 import com.necrozd.client.command.Commands;
 import com.necrozd.client.modules.render.EspRenderer;
 import com.necrozd.client.modules.misc.PanicModule;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
 /** Deterministic composition root for built-in client modules. */
 public final class ClientBootstrap {
@@ -12,8 +14,17 @@ public final class ClientBootstrap {
         EspRenderer.register();
         net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(context ->
                 com.necrozd.client.gui.AtmosphereVignette.render());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                com.necrozd.client.gui.FrameBufferPool.releaseAll());
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+                com.necrozd.client.gui.FrameBufferPool.releaseAll());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
+                com.necrozd.client.gui.FrameBufferPool.releaseAll());
     }
-    public static void registerCommands() { Commands.registerAll(); com.necrozd.client.command.CommandManager.register(new com.necrozd.client.command.PerfCommand()); }
+    public static void registerCommands() {
+        Commands.registerAll();
+        com.necrozd.client.command.CommandManager.register(new com.necrozd.client.command.PerfCommand());
+    }
     public static void registerModules(ModuleManager modules) {
         // HUD
         modules.register(new com.necrozd.client.modules.hud.HudModule());
@@ -98,7 +109,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.misc.AutoReconnectModule());
         modules.register(new com.necrozd.client.modules.misc.MemoryOnlyModule());
         modules.register(new PanicModule());
-        com.necrozd.client.core.Module arrayList = modules.byId("array_list");
+        Module arrayList = modules.byId("array_list");
         if (arrayList instanceof com.necrozd.client.modules.hud.ArrayListModule hud) hud.initializeCache();
     }
 }

@@ -1,12 +1,8 @@
 package com.necrozd.client.core;
 
-/**
- * Allocation-free render/tick budget telemetry. All mutators are primitive-only
- * and safe to call from the client and render threads.
- */
+/** Allocation-free render/tick budget telemetry. */
 public final class RenderBudget {
     public enum QualityTier { HIGH, MEDIUM, LOW }
-
     private static final int WINDOW = 120;
     private static final double FRAME_ALPHA = 0.08D;
     private static final double TICK_ALPHA = 0.12D;
@@ -14,20 +10,12 @@ public final class RenderBudget {
     private static final double MEDIUM_ENTER_MS = 20.0D;
     private static final double LOW_ENTER_MS = 28.0D;
     private static final double HIGH_EXIT_MS = 18.0D;
-    private static final double MEDIUM_EXIT_MS = 24.0D;
     private static final double LOW_EXIT_MS = 24.0D;
-
     private static final double[] frameSamples = new double[WINDOW];
-    private static int frameCursor;
-    private static int frameCount;
-    private static double frameEmaMs = 16.67D;
-    private static double tickEmaMs;
-    private static int framePasses;
-    private static int completedFramePasses;
-    private static int activeFramebuffers;
-    private static int poolTargets;
-    private static int poolWidth;
-    private static int poolHeight;
+    private static int frameCursor, frameCount, framePasses, completedFramePasses;
+    private static int activeFramebuffers, poolTargets, poolWidth, poolHeight;
+    private static long poolBytes;
+    private static double frameEmaMs = 16.67D, tickEmaMs;
     private static QualityTier tier = QualityTier.HIGH;
 
     private RenderBudget() { }
@@ -42,36 +30,39 @@ public final class RenderBudget {
         frameCursor = (frameCursor + 1) % WINDOW;
         if (frameCount < WINDOW) frameCount++;
         updateTier();
-        framePasses = 0;
     }
-
     public static void recordTick(long elapsedNanos) {
         if (elapsedNanos <= 0L) return;
         double ms = elapsedNanos * 1.0E-6D;
         if (tickEmaMs == 0.0D) tickEmaMs = ms;
         else tickEmaMs += (ms - tickEmaMs) * TICK_ALPHA;
     }
-
     public static void passExecuted() {
         if (framePasses < Integer.MAX_VALUE) framePasses++;
     }
 
+    /** Compatibility overload for older callers. */
     public static void poolState(int targets, int width, int height) {
+        poolState(targets, width, height, (long) Math.max(0, targets) * Math.max(0, width)
+                * Math.max(0, height) * 4L);
+    }
+    /** Aggregated framebuffer accounting across every independently-sized pool set. */
+    public static void poolState(int targets, int width, int height, long bytes) {
         poolTargets = Math.max(0, targets);
         activeFramebuffers = poolTargets;
         poolWidth = Math.max(0, width);
         poolHeight = Math.max(0, height);
+        poolBytes = Math.max(0L, bytes);
     }
-
     public static void reset() {
         for (int i = 0; i < WINDOW; i++) frameSamples[i] = 0.0D;
-        frameCursor = frameCount = framePasses = completedFramePasses = activeFramebuffers = poolTargets = 0;
+        frameCursor = frameCount = framePasses = completedFramePasses = 0;
+        activeFramebuffers = poolTargets = poolWidth = poolHeight = 0;
+        poolBytes = 0L;
         frameEmaMs = 16.67D;
         tickEmaMs = 0.0D;
-        poolWidth = poolHeight = 0;
         tier = QualityTier.HIGH;
     }
-
     private static void updateTier() {
         switch (tier) {
             case HIGH -> {
@@ -88,7 +79,6 @@ public final class RenderBudget {
             }
         }
     }
-
     public static double frameEmaMs() { return frameEmaMs; }
     public static double tickEmaMs() { return tickEmaMs; }
     public static int frameSamples() { return frameCount; }
@@ -97,8 +87,6 @@ public final class RenderBudget {
     public static int poolTargets() { return poolTargets; }
     public static int poolWidth() { return poolWidth; }
     public static int poolHeight() { return poolHeight; }
-    public static long estimatedFramebufferBytes() {
-        return (long) poolWidth * poolHeight * 4L * poolTargets;
-    }
+    public static long estimatedFramebufferBytes() { return poolBytes; }
     public static QualityTier tier() { return tier; }
 }

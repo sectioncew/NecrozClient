@@ -25,11 +25,9 @@ public final class PanicModule extends Module {
     private static volatile boolean panicking;
     private static boolean recoveryKeyWasPressed;
     private static boolean safeFilesMemoryOnlyBeforePanic;
-
     private final KeySetting recoveryKey = add(new KeySetting(
             "unpanic_key", "Unpanic Key", "Клавиша восстановления",
-            "Key that exits Panic mode.", "Клавиша выхода из режима Panic.",
-            GLFW.GLFW_KEY_F12));
+            "Key that exits Panic mode.", "Клавиша выхода из режима Panic.", GLFW.GLFW_KEY_F12));
     private final ModeSetting folderMode = add(new ModeSetting(
             "folder_mode", "Folder Mode", "Режим папки",
             "Hide the client folder or wipe temporary cache.", "Скрыть папку клиента или очистить временный кэш.",
@@ -38,24 +36,17 @@ public final class PanicModule extends Module {
     public PanicModule() {
         super("panic", "Panic", "Паника",
                 "Immediately disables active modules and blocks module keybinds.",
-                "Мгновенно отключает модули и блокирует их бинды.",
-                ModuleCategory.MISC, false);
+                "Мгновенно отключает модули и блокирует их бинды.", ModuleCategory.MISC, false);
     }
-
-    public static boolean isPanicking() {
-        return panicking;
-    }
-
+    public static boolean isPanicking() { return panicking; }
     public static void activate() {
         Module module = NecrozDLCClient.MODULES.byId("panic");
         if (module != null && !module.isEnabled()) module.setEnabled(true);
     }
-
     public static void pollRecoveryKey(MinecraftClient client) {
         if (!panicking || client == null || client.getWindow() == null) return;
         Module module = NecrozDLCClient.MODULES.byId("panic");
         if (!(module instanceof PanicModule panic)) return;
-
         int key = panic.recoveryKey.getKeyCode();
         boolean pressed = key >= GLFW.GLFW_KEY_SPACE
                 && GLFW.glfwGetKey(client.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
@@ -63,11 +54,9 @@ public final class PanicModule extends Module {
         recoveryKeyWasPressed = pressed;
     }
 
-    @Override
-    public void onEnable() {
+    @Override public void onEnable() {
         if (panicking) return;
         panicking = true;
-
         MinecraftClient client = MinecraftClient.getInstance();
         int recoveryCode = recoveryKey.getKeyCode();
         recoveryKeyWasPressed = client != null && client.getWindow() != null
@@ -83,10 +72,8 @@ public final class PanicModule extends Module {
                 if (module != this && module.isEnabled()) module.setEnabled(false);
             }
         });
-
         if (folderMode.is("Hide")) runPanicStep("hide client folder", ClientStorage::hideRoot);
         else if (folderMode.is("WipeCache")) runPanicStep("wipe temporary cache", ClientStorage::wipeCache);
-
         runPanicStep("clear storage memory", ClientStorage::clearSensitive);
         runPanicStep("clear search list", com.necrozd.client.modules.render.SearchBlockList::clearMemory);
         runPanicStep("clear storage ESP cache", com.necrozd.client.modules.render.StorageEspModule::clearCache);
@@ -110,21 +97,20 @@ public final class PanicModule extends Module {
         runPanicStep("stop spectating", SpectateManager::stop);
         runPanicStep("clear staff tracker", StaffTracker::clear);
         runPanicStep("reset ClickGUI render state", ClickGuiScreen::panicCleanup);
-        runPanicStep("release UI GPU resources", () -> { com.necrozd.client.gui.KawaseBlur.shutdown(); com.necrozd.client.gui.RoundedShader.shutdown(); });
+        runPanicStep("release UI GPU resources", () -> {
+            com.necrozd.client.gui.KawaseBlur.shutdown();
+            com.necrozd.client.gui.RoundedShader.shutdown();
+        });
+        runPanicStep("release all post-process targets",
+                com.necrozd.client.gui.FrameBufferPool::releaseAll);
         runPanicStep("release atmosphere vignette", com.necrozd.client.gui.AtmosphereVignette::shutdown);
-
         runPanicStep("clear chat", () -> {
-            if (client != null && client.inGameHud != null) {
-                client.inGameHud.getChatHud().clear(true);
-            }
+            if (client != null && client.inGameHud != null) client.inGameHud.getChatHud().clear(true);
         });
         runPanicStep("close client screens", () -> {
             if (client != null && (client.currentScreen instanceof ClickGuiScreen
-                    || client.currentScreen instanceof HudEditorScreen)) {
-                client.setScreen(null);
-            }
+                    || client.currentScreen instanceof HudEditorScreen)) client.setScreen(null);
         });
-
         runPanicStep("reset render budget", com.necrozd.client.core.RenderBudget::reset);
         runPanicStep("reset rotation", RotationManager::reset);
         runPanicStep("clear target tracker", TargetTracker::clear);
@@ -134,8 +120,7 @@ public final class PanicModule extends Module {
         runPanicStep("dismiss notifications", Notifications::dismissAll);
     }
 
-    @Override
-    public void onDisable() {
+    @Override public void onDisable() {
         panicking = false;
         recoveryKeyWasPressed = false;
         SafeFiles.setMemoryOnly(safeFilesMemoryOnlyBeforePanic
@@ -149,23 +134,17 @@ public final class PanicModule extends Module {
         runPanicStep("clear targets after recovery", TargetTracker::clear);
         runPanicStep("reset input after recovery", NecrozDLCClient::resetInputStates);
     }
-
-    @Override
-    public void onShutdown() {
-        // Preserve the panic latch through process shutdown. Calling onDisable here
-        // would reload cleared sensitive state and could cause shutdown persistence.
+    @Override public void onShutdown() {
         if (panicking) {
             SafeFiles.setMemoryOnly(true);
             recoveryKeyWasPressed = false;
         }
     }
-
     private void deactivate() {
         panicking = false;
         setEnabled(false);
         Notifications.dismissAll();
     }
-
     private static void runPanicStep(String step, Runnable action) {
         try {
             action.run();
