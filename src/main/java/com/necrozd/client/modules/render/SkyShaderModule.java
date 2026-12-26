@@ -10,7 +10,6 @@ import com.necrozd.client.core.RenderBudget;
 import com.necrozd.client.gui.FullscreenPass;
 import com.necrozd.client.gui.GlStateSnapshot;
 import com.necrozd.client.modules.misc.PanicModule;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.util.Identifier;
@@ -54,7 +53,7 @@ public final class SkyShaderModule extends Module {
 
     public static boolean render(Camera camera, float tickDelta) {
         RenderSystem.assertOnRenderThread();
-        if (PanicModule.isPanicking() || FabricLoader.getInstance().isModLoaded("iris")
+        if (PanicModule.isPanicking() || AtmosphereModule.irisPresent()
                 || RenderBudget.tier() != RenderBudget.QualityTier.HIGH || camera == null) return false;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.world == null || client.player == null

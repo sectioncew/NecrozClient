@@ -1,7 +1,6 @@
 package com.necrozd.client.mixin;
 
 import com.necrozd.client.modules.render.AtmosphereModule;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,11 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Palette-aware world color returns. Iris owns the sky whenever a shader pack is active. */
 @Mixin(ClientWorld.class)
 public abstract class ClientWorldMixin {
-    private static final boolean IRIS_PRESENT = FabricLoader.getInstance().isModLoaded("iris");
-
     @Inject(method = "getSkyColor(Lnet/minecraft/util/math/Vec3d;F)I", at = @At("RETURN"), cancellable = true, require = 0)
     private void necrozd$skyColor(Vec3d cameraPos, float tickDelta, CallbackInfoReturnable<Integer> cir) {
-        if (!AtmosphereModule.isActive() || IRIS_PRESENT) return;
+        if (!AtmosphereModule.isActive() || AtmosphereModule.irisPresent()) return;
         int original = cir.getReturnValueI();
         float amount = AtmosphereModule.intensity() * 0.38F;
         cir.setReturnValue(blend(original, AtmosphereModule.zenithRed(),
@@ -25,7 +22,7 @@ public abstract class ClientWorldMixin {
 
     @Inject(method = "getCloudsColor(F)I", at = @At("RETURN"), cancellable = true, require = 0)
     private void necrozd$cloudColor(float tickDelta, CallbackInfoReturnable<Integer> cir) {
-        if (!AtmosphereModule.isActive() || IRIS_PRESENT) return;
+        if (!AtmosphereModule.isActive() || AtmosphereModule.irisPresent()) return;
         cir.setReturnValue(blend(cir.getReturnValueI(), AtmosphereModule.fogRed(),
                 AtmosphereModule.fogGreen(), AtmosphereModule.fogBlue(),
                 AtmosphereModule.intensity() * 0.24F));
@@ -33,7 +30,7 @@ public abstract class ClientWorldMixin {
 
     @Inject(method = "getStarBrightness(F)F", at = @At("RETURN"), cancellable = true, require = 0)
     private void necrozd$starBrightness(float tickDelta, CallbackInfoReturnable<Float> cir) {
-        if (!AtmosphereModule.isActive() || IRIS_PRESENT) return;
+        if (!AtmosphereModule.isActive() || AtmosphereModule.irisPresent()) return;
         float multiplier = switch (AtmosphereModule.selectedPreset()) {
             case 3 -> 1.30F;
             case 4 -> 0.62F;
@@ -46,7 +43,7 @@ public abstract class ClientWorldMixin {
 
     @Inject(method = "getSkyBrightness(F)F", at = @At("RETURN"), cancellable = true, require = 0)
     private void necrozd$skyBrightness(float tickDelta, CallbackInfoReturnable<Float> cir) {
-        if (!AtmosphereModule.isActive() || IRIS_PRESENT) return;
+        if (!AtmosphereModule.isActive() || AtmosphereModule.irisPresent()) return;
         float multiplier = switch (AtmosphereModule.selectedPreset()) {
             case 3 -> 0.72F;
             case 4 -> 0.82F;

@@ -5,10 +5,12 @@ import com.necrozd.client.core.Module;
 import com.necrozd.client.core.ModuleCategory;
 import com.necrozd.client.core.NumberSetting;
 import net.minecraft.client.MinecraftClient;
+import net.fabricmc.loader.api.FabricLoader;
 import org.joml.Vector4f;
 
 /** Tick-interpolated atmospheric palettes. Render hooks only read cached primitives. */
 public final class AtmosphereModule extends Module {
+    private static final boolean IRIS_PRESENT = FabricLoader.getInstance().isModLoaded("iris");
     private static final String[] PRESETS = {"Рассвет","День","Закат","Ночь","Пыль","Снег","Пепел","Сакура","Хэллоуин","Осень","Аквамир","Новогодняя"};
     private static final float[][] FOG = {
         {0.83F,0.65F,0.52F},{0.72F,0.82F,0.94F},{0.78F,0.37F,0.23F},{0.035F,0.045F,0.085F},
@@ -78,6 +80,7 @@ public final class AtmosphereModule extends Module {
         lightB = fogB * 0.32F + sunB * 0.68F;
     }
 
+    public static boolean irisPresent() { return IRIS_PRESENT; }
     public static boolean isActive() { return active && intensity > 0.001F; }
     public static float intensity() { return intensity; }
     public static float sunDirX() { return sunDirX; }
