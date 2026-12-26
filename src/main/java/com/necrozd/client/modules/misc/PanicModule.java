@@ -124,6 +124,7 @@ public final class PanicModule extends Module {
             }
         });
 
+        runPanicStep("reset render budget", com.necrozd.client.core.RenderBudget::reset);
         runPanicStep("reset rotation", RotationManager::reset);
         runPanicStep("clear target tracker", TargetTracker::clear);
         runPanicStep("reset inventory guard", com.necrozd.client.util.InventoryActionGuard::reset);
