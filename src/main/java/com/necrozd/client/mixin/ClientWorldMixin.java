@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Palette-aware world color returns. Iris owns the sky whenever a shader pack is active. */
 @Mixin(ClientWorld.class)
-public abstract class ClientWorldMixin {
+public abstract class ClientWorldMixin {\n    private static final boolean IRIS_PRESENT = FabricLoader.getInstance().isModLoaded("iris");
     @Inject(method = "getSkyColor(Lnet/minecraft/util/math/Vec3d;F)I", at = @At("RETURN"), cancellable = true, require = 0)
     private void necrozd$skyColor(Vec3d cameraPos, float tickDelta, CallbackInfoReturnable<Integer> cir) {
         if (!AtmosphereModule.isActive() || FabricLoader.getInstance().isModLoaded("iris")) return;

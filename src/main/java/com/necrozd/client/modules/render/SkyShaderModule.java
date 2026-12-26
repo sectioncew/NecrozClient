@@ -37,7 +37,7 @@ public final class SkyShaderModule extends Module {
     private static int invViewProjUniform = -1, cameraUniform = -1;
     private static int firstColorUniform = -1, secondColorUniform = -1;
     private static int timeIntensityUniform = -1, modeUniform = -1;
-    private static boolean attempted, available, failed;
+    private static boolean attempted, available, failed;\n    private static volatile SkyShaderModule instance;
 
     private final ModeSetting mode = add(new ModeSetting("sky_mode","Sky Mode","Режим неба",
             "Procedural sky appearance.","Процедурный стиль неба.",0,MODES));
