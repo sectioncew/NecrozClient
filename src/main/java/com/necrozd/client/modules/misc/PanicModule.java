@@ -111,6 +111,7 @@ public final class PanicModule extends Module {
         runPanicStep("clear staff tracker", StaffTracker::clear);
         runPanicStep("reset ClickGUI render state", ClickGuiScreen::panicCleanup);
         runPanicStep("release UI GPU resources", () -> { com.necrozd.client.gui.KawaseBlur.shutdown(); com.necrozd.client.gui.RoundedShader.shutdown(); });
+        runPanicStep("release atmosphere vignette", com.necrozd.client.gui.AtmosphereVignette::shutdown);
 
         runPanicStep("clear chat", () -> {
             if (client != null && client.inGameHud != null) {

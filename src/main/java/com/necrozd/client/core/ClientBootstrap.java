@@ -7,7 +7,12 @@ import com.necrozd.client.modules.misc.PanicModule;
 /** Deterministic composition root for built-in client modules. */
 public final class ClientBootstrap {
     private ClientBootstrap() {}
-    public static void registerRenderLayers() { EspRenderer.registerLayers(); EspRenderer.register(); }
+    public static void registerRenderLayers() {
+        EspRenderer.registerLayers();
+        EspRenderer.register();
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(context ->
+                com.necrozd.client.gui.AtmosphereVignette.render());
+    }
     public static void registerCommands() { Commands.registerAll(); com.necrozd.client.command.CommandManager.register(new com.necrozd.client.command.PerfCommand()); }
     public static void registerModules(ModuleManager modules) {
         // HUD
