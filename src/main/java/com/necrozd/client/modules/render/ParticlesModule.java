@@ -140,8 +140,8 @@ public final class ParticlesModule extends Module {
         VZ[index] = rz * 0.012D;
         LIFE[index] = 1.0F;
         float hue = (float) ((tickPhase * 0.013D + randomUnit() * 0.25D) % 1.0D);
-        COLOR[index] = useThemeColors ? WorldRenderUtil.themeColor(hue)
-                : ((index & 1) == 0 ? 0xFF75DFFF : 0xFFFF83C3);
+        COLOR[index] = AtmosphereModule.tintParticle(useThemeColors ? WorldRenderUtil.themeColor(hue)
+                : ((index & 1) == 0 ? 0xFF75DFFF : 0xFFFF83C3));
         size++;
     }
 
