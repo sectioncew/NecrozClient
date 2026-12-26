@@ -74,7 +74,7 @@ public final class CustomFogModule extends Module {
                     (float) module.end.get() * altitudeScale / densityValue);
             float fogStart = Math.min(fogEnd - 1.0F, (float) module.start.get() / densityValue);
             cachedFog = new Fog(Math.max(0.0F, fogStart), Math.max(1.0F, fogEnd),
-                    FogShape.SPHERE, color.x, color.y, color.z);
+                    FogShape.SPHERE, color.x, color.y, color.z, color.w);
             cachedDensity = d;
             cachedStart = s;
             cachedEnd = e;
