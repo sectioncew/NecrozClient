@@ -26,10 +26,10 @@ public final class EspRenderer {
 
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(RenderLayerRegistry::renderAll);
-        WorldRenderEvents.LAST.register(context -> renderWorldBloom());
     }
 
-    private static void renderWorldBloom() {
+    /** Existing ESP bloom is scheduled by the post-process coordinator after SSR and motion blur. */
+    public static void renderWorldBloom() {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null || client.world == null || PanicModule.isPanicking()) return;
         for (Module module : com.necrozd.client.NecrozDLCClient.MODULES.all()) {

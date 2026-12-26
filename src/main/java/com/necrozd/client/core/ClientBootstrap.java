@@ -3,12 +3,28 @@ package com.necrozd.client.core;
 import com.necrozd.client.command.Commands;
 import com.necrozd.client.modules.render.EspRenderer;
 import com.necrozd.client.modules.misc.PanicModule;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
 /** Deterministic composition root for built-in client modules. */
 public final class ClientBootstrap {
     private ClientBootstrap() {}
-    public static void registerRenderLayers() { EspRenderer.registerLayers(); EspRenderer.register(); }
-    public static void registerCommands() { Commands.registerAll(); }
+    public static void registerRenderLayers() {
+        EspRenderer.registerLayers();
+        EspRenderer.register();
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(context ->
+                com.necrozd.client.gui.AtmosphereVignette.render());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                com.necrozd.client.gui.PostProcessCoordinator.resetWorld());
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+                com.necrozd.client.gui.PostProcessCoordinator.resetWorld());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
+                com.necrozd.client.gui.PostProcessCoordinator.shutdown());
+    }
+    public static void registerCommands() {
+        Commands.registerAll();
+        com.necrozd.client.command.CommandManager.register(new com.necrozd.client.command.PerfCommand());
+    }
     public static void registerModules(ModuleManager modules) {
         // HUD
         modules.register(new com.necrozd.client.modules.hud.HudModule());
@@ -78,6 +94,12 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.render.TrailsModule());
         modules.register(new com.necrozd.client.modules.render.ChinaHatModule());
         modules.register(new com.necrozd.client.modules.render.ParticlesModule());
+        modules.register(new com.necrozd.client.modules.render.AtmosphereModule());
+        modules.register(new com.necrozd.client.modules.render.AmbienceModule());
+        modules.register(new com.necrozd.client.modules.render.CustomFogModule());
+        modules.register(new com.necrozd.client.modules.render.SkyShaderModule());
+        modules.register(new com.necrozd.client.modules.render.WetWorldModule());
+        modules.register(new com.necrozd.client.modules.render.MotionBlurModule());
         modules.register(new com.necrozd.client.modules.render.BlockOverlayModule());
         modules.register(new com.necrozd.client.modules.render.AspectRatioModule());
         modules.register(new com.necrozd.client.modules.render.CameraClipModule());
@@ -89,7 +111,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.misc.AutoReconnectModule());
         modules.register(new com.necrozd.client.modules.misc.MemoryOnlyModule());
         modules.register(new PanicModule());
-        com.necrozd.client.core.Module arrayList = modules.byId("array_list");
+        Module arrayList = modules.byId("array_list");
         if (arrayList instanceof com.necrozd.client.modules.hud.ArrayListModule hud) hud.initializeCache();
     }
 }

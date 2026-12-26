@@ -143,6 +143,7 @@ public final class NecrozDLCClient implements ClientModInitializer {
             MODULES.shutdownAll();
             com.necrozd.client.gui.KawaseBlur.shutdown();
             com.necrozd.client.gui.RoundedShader.shutdown();
+            com.necrozd.client.gui.AtmosphereVignette.shutdown();
             if (PanicModule.isPanicking()) return;
             ConfigManager.flush(true);
             ClientPreferences.get().flush(true);
@@ -157,6 +158,8 @@ public final class NecrozDLCClient implements ClientModInitializer {
     private void necrozd$resetWorldState() {
         com.necrozd.client.neural.NeuroTrainingManager.stop(MinecraftClient.getInstance());
         MODULES.onWorldChange();
+        com.necrozd.client.core.RenderBudget.reset();
+        com.necrozd.client.gui.AtmosphereVignette.shutdown();
         RotationManager.reset();
         com.necrozd.client.util.InventoryActionGuard.reset();
         TargetTracker.clear();
