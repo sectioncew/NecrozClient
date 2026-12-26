@@ -45,6 +45,7 @@ public final class PerfSampler {
         if (lastNano != 0L) {
             long delta = now - lastNano;
             if (delta > 0L && delta < STALL_NANOS) {
+                com.necrozd.client.core.RenderBudget.recordFrame(delta);
                 double ms = delta / 1_000_000.0D;
                 emaFrameMs += (ms - emaFrameMs) * 0.08D;
                 frames[cursor] = delta;
