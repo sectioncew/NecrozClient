@@ -126,6 +126,7 @@ public final class ModuleManager {
     public void tickAll(MinecraftClient client) {
         if (client == null || client.player == null || client.world == null) return;
         ensureSnapshots();
+        long budgetStart = System.nanoTime();
         for (Module module : tickView) {
             if (!module.isEnabled()) continue;
             if (com.necrozd.client.modules.misc.FlagDetectorModule.shouldPause(module.getId())) continue;
@@ -135,6 +136,7 @@ public final class ModuleManager {
                 isolate(module, "tick", e);
             }
         }
+        com.necrozd.client.core.RenderBudget.recordTick(System.nanoTime() - budgetStart);
     }
 
     public void renderAll(DrawContext context, RenderTickCounter tickCounter) {
