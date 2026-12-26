@@ -49,6 +49,8 @@ public final class WetWorldRenderer {
         if (main == null || main.fbo == 0 || main.getColorAttachment() == 0 || main.getDepthAttachment() == 0) return;
         int width = main.textureWidth, height = main.textureHeight;
         if (width <= 0 || height <= 0) return;
+        float rain = client.world.getRainGradient(1.0F);
+        if (rain <= 0.001F) return;
         if (!lease) lease = FrameBufferPool.acquire("wet_world");
         int sceneSourceWidth = RenderBudget.tier() == RenderBudget.QualityTier.MEDIUM
                 ? Math.max(1, width / 2) : width;
@@ -74,8 +76,6 @@ public final class WetWorldRenderer {
             return;
         }
 
-        float rain = client.world.getRainGradient(1.0F);
-        if (rain <= 0.001F) return;
         float far = Math.max(64.0F, renderer.getFarPlaneDistance());
         PROJECTION.setPerspective((float) Math.toRadians(70.0D), width / (float) height, NEAR_PLANE, far);
         PROJECTION.invert(INV_PROJECTION);

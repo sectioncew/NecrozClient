@@ -11,16 +11,19 @@ public final class PostProcessCoordinator {
         RenderSystem.assertOnRenderThread();
         if (PanicModule.isPanicking()) return;
         WetWorldRenderer.render(renderer);
-        // Motion blur, glow composite and the existing bloom follow in their fixed stages.
+        MotionBlurRenderer.render(renderer);
+        // Glow composite and the existing bloom follow in their fixed stages.
     }
     public static void resetWorld() {
         RenderSystem.assertOnRenderThread();
         WetWorldRenderer.resetHistory();
+        MotionBlurRenderer.resetHistory();
         FrameBufferPool.releaseAll();
     }
     public static void shutdown() {
         RenderSystem.assertOnRenderThread();
         WetWorldRenderer.shutdown();
+        MotionBlurRenderer.shutdown();
         FrameBufferPool.releaseAll();
     }
 }

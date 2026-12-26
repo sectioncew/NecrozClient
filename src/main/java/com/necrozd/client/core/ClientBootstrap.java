@@ -99,6 +99,7 @@ public final class ClientBootstrap {
         modules.register(new com.necrozd.client.modules.render.CustomFogModule());
         modules.register(new com.necrozd.client.modules.render.SkyShaderModule());
         modules.register(new com.necrozd.client.modules.render.WetWorldModule());
+        modules.register(new com.necrozd.client.modules.render.MotionBlurModule());
         modules.register(new com.necrozd.client.modules.render.BlockOverlayModule());
         modules.register(new com.necrozd.client.modules.render.AspectRatioModule());
         modules.register(new com.necrozd.client.modules.render.CameraClipModule());
