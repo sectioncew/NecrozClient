@@ -61,6 +61,7 @@ public final class FrameBufferPool {
                 }
                 width = targetW;
                 height = targetH;
+                com.necrozd.client.core.RenderBudget.poolState(TARGET_COUNT, width, height);
                 failedWidth = failedHeight = -1;
                 return true;
             } catch (RuntimeException | LinkageError failure) {
@@ -104,5 +105,6 @@ public final class FrameBufferPool {
             TEXTURES[i] = 0;
         }
         width = height = 0;
+        com.necrozd.client.core.RenderBudget.poolState(0, 0, 0);
     }
 }
