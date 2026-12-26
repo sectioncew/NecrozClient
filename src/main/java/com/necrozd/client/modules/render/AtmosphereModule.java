@@ -13,22 +13,22 @@ import org.joml.Vector4f;
  */
 public final class AtmosphereModule extends Module {
     private static final float[][] COLORS = {
-            {0.72F, 0.82F, 1.00F}, // Vanilla
-            {0.78F, 0.88F, 1.00F}, // Clear
-            {0.30F, 0.58F, 0.92F}, // Azure
-            {1.00F, 0.48F, 0.27F}, // Sunset
-            {0.72F, 0.12F, 0.18F}, // Blood
-            {0.56F, 0.38F, 0.92F}, // End
-            {0.86F, 0.30F, 0.12F}, // Nether
-            {0.12F, 0.18F, 0.34F}, // Midnight
-            {0.20F, 0.78F, 0.66F}, // Aurora
-            {0.20F, 0.18F, 0.48F}, // Galaxy
-            {0.42F, 0.82F, 0.20F}, // Toxic
-            {0.62F, 0.64F, 0.66F}  // Monochrome
+            {0.92F, 0.82F, 0.70F}, // Dawn
+            {0.88F, 0.91F, 0.96F}, // Day
+            {0.90F, 0.48F, 0.24F}, // Dusk
+            {0.08F, 0.10F, 0.16F}, // Night
+            {0.48F, 0.39F, 0.29F}, // Dust
+            {0.70F, 0.82F, 0.96F}, // Snow
+            {0.35F, 0.37F, 0.40F}, // Ash
+            {0.94F, 0.78F, 0.84F}, // Sakura
+            {0.48F, 0.19F, 0.085F}, // Halloween
+            {0.22F, 0.44F, 0.62F}, // NewYear
+            {0.20F, 0.78F, 0.66F}, // Aurora extension
+            {0.20F, 0.18F, 0.48F}  // Galaxy extension
     };
     private static final String[] PRESETS = {
-            "Vanilla", "Clear", "Azure", "Sunset", "Blood", "End",
-            "Nether", "Midnight", "Aurora", "Galaxy", "Toxic", "Monochrome"
+            "Dawn", "Day", "Dusk", "Night", "Dust", "Snow",
+            "Ash", "Sakura", "Halloween", "NewYear", "Aurora", "Galaxy"
     };
 
     private final ModeSetting preset = add(new ModeSetting(
@@ -59,7 +59,7 @@ public final class AtmosphereModule extends Module {
     public void onEnable() {
         active = true;
         targetPreset = preset.getIndex();
-        targetIntensity = targetPreset == 0 ? 0.0F : (float) intensity.get();
+        targetIntensity = (float) intensity.get();
     }
 
     @Override
