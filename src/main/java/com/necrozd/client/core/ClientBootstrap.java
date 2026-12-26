@@ -8,7 +8,7 @@ import com.necrozd.client.modules.misc.PanicModule;
 public final class ClientBootstrap {
     private ClientBootstrap() {}
     public static void registerRenderLayers() { EspRenderer.registerLayers(); EspRenderer.register(); }
-    public static void registerCommands() { Commands.registerAll(); }
+    public static void registerCommands() { Commands.registerAll(); com.necrozd.client.command.CommandManager.register(new com.necrozd.client.command.PerfCommand()); }
     public static void registerModules(ModuleManager modules) {
         // HUD
         modules.register(new com.necrozd.client.modules.hud.HudModule());
